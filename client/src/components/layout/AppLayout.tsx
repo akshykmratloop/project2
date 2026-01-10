@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import {
   LayoutDashboard,
   Bot,
+  Settings,
   LogOut,
   User,
   ChevronRight,
@@ -32,6 +33,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   const navigation = [
     { name: "Dashboard", href: "/", icon: LayoutDashboard },
     { name: "My Bots", href: "/", icon: Bot },
+    { name: "Settings", href: "/settings", icon: Settings },
   ];
 
   const SidebarContent = () => (

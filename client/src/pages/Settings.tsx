@@ -1,0 +1,504 @@
+import { useState, useEffect } from 'react';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { useBots, useBot, useUpdateBot } from '@/hooks/use-bots';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Loader2, Save, ChevronRight, Settings, Users, Palette, Puzzle, MessageCircle, Mail, Bot } from 'lucide-react';
+import { SiFacebook, SiWhatsapp, SiInstagram, SiTelegram } from 'react-icons/si';
+import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { cn } from '@/lib/utils';
+
+interface Channel {
+  id: string;
+  name: string;
+  icon: React.ReactNode;
+  color: string;
+  configured?: boolean;
+  comingSoon?: boolean;
+}
+
+export default function SettingsPage() {
+  const { data: bots, isLoading: isBotsLoading } = useBots();
+  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const { data: bot, isLoading: isBotLoading } = useBot(selectedBotId || 0);
+  const { mutate: updateBot, isPending: isSaving } = useUpdateBot();
+  const { toast } = useToast();
+
+  const [formData, setFormData] = useState({
+    name: '',
+    description: '',
+    metaPageToken: '',
+    metaVerifyToken: '',
+    xApiKey: '',
+    xApiSecret: '',
+    xAccessToken: '',
+    xAccessSecret: '',
+  });
+
+  useEffect(() => {
+    if (bots && bots.length > 0 && !selectedBotId) {
+      setSelectedBotId(bots[0].id);
+    }
+  }, [bots, selectedBotId]);
+
+  useEffect(() => {
+    if (bot) {
+      setFormData({
+        name: bot.name || '',
+        description: bot.description || '',
+        metaPageToken: '',
+        metaVerifyToken: '',
+        xApiKey: '',
+        xApiSecret: '',
+        xAccessToken: '',
+        xAccessSecret: '',
+      });
+    }
+  }, [bot]);
+
+  const handleSave = () => {
+    if (!selectedBotId) return;
+    
+    const dataToSave: Record<string, string> = {
+      name: formData.name,
+      description: formData.description,
+    };
+    if (formData.metaPageToken) dataToSave.metaPageToken = formData.metaPageToken;
+    if (formData.metaVerifyToken) dataToSave.metaVerifyToken = formData.metaVerifyToken;
+    if (formData.xApiKey) dataToSave.xApiKey = formData.xApiKey;
+    if (formData.xApiSecret) dataToSave.xApiSecret = formData.xApiSecret;
+    if (formData.xAccessToken) dataToSave.xAccessToken = formData.xAccessToken;
+    if (formData.xAccessSecret) dataToSave.xAccessSecret = formData.xAccessSecret;
+
+    updateBot(
+      { id: selectedBotId, data: dataToSave },
+      {
+        onSuccess: () => {
+          toast({ title: 'Settings Saved', description: 'Your bot settings have been updated.' });
+          setFormData(prev => ({
+            ...prev,
+            metaPageToken: '',
+            metaVerifyToken: '',
+            xApiKey: '',
+            xApiSecret: '',
+            xAccessToken: '',
+            xAccessSecret: '',
+          }));
+        },
+        onError: () => {
+          toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+        },
+      }
+    );
+  };
+
+  const channels: Channel[] = [
+    {
+      id: 'facebook',
+      name: 'Facebook Messenger',
+      icon: <SiFacebook className="w-5 h-5" />,
+      color: 'text-blue-600',
+      configured: (bot as any)?.hasMetaIntegration,
+    },
+    {
+      id: 'whatsapp',
+      name: 'WhatsApp',
+      icon: <SiWhatsapp className="w-5 h-5" />,
+      color: 'text-green-500',
+      comingSoon: true,
+    },
+    {
+      id: 'instagram',
+      name: 'Instagram',
+      icon: <SiInstagram className="w-5 h-5" />,
+      color: 'text-pink-500',
+      configured: (bot as any)?.hasMetaIntegration,
+    },
+    {
+      id: 'webchat',
+      name: 'Web Chatbot',
+      icon: <MessageCircle className="w-5 h-5" />,
+      color: 'text-foreground',
+      configured: true,
+    },
+    {
+      id: 'sms',
+      name: 'SMS',
+      icon: <MessageCircle className="w-5 h-5" />,
+      color: 'text-purple-500',
+      comingSoon: true,
+    },
+    {
+      id: 'telegram',
+      name: 'Telegram',
+      icon: <SiTelegram className="w-5 h-5" />,
+      color: 'text-sky-500',
+      comingSoon: true,
+    },
+    {
+      id: 'viber',
+      name: 'Viber',
+      icon: <MessageCircle className="w-5 h-5" />,
+      color: 'text-purple-600',
+      comingSoon: true,
+    },
+    {
+      id: 'email',
+      name: 'Email',
+      icon: <Mail className="w-5 h-5" />,
+      color: 'text-foreground',
+      comingSoon: true,
+    },
+  ];
+
+  const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
+
+  if (isBotsLoading) {
+    return (
+      <AppLayout>
+        <div className="h-[80vh] flex items-center justify-center">
+          <Loader2 className="w-12 h-12 animate-spin text-primary" />
+        </div>
+      </AppLayout>
+    );
+  }
+
+  if (!bots || bots.length === 0) {
+    return (
+      <AppLayout>
+        <div className="h-[80vh] flex flex-col items-center justify-center text-center">
+          <Bot className="w-16 h-16 text-muted-foreground mb-4" />
+          <h2 className="text-xl font-semibold mb-2">No Bots Yet</h2>
+          <p className="text-muted-foreground">Create a bot first to configure its settings.</p>
+        </div>
+      </AppLayout>
+    );
+  }
+
+  return (
+    <AppLayout>
+      <div className="flex h-[calc(100vh-6rem)] gap-6">
+        <div className="w-64 shrink-0">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold">Settings</h2>
+            <p className="text-sm text-muted-foreground">Select a bot to configure</p>
+          </div>
+          <ScrollArea className="h-[calc(100%-4rem)]">
+            <div className="space-y-2 pr-4">
+              {bots.map((b) => (
+                <button
+                  key={b.id}
+                  onClick={() => {
+                    setSelectedBotId(b.id);
+                    setSelectedChannel(null);
+                  }}
+                  className={cn(
+                    "w-full flex items-center gap-3 p-3 rounded-lg text-left transition-colors",
+                    selectedBotId === b.id
+                      ? "bg-primary text-primary-foreground"
+                      : "hover-elevate"
+                  )}
+                  data-testid={`bot-select-${b.id}`}
+                >
+                  <div className={cn(
+                    "w-8 h-8 rounded-lg flex items-center justify-center",
+                    selectedBotId === b.id ? "bg-primary-foreground/20" : "bg-primary/10"
+                  )}>
+                    <Bot className={cn(
+                      "w-4 h-4",
+                      selectedBotId === b.id ? "text-primary-foreground" : "text-primary"
+                    )} />
+                  </div>
+                  <span className="font-medium truncate">{b.name}</span>
+                </button>
+              ))}
+            </div>
+          </ScrollArea>
+        </div>
+
+        <div className="flex-1 overflow-auto">
+          {isBotLoading ? (
+            <div className="h-full flex items-center justify-center">
+              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            </div>
+          ) : bot ? (
+            <div className="space-y-6">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-2xl font-display font-bold">{bot.name}</h1>
+                  <p className="text-muted-foreground text-sm">Configure your bot settings</p>
+                </div>
+                <Button onClick={handleSave} disabled={isSaving} className="gap-2">
+                  {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  Save Changes
+                </Button>
+              </div>
+
+              <Tabs defaultValue="general" className="w-full">
+                <TabsList className="w-full justify-start border-b rounded-none bg-transparent h-auto p-0 gap-0">
+                  <TabsTrigger 
+                    value="general" 
+                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
+                    data-testid="tab-general"
+                  >
+                    General
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="channels" 
+                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
+                    data-testid="tab-channels"
+                  >
+                    Channels
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="integrations" 
+                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
+                    data-testid="tab-integrations"
+                  >
+                    Integrations
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="admins" 
+                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
+                    data-testid="tab-admins"
+                  >
+                    Admins
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="customizations" 
+                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
+                    data-testid="tab-customizations"
+                  >
+                    Customizations
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="general" className="mt-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Settings className="w-5 h-5" />
+                        General Settings
+                      </CardTitle>
+                      <CardDescription>Basic information about your bot</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Bot Name</Label>
+                        <Input
+                          id="name"
+                          value={formData.name}
+                          onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
+                          placeholder="My Awesome Bot"
+                          data-testid="input-bot-name"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="description">Description</Label>
+                        <Textarea
+                          id="description"
+                          value={formData.description}
+                          onChange={(e) => setFormData((prev) => ({ ...prev, description: e.target.value }))}
+                          placeholder="What does your bot do?"
+                          rows={4}
+                          data-testid="input-bot-description"
+                        />
+                      </div>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                <TabsContent value="channels" className="mt-6">
+                  <Card>
+                    <CardContent className="p-0">
+                      <div className="divide-y divide-border">
+                        {channels.map((channel) => (
+                          <button
+                            key={channel.id}
+                            className="w-full flex items-center justify-between p-4 hover-elevate text-left transition-colors"
+                            onClick={() => !channel.comingSoon && setSelectedChannel(channel.id)}
+                            data-testid={`channel-${channel.id}`}
+                          >
+                            <div className="flex items-center gap-4">
+                              <div className={`w-10 h-10 rounded-lg bg-muted flex items-center justify-center ${channel.color}`}>
+                                {channel.icon}
+                              </div>
+                              <span className="font-medium">{channel.name}</span>
+                              {channel.configured && (
+                                <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                                  Connected
+                                </Badge>
+                              )}
+                              {channel.comingSoon && (
+                                <Badge variant="outline">Coming Soon</Badge>
+                              )}
+                            </div>
+                            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                          </button>
+                        ))}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  {selectedChannel === 'facebook' && (
+                    <Card className="mt-6">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <SiFacebook className="w-5 h-5 text-blue-600" />
+                          Facebook Messenger Configuration
+                        </CardTitle>
+                        <CardDescription>Connect your Facebook Page to receive messages</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {(bot as any)?.hasMetaIntegration && (
+                          <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+                            <p className="text-sm text-green-700 dark:text-green-300">Facebook Messenger is connected. Enter new credentials to update.</p>
+                          </div>
+                        )}
+                        <div className="space-y-2">
+                          <Label htmlFor="metaPageToken">Page Access Token</Label>
+                          <Input
+                            id="metaPageToken"
+                            type="password"
+                            value={formData.metaPageToken}
+                            onChange={(e) => setFormData((prev) => ({ ...prev, metaPageToken: e.target.value }))}
+                            placeholder={(bot as any)?.hasMetaIntegration ? "Enter new token to update" : "EAAxxxxxx..."}
+                            data-testid="input-meta-token"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="metaVerifyToken">Webhook Verify Token</Label>
+                          <Input
+                            id="metaVerifyToken"
+                            value={formData.metaVerifyToken}
+                            onChange={(e) => setFormData((prev) => ({ ...prev, metaVerifyToken: e.target.value }))}
+                            placeholder="your-verify-token"
+                            data-testid="input-meta-verify"
+                          />
+                        </div>
+                        <div className="p-4 bg-muted rounded-lg">
+                          <p className="text-sm font-medium mb-2">Webhook URL</p>
+                          <code className="text-xs bg-background px-2 py-1 rounded">
+                            {window.location.origin}/api/webhooks/meta
+                          </code>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'webchat' && (
+                    <Card className="mt-6">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <MessageCircle className="w-5 h-5" />
+                          Web Chatbot Configuration
+                        </CardTitle>
+                        <CardDescription>Embed your bot on any website using the chat widget</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <div className="p-4 bg-muted rounded-lg">
+                          <p className="text-sm font-medium mb-2">Embed Code</p>
+                          <pre className="text-xs bg-background p-3 rounded border overflow-x-auto">
+                            {`<script src="${window.location.origin}/widget.js" data-bot-id="${selectedBotId}"></script>`}
+                          </pre>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          Copy this code and paste it before the closing &lt;/body&gt; tag on your website.
+                        </p>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'instagram' && (
+                    <Card className="mt-6">
+                      <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                          <SiInstagram className="w-5 h-5 text-pink-500" />
+                          Instagram Configuration
+                        </CardTitle>
+                        <CardDescription>Connect your Instagram Business account to receive DMs</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        {(bot as any)?.hasMetaIntegration && (
+                          <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+                            <p className="text-sm text-green-700 dark:text-green-300">Instagram is connected via Meta. Uses the same credentials as Facebook Messenger.</p>
+                          </div>
+                        )}
+                        <p className="text-sm text-muted-foreground">
+                          Instagram messaging uses the same Meta Graph API credentials as Facebook Messenger. Configure your Facebook Messenger integration to enable Instagram DMs.
+                        </p>
+                      </CardContent>
+                    </Card>
+                  )}
+                </TabsContent>
+
+                <TabsContent value="integrations" className="mt-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Puzzle className="w-5 h-5" />
+                        Integrations
+                      </CardTitle>
+                      <CardDescription>Connect third-party services to enhance your bot</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-center py-8 text-muted-foreground">
+                        <Puzzle className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                        <p>Third-party integrations coming soon</p>
+                        <p className="text-sm mt-1">Connect to CRMs, payment processors, and more</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                <TabsContent value="admins" className="mt-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Users className="w-5 h-5" />
+                        Team Admins
+                      </CardTitle>
+                      <CardDescription>Manage who can access and edit this bot</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-center py-8 text-muted-foreground">
+                        <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                        <p>Team management coming soon</p>
+                        <p className="text-sm mt-1">Invite team members to collaborate on your bot</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                <TabsContent value="customizations" className="mt-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Palette className="w-5 h-5" />
+                        Customizations
+                      </CardTitle>
+                      <CardDescription>Personalize the look and feel of your bot</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-center py-8 text-muted-foreground">
+                        <Palette className="w-12 h-12 mx-auto mb-4 opacity-50" />
+                        <p>Customization options coming soon</p>
+                        <p className="text-sm mt-1">Customize colors, branding, and conversation styles</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              </Tabs>
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </AppLayout>
+  );
+}
