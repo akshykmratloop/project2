@@ -26,7 +26,12 @@ import {
   Search,
   Code,
   ShoppingCart,
-  MessageSquare
+  MessageSquare,
+  Building2,
+  FileSpreadsheet,
+  Cloud,
+  Video,
+  Inbox
 } from 'lucide-react';
 import { 
   SiFacebook,
@@ -34,7 +39,8 @@ import {
   SiOpenai,
   SiZapier,
   SiMailchimp,
-  SiPaypal
+  SiPaypal,
+  SiZoho
 } from 'react-icons/si';
 
 interface Integration {
@@ -410,6 +416,37 @@ const integrations: Integration[] = [
     ],
     docsUrl: 'https://moosendapp.docs.apiary.io/'
   },
+  {
+    id: 'zoho-mail',
+    name: 'Zoho Mail',
+    description: 'Secure business email with calendar and contacts',
+    icon: SiZoho,
+    iconColor: 'text-yellow-600',
+    category: 'email',
+    connected: false,
+    fields: [
+      { key: 'clientId', label: 'Client ID', type: 'text', placeholder: 'Enter Zoho client ID', required: true },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Enter Zoho client secret', required: true },
+      { key: 'refreshToken', label: 'Refresh Token', type: 'password', placeholder: 'Enter refresh token', required: true },
+      { key: 'accountId', label: 'Account ID', type: 'text', placeholder: 'Enter your account ID' }
+    ],
+    docsUrl: 'https://www.zoho.com/mail/help/api/'
+  },
+  {
+    id: 'zoho-campaigns',
+    name: 'Zoho Campaigns',
+    description: 'Email marketing with automation workflows',
+    icon: SiZoho,
+    iconColor: 'text-orange-500',
+    category: 'email',
+    connected: false,
+    fields: [
+      { key: 'clientId', label: 'Client ID', type: 'text', placeholder: 'Enter Zoho client ID', required: true },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Enter Zoho client secret', required: true },
+      { key: 'refreshToken', label: 'Refresh Token', type: 'password', placeholder: 'Enter refresh token', required: true }
+    ],
+    docsUrl: 'https://www.zoho.com/campaigns/help/api/'
+  },
 
   // CRM & Sales
   {
@@ -440,6 +477,38 @@ const integrations: Integration[] = [
       { key: 'host', label: 'API Host', type: 'url', placeholder: 'https://api.leadsquared.com', required: true }
     ],
     docsUrl: 'https://apidocs.leadsquared.com/'
+  },
+  {
+    id: 'zoho-crm',
+    name: 'Zoho CRM',
+    description: 'Customer relationship management and sales automation',
+    icon: SiZoho,
+    iconColor: 'text-red-600',
+    category: 'crm',
+    connected: false,
+    fields: [
+      { key: 'clientId', label: 'Client ID', type: 'text', placeholder: 'Enter Zoho client ID', required: true },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Enter Zoho client secret', required: true },
+      { key: 'refreshToken', label: 'Refresh Token', type: 'password', placeholder: 'Enter refresh token', required: true },
+      { key: 'dataCenterUrl', label: 'Data Center URL', type: 'url', placeholder: 'https://www.zohoapis.com' }
+    ],
+    docsUrl: 'https://www.zoho.com/crm/developer/docs/'
+  },
+  {
+    id: 'zoho-desk',
+    name: 'Zoho Desk',
+    description: 'Help desk and customer support ticketing',
+    icon: SiZoho,
+    iconColor: 'text-green-600',
+    category: 'crm',
+    connected: false,
+    fields: [
+      { key: 'orgId', label: 'Organization ID', type: 'text', placeholder: 'Enter organization ID', required: true },
+      { key: 'clientId', label: 'Client ID', type: 'text', placeholder: 'Enter client ID', required: true },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Enter client secret', required: true },
+      { key: 'refreshToken', label: 'Refresh Token', type: 'password', placeholder: 'Enter refresh token', required: true }
+    ],
+    docsUrl: 'https://desk.zoho.com/support/api'
   },
 
   // Payments & Commerce
@@ -548,6 +617,82 @@ const integrations: Integration[] = [
       { key: 'serviceKey', label: 'Service Account JSON', type: 'password', placeholder: 'Paste your service account JSON', required: true }
     ],
     docsUrl: 'https://developers.google.com/sheets/api'
+  },
+  {
+    id: 'microsoft-365',
+    name: 'Microsoft 365',
+    description: 'Connect to Microsoft 365 suite of applications',
+    icon: Building2,
+    iconColor: 'text-blue-600',
+    category: 'data',
+    connected: false,
+    fields: [
+      { key: 'tenantId', label: 'Tenant ID', type: 'text', placeholder: 'Enter Azure AD tenant ID', required: true },
+      { key: 'clientId', label: 'Client ID', type: 'text', placeholder: 'Enter application client ID', required: true },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Enter client secret', required: true }
+    ],
+    docsUrl: 'https://learn.microsoft.com/en-us/graph/overview'
+  },
+  {
+    id: 'outlook',
+    name: 'Microsoft Outlook',
+    description: 'Email and calendar integration with Outlook',
+    icon: Inbox,
+    iconColor: 'text-blue-500',
+    category: 'data',
+    connected: false,
+    fields: [
+      { key: 'tenantId', label: 'Tenant ID', type: 'text', placeholder: 'Enter Azure AD tenant ID', required: true },
+      { key: 'clientId', label: 'Client ID', type: 'text', placeholder: 'Enter application client ID', required: true },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Enter client secret', required: true }
+    ],
+    docsUrl: 'https://learn.microsoft.com/en-us/graph/outlook-mail-concept-overview'
+  },
+  {
+    id: 'teams',
+    name: 'Microsoft Teams',
+    description: 'Send messages and notifications to Teams channels',
+    icon: Video,
+    iconColor: 'text-purple-600',
+    category: 'data',
+    connected: false,
+    fields: [
+      { key: 'webhookUrl', label: 'Incoming Webhook URL', type: 'url', placeholder: 'https://outlook.office.com/webhook/...', required: true },
+      { key: 'tenantId', label: 'Tenant ID (for Bot)', type: 'text', placeholder: 'Enter Azure AD tenant ID' },
+      { key: 'botId', label: 'Bot ID', type: 'text', placeholder: 'Enter Teams bot ID' }
+    ],
+    docsUrl: 'https://learn.microsoft.com/en-us/microsoftteams/platform/'
+  },
+  {
+    id: 'onedrive',
+    name: 'Microsoft OneDrive',
+    description: 'Store and retrieve files from OneDrive',
+    icon: Cloud,
+    iconColor: 'text-sky-500',
+    category: 'data',
+    connected: false,
+    fields: [
+      { key: 'tenantId', label: 'Tenant ID', type: 'text', placeholder: 'Enter Azure AD tenant ID', required: true },
+      { key: 'clientId', label: 'Client ID', type: 'text', placeholder: 'Enter application client ID', required: true },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Enter client secret', required: true }
+    ],
+    docsUrl: 'https://learn.microsoft.com/en-us/onedrive/developer/'
+  },
+  {
+    id: 'excel-online',
+    name: 'Microsoft Excel Online',
+    description: 'Read and write Excel spreadsheets in the cloud',
+    icon: FileSpreadsheet,
+    iconColor: 'text-green-600',
+    category: 'data',
+    connected: false,
+    fields: [
+      { key: 'tenantId', label: 'Tenant ID', type: 'text', placeholder: 'Enter Azure AD tenant ID', required: true },
+      { key: 'clientId', label: 'Client ID', type: 'text', placeholder: 'Enter application client ID', required: true },
+      { key: 'clientSecret', label: 'Client Secret', type: 'password', placeholder: 'Enter client secret', required: true },
+      { key: 'workbookId', label: 'Workbook ID', type: 'text', placeholder: 'Enter Excel workbook ID' }
+    ],
+    docsUrl: 'https://learn.microsoft.com/en-us/graph/api/resources/excel'
   }
 ];
 

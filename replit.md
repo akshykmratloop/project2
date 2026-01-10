@@ -66,15 +66,15 @@ Preferred communication style: Simple, everyday language.
 - **TikTok**: Video comment automation and DM auto-replies for creators
 
 ### Third-Party Integrations (Settings > Integrations Tab)
-The integrations tab organizes 30+ services into 8 categories:
+The integrations tab organizes 40+ services into 8 categories:
 - **AI & Language Models**: OpenAI, Google Gemini, Claude AI, xAI, Dialogflow, Speech-to-Text
 - **Automation & Workflows**: Zapier, Make (Integromat), Pabbly Connect
-- **Email Marketing**: Mailchimp, ActiveCampaign, Drip, Klaviyo, SendGrid, MailerLite, GetResponse, SendFox, Moosend, Platformly
-- **CRM & Sales**: PipeDrive, LeadSquared
+- **Email Marketing**: Mailchimp, ActiveCampaign, Drip, Klaviyo, SendGrid, MailerLite, GetResponse, SendFox, Moosend, Platformly, Zoho Mail, Zoho Campaigns
+- **CRM & Sales**: PipeDrive, LeadSquared, Zoho CRM, Zoho Desk
 - **Payments & Commerce**: PayPal, Razorpay, WooCommerce
 - **Advertising & Analytics**: Facebook Ads, Facebook Conversion Tracking
 - **Voice & Audio**: ElevenLabs
-- **Data & Productivity**: Google Sheets
+- **Data & Productivity**: Google Sheets, Microsoft 365, Microsoft Outlook, Microsoft Teams, Microsoft OneDrive, Microsoft Excel Online
 
 Security: The UI only stores connection status (array of IDs in `connectedIntegrations`). Credentials are collected but not persisted to the database - in production, these should be sent to a dedicated secure endpoint.
 
