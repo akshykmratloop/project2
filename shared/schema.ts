@@ -13,6 +13,15 @@ export const bots = pgTable("bots", {
   userId: text("user_id").notNull(), // References users.id (auth table uses string ids)
   name: text("name").notNull(),
   description: text("description"),
+  
+  // Channel Configuration
+  metaPageToken: text("meta_page_token"),
+  metaVerifyToken: text("meta_verify_token"),
+  xApiKey: text("x_api_key"),
+  xApiSecret: text("x_api_secret"),
+  xAccessToken: text("x_access_token"),
+  xAccessSecret: text("x_access_secret"),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 

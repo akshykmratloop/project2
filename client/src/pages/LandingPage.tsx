@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Bot, Zap, MessageSquare, ArrowRight, CheckCircle2, Sparkles } from "lucide-react";
+import { Bot, Zap, MessageSquare, ArrowRight, CheckCircle2, Sparkles, Twitter, Facebook } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 
 export default function LandingPage() {
@@ -147,6 +147,10 @@ export default function LandingPage() {
               </div>
               <h3 className="text-xl font-bold font-display mb-3">Multi-Channel</h3>
               <p className="text-muted-foreground leading-relaxed">Deploy your bots to websites, WhatsApp, Messenger, and more from a single platform.</p>
+              <div className="flex gap-2 mt-4">
+                 <Facebook className="w-5 h-5 text-blue-600" />
+                 <Twitter className="w-5 h-5 text-sky-500" />
+              </div>
             </div>
           </div>
         </div>

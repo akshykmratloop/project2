@@ -121,5 +121,32 @@ export async function registerRoutes(
     }
   });
 
+  // Webhooks for Channels (Stubs)
+  app.get("/api/webhooks/meta", (req, res) => {
+    // Meta verification challenge
+    const mode = req.query['hub.mode'];
+    const token = req.query['hub.verify_token'];
+    const challenge = req.query['hub.challenge'];
+
+    if (mode && token) {
+      // In a real app, verify against stored tokens
+      if (mode === 'subscribe' && token === 'MY_VERIFY_TOKEN') {
+        res.status(200).send(challenge);
+      } else {
+        res.sendStatus(403);
+      }
+    }
+  });
+
+  app.post("/api/webhooks/meta", (req, res) => {
+    const body = req.body;
+    // Process incoming messages
+    if (body.object === 'page') {
+      res.status(200).send('EVENT_RECEIVED');
+    } else {
+      res.sendStatus(404);
+    }
+  });
+
   return httpServer;
 }
