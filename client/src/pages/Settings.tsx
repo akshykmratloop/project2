@@ -16,6 +16,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { MessengerConfig } from '@/components/channels/MessengerConfig';
 import { WhatsAppConfig } from '@/components/channels/WhatsAppConfig';
+import { InstagramConfig } from '@/components/channels/InstagramConfig';
 
 interface Channel {
   id: string;
@@ -481,23 +482,36 @@ export default function SettingsPage() {
                           </Button>
                           <span className="text-sm text-muted-foreground">Back to Channels</span>
                         </div>
-                        <div className="flex items-center gap-3 mb-6">
-                          <div className="w-12 h-12 rounded-xl bg-pink-500/10 flex items-center justify-center">
-                            <SiInstagram className="w-6 h-6 text-pink-500" />
-                          </div>
-                          <div>
-                            <h2 className="text-xl font-semibold">Instagram</h2>
-                            <p className="text-sm text-muted-foreground">Connect your Instagram Business account</p>
-                          </div>
-                        </div>
-                        {(bot as any)?.hasMetaIntegration && (
-                          <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg mb-4">
-                            <p className="text-sm text-green-700 dark:text-green-300">Instagram is connected via Meta. Uses the same credentials as Facebook Messenger.</p>
-                          </div>
+
+                        {!(bot as any)?.hasMetaIntegration && (
+                          <Card className="mb-6 border-pink-200 bg-pink-50 dark:bg-pink-900/20 dark:border-pink-800">
+                            <CardContent className="pt-6">
+                              <p className="text-sm text-pink-700 dark:text-pink-300">
+                                Instagram uses Meta Graph API. Connect Facebook Messenger first to enable Instagram DMs.
+                              </p>
+                            </CardContent>
+                          </Card>
                         )}
-                        <p className="text-sm text-muted-foreground">
-                          Instagram messaging uses the same Meta Graph API credentials as Facebook Messenger. Configure your Facebook Messenger integration to enable Instagram DMs.
-                        </p>
+
+                        <InstagramConfig
+                          bot={bot}
+                          flows={flows as any[] || []}
+                          onSave={(data) => {
+                            if (!selectedBotId) return;
+                            updateBot(
+                              { id: selectedBotId, data },
+                              {
+                                onSuccess: () => {
+                                  toast({ title: 'Saved', description: 'Instagram settings updated successfully.' });
+                                },
+                                onError: () => {
+                                  toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                                },
+                              }
+                            );
+                          }}
+                          isSaving={isSaving}
+                        />
                       </CardContent>
                     </Card>
                   )}

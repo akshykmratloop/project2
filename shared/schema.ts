@@ -40,6 +40,13 @@ export const bots = pgTable("bots", {
   whatsappQuickReplies: jsonb("whatsapp_quick_replies").default([]),
   whatsappBusinessProfile: jsonb("whatsapp_business_profile").default({}),
 
+  // Instagram Settings
+  instagramWelcomeFlowId: integer("instagram_welcome_flow_id"),
+  instagramIcebreakers: jsonb("instagram_icebreakers").default([]),
+  instagramStoryReplies: jsonb("instagram_story_replies").default([]),
+  instagramAutoReplyKeywords: jsonb("instagram_auto_reply_keywords").default([]),
+  instagramDmAutoReplyEnabled: boolean("instagram_dm_auto_reply_enabled").default(false),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
