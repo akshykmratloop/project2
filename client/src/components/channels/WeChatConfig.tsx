@@ -99,7 +99,7 @@ export function WeChatConfig({ bot, flows = [], onSave, isSaving }: WeChatConfig
       setAccountType((bot.wechatAccountType as 'official' | 'mini_program') || 'official');
       setAppId(bot.wechatAppId || '');
       setAppSecret(''); // Never populate for security
-      setToken(bot.wechatToken || '');
+      setToken(''); // Never populate for security
       setEncodingAesKey(''); // Never populate for security
       setMiniProgramAppId(bot.wechatMiniProgramAppId || '');
       setWelcomeFlowId(bot.wechatWelcomeFlowId?.toString() || '');
@@ -117,7 +117,6 @@ export function WeChatConfig({ bot, flows = [], onSave, isSaving }: WeChatConfig
       wechatEnabled: true,
       wechatAccountType: accountType,
       wechatAppId: appId || undefined,
-      wechatToken: token || undefined,
       wechatMiniProgramAppId: miniProgramAppId || undefined,
       wechatWelcomeFlowId: welcomeFlowId ? parseInt(welcomeFlowId) : undefined,
       wechatWelcomeMessage: welcomeMessage || undefined,
@@ -131,6 +130,9 @@ export function WeChatConfig({ bot, flows = [], onSave, isSaving }: WeChatConfig
     // Only include sensitive data if changed
     if (appSecret) {
       data.wechatAppSecret = appSecret;
+    }
+    if (token) {
+      data.wechatToken = token;
     }
     if (encodingAesKey) {
       data.wechatEncodingAesKey = encodingAesKey;
