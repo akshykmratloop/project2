@@ -165,6 +165,13 @@ export default function SettingsPage() {
       color: 'text-foreground',
       comingSoon: true,
     },
+    {
+      id: 'webchat',
+      name: 'Web Chat',
+      icon: <MessageCircle className="w-5 h-5" />,
+      color: 'text-indigo-500',
+      configured: !!(bot as any)?.webchatEnabled,
+    },
   ];
 
   const [selectedChannel, setSelectedChannel] = useState<string | null>(null);
@@ -583,6 +590,44 @@ export default function SettingsPage() {
                               {
                                 onSuccess: () => {
                                   toast({ title: 'Saved', description: 'WhatsApp settings updated successfully.' });
+                                },
+                                onError: () => {
+                                  toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                                },
+                              }
+                            );
+                          }}
+                          isSaving={isSaving}
+                        />
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'webchat' && (
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-webchat"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+
+                        <WebChatConfig
+                          bot={bot}
+                          flows={flows as any[] || []}
+                          onSave={(data) => {
+                            if (!selectedBotId) return;
+                            updateBot(
+                              { id: selectedBotId, data },
+                              {
+                                onSuccess: () => {
+                                  toast({ title: 'Saved', description: 'Web Chat widget settings updated successfully.' });
                                 },
                                 onError: () => {
                                   toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });

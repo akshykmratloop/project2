@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -95,35 +95,53 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
   const { toast } = useToast();
 
   // Widget settings state
-  const [widgetName, setWidgetName] = useState(bot?.webchatWidgetName || '');
-  const [welcomeHeading, setWelcomeHeading] = useState(bot?.webchatWelcomeHeading || 'Welcome!');
-  const [welcomeTagline, setWelcomeTagline] = useState(bot?.webchatWelcomeTagline || "We're here to help");
-  const [replyTime, setReplyTime] = useState(bot?.webchatReplyTime || 'In a few minutes');
-  const [brandColor, setBrandColor] = useState(bot?.webchatBrandColor || '#6366f1');
-  const [bubblePosition, setBubblePosition] = useState(bot?.webchatBubblePosition || 'right');
-  const [bubbleType, setBubbleType] = useState(bot?.webchatBubbleType || 'standard');
-  const [bubbleTitle, setBubbleTitle] = useState(bot?.webchatBubbleTitle || 'Chat with us');
-  const [showHeader, setShowHeader] = useState(bot?.webchatShowHeader ?? true);
-  const [showComposer, setShowComposer] = useState(bot?.webchatShowComposer ?? true);
-  const [liveModeEnabled, setLiveModeEnabled] = useState(bot?.webchatLiveModeEnabled ?? true);
-  const [socialLinks, setSocialLinks] = useState<SocialLink[]>(
-    (bot?.webchatSocialLinks as SocialLink[]) || []
-  );
-  const [businessHours, setBusinessHours] = useState<BusinessHour[]>(
-    (bot?.webchatBusinessHours as BusinessHour[]) || DEFAULT_HOURS
-  );
-  const [bodyShortcuts, setBodyShortcuts] = useState<BodyShortcut[]>(
-    (bot?.webchatBodyShortcuts as BodyShortcut[]) || []
-  );
-  const [authorizedDomains, setAuthorizedDomains] = useState<string[]>(
-    (bot?.webchatAuthorizedDomains as string[]) || []
-  );
-  const [customCss, setCustomCss] = useState(bot?.webchatCustomCss || '');
-  const [welcomeFlowId, setWelcomeFlowId] = useState(bot?.webchatWelcomeFlowId?.toString() || '');
-  const [footerText, setFooterText] = useState(bot?.webchatFooterText || '');
+  const [widgetName, setWidgetName] = useState('');
+  const [welcomeHeading, setWelcomeHeading] = useState('Welcome!');
+  const [welcomeTagline, setWelcomeTagline] = useState("We're here to help");
+  const [replyTime, setReplyTime] = useState('In a few minutes');
+  const [brandColor, setBrandColor] = useState('#6366f1');
+  const [bubblePosition, setBubblePosition] = useState('right');
+  const [bubbleType, setBubbleType] = useState('standard');
+  const [bubbleTitle, setBubbleTitle] = useState('Chat with us');
+  const [showHeader, setShowHeader] = useState(true);
+  const [showComposer, setShowComposer] = useState(true);
+  const [liveModeEnabled, setLiveModeEnabled] = useState(true);
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
+  const [businessHours, setBusinessHours] = useState<BusinessHour[]>(DEFAULT_HOURS);
+  const [bodyShortcuts, setBodyShortcuts] = useState<BodyShortcut[]>([]);
+  const [authorizedDomains, setAuthorizedDomains] = useState<string[]>([]);
+  const [customCss, setCustomCss] = useState('');
+  const [welcomeFlowId, setWelcomeFlowId] = useState('');
+  const [footerText, setFooterText] = useState('');
 
   const [newDomain, setNewDomain] = useState('');
   const [previewTab, setPreviewTab] = useState<'default' | 'chat'>('default');
+
+  // Sync state with bot prop when it changes
+  useEffect(() => {
+    if (bot) {
+      setWidgetName(bot.webchatWidgetName || '');
+      setWelcomeHeading(bot.webchatWelcomeHeading || 'Welcome!');
+      setWelcomeTagline(bot.webchatWelcomeTagline || "We're here to help");
+      setReplyTime(bot.webchatReplyTime || 'In a few minutes');
+      setBrandColor(bot.webchatBrandColor || '#6366f1');
+      setBubblePosition(bot.webchatBubblePosition || 'right');
+      setBubbleType(bot.webchatBubbleType || 'standard');
+      setBubbleTitle(bot.webchatBubbleTitle || 'Chat with us');
+      setShowHeader(bot.webchatShowHeader ?? true);
+      setShowComposer(bot.webchatShowComposer ?? true);
+      setLiveModeEnabled(bot.webchatLiveModeEnabled ?? true);
+      setSocialLinks((bot.webchatSocialLinks as SocialLink[]) || []);
+      setBusinessHours((bot.webchatBusinessHours as BusinessHour[])?.length > 0 
+        ? (bot.webchatBusinessHours as BusinessHour[]) 
+        : DEFAULT_HOURS);
+      setBodyShortcuts((bot.webchatBodyShortcuts as BodyShortcut[]) || []);
+      setAuthorizedDomains((bot.webchatAuthorizedDomains as string[]) || []);
+      setCustomCss(bot.webchatCustomCss || '');
+      setWelcomeFlowId(bot.webchatWelcomeFlowId?.toString() || '');
+      setFooterText(bot.webchatFooterText || '');
+    }
+  }, [bot]);
 
   const handleSaveAll = () => {
     onSave({
