@@ -23,6 +23,7 @@ import { EmailConfig } from '@/components/channels/EmailConfig';
 import { TelegramConfig } from '@/components/channels/TelegramConfig';
 import { WeChatConfig } from '@/components/channels/WeChatConfig';
 import { TikTokConfig } from '@/components/channels/TikTokConfig';
+import IntegrationsTab from '@/components/integrations/IntegrationsTab';
 
 interface Channel {
   id: string;
@@ -847,11 +848,25 @@ export default function SettingsPage() {
                       <CardDescription>Connect third-party services to enhance your bot</CardDescription>
                     </CardHeader>
                     <CardContent>
-                      <div className="text-center py-8 text-muted-foreground">
-                        <Puzzle className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                        <p>Third-party integrations coming soon</p>
-                        <p className="text-sm mt-1">Connect to CRMs, payment processors, and more</p>
-                      </div>
+                      <IntegrationsTab
+                        botId={selectedBotId || 0}
+                        onSave={(data) => {
+                          if (!selectedBotId) return;
+                          updateBot(
+                            { id: selectedBotId, data },
+                            {
+                              onSuccess: () => {
+                                toast({ title: 'Saved', description: 'Integration settings updated successfully.' });
+                              },
+                              onError: () => {
+                                toast({ title: 'Error', description: 'Failed to save integration.', variant: 'destructive' });
+                              },
+                            }
+                          );
+                        }}
+                        isSaving={isSaving}
+                        connectedIntegrations={(bot?.connectedIntegrations as string[]) || []}
+                      />
                     </CardContent>
                   </Card>
                 </TabsContent>

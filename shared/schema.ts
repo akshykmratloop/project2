@@ -165,6 +165,12 @@ export const bots = pgTable("bots", {
   tiktokLiveAutoReply: jsonb("tiktok_live_auto_reply").default([]),
   tiktokMentionAutoReply: text("tiktok_mention_auto_reply"),
 
+  // Third-party Integrations
+  // Stores only connection status and non-sensitive metadata (IDs, connection timestamps)
+  // Sensitive credentials are stored in Replit secrets or encrypted storage
+  integrations: jsonb("integrations").default({}),
+  connectedIntegrations: jsonb("connected_integrations").default([]), // Array of connected integration IDs
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
