@@ -1,0 +1,69 @@
+# BotFlow - AI Chatbot Builder
+
+## Overview
+
+BotFlow is a visual AI chatbot builder that allows users to create and manage chatbots using a drag-and-drop flow editor. Users can design conversation flows visually using React Flow, connect their bots to social platforms (Meta/Facebook, X/Twitter), and leverage AI capabilities through OpenAI integration. The application uses Replit Auth for authentication and PostgreSQL for data persistence.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+- **Framework**: React with TypeScript, bundled via Vite
+- **Routing**: Wouter for lightweight client-side routing
+- **State Management**: TanStack React Query for server state and caching
+- **UI Components**: Shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS with custom design tokens and CSS variables for theming
+- **Flow Editor**: React Flow (reactflow) for visual node-based bot building with custom node types (Message, Input, AI Response, Condition)
+
+### Backend Architecture
+- **Framework**: Express.js with TypeScript
+- **API Pattern**: RESTful API with typed route definitions in `shared/routes.ts`
+- **Authentication**: Replit Auth using OpenID Connect with Passport.js
+- **Session Management**: PostgreSQL-backed sessions via connect-pg-simple
+
+### Data Storage
+- **Database**: PostgreSQL with Drizzle ORM
+- **Schema Location**: `shared/schema.ts` contains all table definitions
+- **Key Tables**:
+  - `users` and `sessions`: Mandatory for Replit Auth
+  - `bots`: User-created chatbots with platform credentials
+  - `flows`: JSONB storage for React Flow nodes and edges
+  - `conversations` and `messages`: Chat history storage
+
+### Project Structure
+- `client/`: React frontend application
+- `server/`: Express backend with route handlers
+- `shared/`: Shared types, schemas, and route definitions used by both client and server
+- `server/replit_integrations/`: Modular integrations for auth, chat AI, image generation, and batch processing
+
+### Key Design Patterns
+- **Type Safety**: Zod schemas for runtime validation, shared between frontend and backend
+- **API Contract**: Route definitions in `shared/routes.ts` define paths, methods, and response schemas
+- **Credential Security**: Bot credentials (API keys, tokens) are write-only - never returned from API responses
+- **Modular Integrations**: Auth, chat, image, and batch processing are organized as separate integration modules
+
+## External Dependencies
+
+### Database
+- **PostgreSQL**: Primary database, connection via `DATABASE_URL` environment variable
+- **Drizzle ORM**: Type-safe database queries with automatic schema management (`db:push` command)
+
+### Authentication
+- **Replit Auth**: OpenID Connect authentication requiring `REPL_ID`, `ISSUER_URL`, and `SESSION_SECRET` environment variables
+
+### AI Services
+- **OpenAI API**: Chat completions and image generation via Replit AI Integrations
+- **Environment Variables**: `AI_INTEGRATIONS_OPENAI_API_KEY` and `AI_INTEGRATIONS_OPENAI_BASE_URL`
+
+### Social Platform Integrations (Configured per-bot)
+- **Meta/Facebook**: Page token and verify token for Messenger integration
+- **X/Twitter**: API keys, secrets, and access tokens for Twitter bot functionality
+
+### Frontend Libraries
+- **React Flow**: Visual flow editor for bot conversation design
+- **Dagre**: Graph layout algorithm for auto-arranging flow nodes
+- **Radix UI**: Accessible UI primitives (dialog, dropdown, tabs, etc.)
+- **Lucide React**: Icon library
