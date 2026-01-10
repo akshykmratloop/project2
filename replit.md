@@ -32,6 +32,22 @@ Preferred communication style: Simple, everyday language.
   - `bots`: User-created chatbots with platform credentials
   - `flows`: JSONB storage for React Flow nodes and edges
   - `conversations` and `messages`: Chat history storage
+  - `contacts`: Unified contact profiles with system-generated UUID
+  - `contact_identities`: Channel-specific identities linked to unified contacts
+  - `contact_footprints`: Activity tracking per channel identity
+  - `contact_merge_events`: Audit trail for contact merges
+
+### Multi-Channel Contact System
+The platform uses a unified contact identity system where:
+- Each contact has a **system-generated UUID** (the unified contact ID)
+- Contacts can have multiple **channel identities** (e.g., same person on Messenger, WhatsApp, Email)
+- Each channel identity stores:
+  - Channel-specific ID from the external platform
+  - Channel profile data (username, display name, avatar)
+  - Engagement metrics (messages sent/received)
+  - Interaction timestamps
+- **Contact merging**: When discovered that two contacts are the same person, their identities can be merged under one unified profile
+- **Footprints**: Track all activity per channel identity for audit and analytics
 
 ### Project Structure
 - `client/`: React frontend application

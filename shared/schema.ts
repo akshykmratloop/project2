@@ -1,8 +1,43 @@
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, pgEnum, uuid } from "drizzle-orm/pg-core";
+import { relations, sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { users } from "./models/auth";
+
+// Channel types enum for multi-channel contact identity
+export const channelTypeEnum = pgEnum("channel_type", [
+  "messenger",
+  "whatsapp", 
+  "instagram",
+  "webchat",
+  "sms",
+  "email",
+  "telegram",
+  "wechat",
+  "tiktok"
+]);
+
+// Contact status enum
+export const contactStatusEnum = pgEnum("contact_status", [
+  "active",
+  "inactive",
+  "blocked",
+  "merged"
+]);
+
+// Footprint event types
+export const footprintEventEnum = pgEnum("footprint_event", [
+  "first_contact",
+  "message_sent",
+  "message_received",
+  "flow_triggered",
+  "subscription_changed",
+  "tag_added",
+  "tag_removed",
+  "custom_field_updated",
+  "merged_from",
+  "channel_linked"
+]);
 
 export * from "./models/auth";
 export * from "./models/chat";
@@ -209,3 +244,215 @@ export type InsertFlow = z.infer<typeof insertFlowSchema>;
 // API Types
 export type CreateBotRequest = InsertBot;
 export type UpdateFlowRequest = Partial<InsertFlow>;
+
+// ==========================================
+// CONTACTS - Multi-Channel Identity System
+// ==========================================
+
+// Unified contacts with system-generated ID
+export const contacts = pgTable("contacts", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  // Unified profile (merged from all channel identities)
+  displayName: text("display_name"),
+  email: text("email"),
+  phone: text("phone"),
+  avatarUrl: text("avatar_url"),
+  
+  // Tags and custom fields
+  tags: jsonb("tags").default([]), // Array of tag strings
+  customFields: jsonb("custom_fields").default({}), // Key-value pairs
+  
+  // Status and metadata
+  status: contactStatusEnum("status").default("active"),
+  notes: text("notes"),
+  assignedTo: text("assigned_to"), // User ID of assigned agent
+  
+  // Subscription status
+  subscribed: boolean("subscribed").default(true),
+  subscribedAt: timestamp("subscribed_at"),
+  unsubscribedAt: timestamp("unsubscribed_at"),
+  
+  // Timestamps
+  firstSeenAt: timestamp("first_seen_at").defaultNow(),
+  lastSeenAt: timestamp("last_seen_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Channel-specific identities linked to unified contact
+export const contactIdentities = pgTable("contact_identities", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  
+  // Channel identification
+  channel: channelTypeEnum("channel").notNull(),
+  channelContactId: text("channel_contact_id").notNull(), // The ID from the external channel
+  
+  // Channel-specific profile snapshot
+  channelUsername: text("channel_username"),
+  channelDisplayName: text("channel_display_name"),
+  channelAvatarUrl: text("channel_avatar_url"),
+  channelProfileData: jsonb("channel_profile_data").default({}), // Any additional channel-specific data
+  
+  // Channel-specific metadata
+  locale: text("locale"),
+  timezone: text("timezone"),
+  
+  // Engagement metrics for this channel
+  messagesSent: integer("messages_sent").default(0),
+  messagesReceived: integer("messages_received").default(0),
+  
+  // Timestamps for this channel
+  firstInteractionAt: timestamp("first_interaction_at").defaultNow(),
+  lastInteractionAt: timestamp("last_interaction_at").defaultNow(),
+  
+  // Status
+  isActive: boolean("is_active").default(true),
+  blockedAt: timestamp("blocked_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Activity footprints per channel identity
+export const contactFootprints = pgTable("contact_footprints", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  identityId: uuid("identity_id").notNull().references(() => contactIdentities.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  
+  // Event information
+  eventType: footprintEventEnum("event_type").notNull(),
+  eventData: jsonb("event_data").default({}), // Event-specific payload
+  
+  // Context
+  channel: channelTypeEnum("channel").notNull(),
+  flowId: integer("flow_id"), // If triggered by a flow
+  conversationId: text("conversation_id"),
+  
+  // Timestamps
+  occurredAt: timestamp("occurred_at").defaultNow(),
+});
+
+// Merge history for audit trail
+export const contactMergeEvents = pgTable("contact_merge_events", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  targetContactId: uuid("target_contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  sourceContactId: uuid("source_contact_id").notNull(), // Original ID before merge (contact may be deleted)
+  
+  // Merge details
+  mergedBy: text("merged_by"), // User ID who performed merge
+  mergeReason: text("merge_reason"),
+  sourceSnapshot: jsonb("source_snapshot").default({}), // Snapshot of source contact before merge
+  identitiesMoved: jsonb("identities_moved").default([]), // Array of identity IDs that were moved
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Relations for contacts
+export const contactsRelations = relations(contacts, ({ one, many }) => ({
+  bot: one(bots, {
+    fields: [contacts.botId],
+    references: [bots.id],
+  }),
+  identities: many(contactIdentities),
+  footprints: many(contactFootprints),
+  mergeEvents: many(contactMergeEvents),
+}));
+
+export const contactIdentitiesRelations = relations(contactIdentities, ({ one, many }) => ({
+  contact: one(contacts, {
+    fields: [contactIdentities.contactId],
+    references: [contacts.id],
+  }),
+  footprints: many(contactFootprints),
+}));
+
+export const contactFootprintsRelations = relations(contactFootprints, ({ one }) => ({
+  contact: one(contacts, {
+    fields: [contactFootprints.contactId],
+    references: [contacts.id],
+  }),
+  identity: one(contactIdentities, {
+    fields: [contactFootprints.identityId],
+    references: [contactIdentities.id],
+  }),
+}));
+
+export const contactMergeEventsRelations = relations(contactMergeEvents, ({ one }) => ({
+  targetContact: one(contacts, {
+    fields: [contactMergeEvents.targetContactId],
+    references: [contacts.id],
+  }),
+}));
+
+// Insert schemas for contacts
+export const insertContactSchema = createInsertSchema(contacts).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true,
+  firstSeenAt: true,
+  lastSeenAt: true
+});
+
+export const insertContactIdentitySchema = createInsertSchema(contactIdentities).omit({ 
+  id: true, 
+  createdAt: true, 
+  updatedAt: true,
+  firstInteractionAt: true,
+  lastInteractionAt: true,
+  messagesSent: true,
+  messagesReceived: true
+});
+
+export const insertContactFootprintSchema = createInsertSchema(contactFootprints).omit({ 
+  id: true, 
+  occurredAt: true 
+});
+
+export const insertContactMergeEventSchema = createInsertSchema(contactMergeEvents).omit({ 
+  id: true, 
+  createdAt: true 
+});
+
+// Types for contacts
+export type Contact = typeof contacts.$inferSelect;
+export type InsertContact = z.infer<typeof insertContactSchema>;
+export type ContactIdentity = typeof contactIdentities.$inferSelect;
+export type InsertContactIdentity = z.infer<typeof insertContactIdentitySchema>;
+export type ContactFootprint = typeof contactFootprints.$inferSelect;
+export type InsertContactFootprint = z.infer<typeof insertContactFootprintSchema>;
+export type ContactMergeEvent = typeof contactMergeEvents.$inferSelect;
+export type InsertContactMergeEvent = z.infer<typeof insertContactMergeEventSchema>;
+
+// Channel type helper
+export type ChannelType = "messenger" | "whatsapp" | "instagram" | "webchat" | "sms" | "email" | "telegram" | "wechat" | "tiktok";
+export type ContactStatus = "active" | "inactive" | "blocked" | "merged";
+export type FootprintEvent = "first_contact" | "message_sent" | "message_received" | "flow_triggered" | "subscription_changed" | "tag_added" | "tag_removed" | "custom_field_updated" | "merged_from" | "channel_linked";
+
+// Contact with identities (for API responses)
+export type ContactWithIdentities = Contact & {
+  identities: ContactIdentity[];
+};
+
+// Contact search/filter params
+export const contactSearchSchema = z.object({
+  botId: z.number(),
+  query: z.string().optional(),
+  channel: z.enum(["messenger", "whatsapp", "instagram", "webchat", "sms", "email", "telegram", "wechat", "tiktok"]).optional(),
+  status: z.enum(["active", "inactive", "blocked", "merged"]).optional(),
+  tags: z.array(z.string()).optional(),
+  subscribed: z.boolean().optional(),
+  limit: z.number().min(1).max(100).default(50),
+  offset: z.number().min(0).default(0),
+});
+export type ContactSearchParams = z.infer<typeof contactSearchSchema>;
+
+// Merge contacts request
+export const mergeContactsSchema = z.object({
+  sourceContactId: z.string().uuid(),
+  targetContactId: z.string().uuid(),
+  mergeReason: z.string().optional(),
+});
+export type MergeContactsRequest = z.infer<typeof mergeContactsSchema>;
