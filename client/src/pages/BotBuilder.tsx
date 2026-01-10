@@ -14,36 +14,45 @@ import 'reactflow/dist/style.css';
 import { useRoute } from 'wouter';
 import { useFlow, useUpdateFlow } from '@/hooks/use-flows';
 import { useBot } from '@/hooks/use-bots';
-import { AppLayout } from '@/components/layout/AppLayout';
 import { Sidebar } from '@/components/flow/Sidebar';
+import { NodeInspector } from '@/components/flow/NodeInspector';
 import { nodeTypes } from '@/components/flow/CustomNodes';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, Play, ChevronLeft, MessageSquare } from 'lucide-react';
+import { Loader2, Save, MessageSquare, ChevronLeft, Undo, Redo, ZoomIn, ZoomOut } from 'lucide-react';
 import { ChatPreview } from '@/components/ChatPreview';
 import { Link } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 
 const initialNodes: Node[] = [
   {
-    id: '1',
+    id: 'start_1',
+    type: 'start',
+    data: { label: 'Start' },
+    position: { x: 300, y: 50 },
+  },
+  {
+    id: 'message_1',
     type: 'message',
-    data: { label: 'Welcome! How can I help you today?' },
-    position: { x: 250, y: 5 },
+    data: { 
+      label: 'Welcome! How can I help you today?',
+      channel: 'omnichannel',
+      subtype: 'text',
+      channelContent: {
+        omnichannel: {
+          text: 'Welcome! How can I help you today?'
+        }
+      }
+    },
+    position: { x: 300, y: 180 },
   },
 ];
 
-let id = 0;
-const getId = () => `dndnode_${id++}`;
+const initialEdges: Edge[] = [
+  { id: 'e-start-message', source: 'start_1', target: 'message_1' }
+];
+
+let nodeIdCounter = 0;
+const getId = () => `node_${Date.now()}_${nodeIdCounter++}`;
 
 function BuilderContent({ botId }: { botId: number }) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
@@ -58,18 +67,21 @@ function BuilderContent({ botId }: { botId: number }) {
   const { mutate: updateFlow, isPending: isSaving } = useUpdateFlow(botId);
   const { toast } = useToast();
 
-  // Load flow data
   useEffect(() => {
     if (flow) {
       const flowNodes = flow.nodes as Node[] | undefined;
       const flowEdges = flow.edges as Edge[] | undefined;
       setNodes(flowNodes?.length ? flowNodes : initialNodes);
-      setEdges(flowEdges?.length ? flowEdges : []);
+      setEdges(flowEdges?.length ? flowEdges : initialEdges);
     }
   }, [flow, setNodes, setEdges]);
 
   const onConnect = useCallback(
-    (params: Connection) => setEdges((eds) => addEdge(params, eds)),
+    (params: Connection) => setEdges((eds) => addEdge({
+      ...params,
+      style: { strokeWidth: 2 },
+      animated: true,
+    }, eds)),
     [setEdges],
   );
 
@@ -84,20 +96,39 @@ function BuilderContent({ botId }: { botId: number }) {
 
       if (!reactFlowWrapper.current || !reactFlowInstance) return;
 
-      const type = event.dataTransfer.getData('application/reactflow');
+      const rawData = event.dataTransfer.getData('application/reactflow');
+      if (!rawData) return;
 
-      if (typeof type === 'undefined' || !type) return;
+      let payload: { type: string; data?: Record<string, any> };
+      try {
+        payload = JSON.parse(rawData);
+      } catch {
+        payload = { type: rawData };
+      }
 
       const position = reactFlowInstance.screenToFlowPosition({
         x: event.clientX,
         y: event.clientY,
       });
 
+      const defaultData: Record<string, any> = {
+        label: `New ${payload.type} node`,
+        channel: 'omnichannel',
+        ...(payload.data || {}),
+      };
+
+      if (payload.type === 'message') {
+        defaultData.subtype = payload.data?.subtype || 'text';
+        defaultData.channelContent = {
+          omnichannel: { text: '' }
+        };
+      }
+
       const newNode: Node = {
         id: getId(),
-        type,
+        type: payload.type,
         position,
-        data: { label: `${type} node` },
+        data: defaultData,
       };
 
       setNodes((nds) => nds.concat(newNode));
@@ -124,9 +155,10 @@ function BuilderContent({ botId }: { botId: number }) {
 
   const onNodeClick = (_: React.MouseEvent, node: Node) => {
     setSelectedNode(node);
+    setShowChatPreview(false);
   };
 
-  const updateNodeData = (key: string, value: string) => {
+  const updateNodeData = (key: string, value: any) => {
     if (!selectedNode) return;
     
     setNodes((nds) =>
@@ -139,12 +171,16 @@ function BuilderContent({ botId }: { botId: number }) {
               [key]: value,
             },
           };
-          setSelectedNode(newNode); // Keep selection updated
+          setSelectedNode(newNode);
           return newNode;
         }
         return node;
       })
     );
+  };
+
+  const onPaneClick = () => {
+    setSelectedNode(null);
   };
 
   if (isFlowLoading || isBotLoading) {
@@ -157,11 +193,10 @@ function BuilderContent({ botId }: { botId: number }) {
 
   return (
     <div className="h-full flex flex-col">
-      {/* Builder Header */}
       <div className="h-16 border-b border-border bg-card px-6 flex items-center justify-between shadow-sm z-10">
         <div className="flex items-center gap-4">
           <Link href="/">
-            <Button variant="ghost" size="icon" className="hover:bg-muted">
+            <Button variant="ghost" size="icon" className="hover:bg-muted" data-testid="button-back">
               <ChevronLeft className="w-5 h-5" />
             </Button>
           </Link>
@@ -175,7 +210,10 @@ function BuilderContent({ botId }: { botId: number }) {
           <Button 
             variant="outline" 
             className="gap-2" 
-            onClick={() => setShowChatPreview(!showChatPreview)}
+            onClick={() => {
+              setShowChatPreview(!showChatPreview);
+              setSelectedNode(null);
+            }}
             data-testid="button-test-bot"
           >
             <MessageSquare className="w-4 h-4" />
@@ -185,6 +223,7 @@ function BuilderContent({ botId }: { botId: number }) {
             className="gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20" 
             onClick={handleSave}
             disabled={isSaving}
+            data-testid="button-save-flow"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             Save Flow
@@ -193,10 +232,8 @@ function BuilderContent({ botId }: { botId: number }) {
       </div>
 
       <div className="flex-1 flex overflow-hidden">
-        {/* Sidebar */}
         <Sidebar />
 
-        {/* Canvas */}
         <div className="flex-1 relative bg-slate-50 dark:bg-slate-950" ref={reactFlowWrapper}>
           <ReactFlow
             nodes={nodes}
@@ -208,16 +245,20 @@ function BuilderContent({ botId }: { botId: number }) {
             onDrop={onDrop}
             onDragOver={onDragOver}
             onNodeClick={onNodeClick}
+            onPaneClick={onPaneClick}
             nodeTypes={nodeTypes}
             fitView
             className="bg-slate-50 dark:bg-slate-950"
+            defaultEdgeOptions={{
+              style: { strokeWidth: 2, stroke: '#94a3b8' },
+              animated: false,
+            }}
           >
             <Controls className="bg-white dark:bg-slate-800 border-border shadow-lg" />
             <Background color="#94a3b8" gap={16} size={1} className="opacity-20" />
           </ReactFlow>
         </div>
 
-        {/* Chat Preview Panel */}
         {showChatPreview && (
           <div className="w-96 border-l border-border shadow-xl z-20">
             <ChatPreview 
@@ -227,89 +268,12 @@ function BuilderContent({ botId }: { botId: number }) {
           </div>
         )}
 
-        {/* Node Inspector Panel */}
         {selectedNode && !showChatPreview && (
-          <div className="w-80 border-l border-border bg-card p-4 shadow-xl z-20 animate-fade-in absolute right-0 top-0 bottom-0 overflow-y-auto">
-            <div className="mb-6 flex items-center justify-between">
-              <h3 className="font-display font-bold text-lg">Edit Node</h3>
-              <Button variant="ghost" size="sm" onClick={() => setSelectedNode(null)}>Close</Button>
-            </div>
-
-            <div className="space-y-6">
-              <div className="p-3 bg-muted rounded-lg text-xs font-mono mb-4">
-                ID: {selectedNode.id} <br/>
-                Type: {selectedNode.type}
-              </div>
-
-              {selectedNode.type === 'message' && (
-                <div className="space-y-2">
-                  <Label>Message Text</Label>
-                  <Textarea 
-                    value={selectedNode.data.label || ''} 
-                    onChange={(e) => updateNodeData('label', e.target.value)}
-                    placeholder="Enter message..."
-                    rows={4}
-                  />
-                </div>
-              )}
-
-              {selectedNode.type === 'input' && (
-                <>
-                  <div className="space-y-2">
-                    <Label>Question</Label>
-                    <Input 
-                      value={selectedNode.data.question || ''} 
-                      onChange={(e) => updateNodeData('question', e.target.value)}
-                      placeholder="What to ask?"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Save to Variable</Label>
-                    <Input 
-                      value={selectedNode.data.variable || ''} 
-                      onChange={(e) => updateNodeData('variable', e.target.value)}
-                      placeholder="e.g. user_name"
-                      className="font-mono text-xs"
-                    />
-                  </div>
-                </>
-              )}
-
-              {selectedNode.type === 'ai' && (
-                <div className="space-y-2">
-                  <Label>AI Prompt</Label>
-                  <Textarea 
-                    value={selectedNode.data.prompt || ''} 
-                    onChange={(e) => updateNodeData('prompt', e.target.value)}
-                    placeholder="Instructions for the AI..."
-                    rows={6}
-                  />
-                  <p className="text-xs text-muted-foreground">The AI will use conversation context + this prompt to generate a reply.</p>
-                </div>
-              )}
-
-              {selectedNode.type === 'condition' && (
-                <>
-                  <div className="space-y-2">
-                    <Label>Variable</Label>
-                    <Input 
-                      value={selectedNode.data.variable || ''} 
-                      onChange={(e) => updateNodeData('variable', e.target.value)}
-                      placeholder="Variable to check"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Equals Value</Label>
-                    <Input 
-                      value={selectedNode.data.value || ''} 
-                      onChange={(e) => updateNodeData('value', e.target.value)}
-                      placeholder="Value to match"
-                    />
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
+          <NodeInspector
+            node={selectedNode}
+            onUpdate={updateNodeData}
+            onClose={() => setSelectedNode(null)}
+          />
         )}
       </div>
     </div>

@@ -99,3 +99,28 @@ Security: The UI only stores connection status (array of IDs in `connectedIntegr
 - **Dagre**: Graph layout algorithm for auto-arranging flow nodes
 - **Radix UI**: Accessible UI primitives (dialog, dropdown, tabs, etc.)
 - **Lucide React**: Icon library
+
+### Multi-Channel Flow Builder
+The flow builder supports 10 channels with channel-specific message types:
+- **Omnichannel**: Shared content across all platforms
+- **Messenger**: Text, Quick Replies, Button/Generic/Media Templates, Attachments
+- **Instagram**: Text, Quick Replies, Attachments (24h window)
+- **WhatsApp**: Text, Templates, Multi-Product, Catalog, Carousel, Interactive List, Reply Buttons
+- **Telegram**: Text (4096 chars), Inline/Reply Keyboards, Polls, Stickers, Location
+- **WeChat**: Text, Voice, Music Cards, News Articles, Message Menu (48h window)
+- **TikTok**: Text only (Business Messaging API)
+- **SMS**: Text (160 chars), MMS
+- **Email**: Subject, HTML body, Attachments
+- **Web Chat**: Full feature set
+
+**Node Types:**
+- Triggers: Start, Welcome, Keyword, Comment Reply, Story Reply, Post-Purchase
+- Messages: Send Message, Collect Input, AI Response
+- Actions: Add/Remove Tag, Set Custom Field, Subscribe/Unsubscribe, Notify Admin, HTTP Request
+- Logic: Condition, Delay, A/B Split, Go to Flow
+
+**Architecture:**
+- Constants in `client/src/lib/flow-constants.ts` define all channel configs, message subtypes, limits
+- Custom nodes in `client/src/components/flow/CustomNodes.tsx` render channel-aware visual nodes
+- Sidebar in `client/src/components/flow/Sidebar.tsx` organizes components by category
+- NodeInspector in `client/src/components/flow/NodeInspector.tsx` provides channel-specific configuration forms
