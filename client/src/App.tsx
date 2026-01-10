@@ -8,6 +8,13 @@ import Dashboard from "@/pages/Dashboard";
 import BotBuilder from "@/pages/BotBuilder";
 import BotSettings from "@/pages/BotSettings";
 import Settings from "@/pages/Settings";
+import Analytics from "@/pages/Analytics";
+import Inbox from "@/pages/Inbox";
+import Contacts from "@/pages/Contacts";
+import Broadcasts from "@/pages/Broadcasts";
+import AICenter from "@/pages/AICenter";
+import Flows from "@/pages/Flows";
+import Tools from "@/pages/Tools";
 import LandingPage from "@/pages/LandingPage";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -37,9 +44,16 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/analytics" component={Analytics} />
+      <Route path="/inbox" component={Inbox} />
+      <Route path="/contacts" component={Contacts} />
+      <Route path="/broadcasts" component={Broadcasts} />
+      <Route path="/ai-center" component={AICenter} />
+      <Route path="/flows" component={Flows} />
+      <Route path="/tools" component={Tools} />
+      <Route path="/settings" component={Settings} />
       <Route path="/bot/:id/flow" component={BotBuilder} />
       <Route path="/bot/:id/settings" component={BotSettings} />
-      <Route path="/settings" component={Settings} />
       <Route component={NotFound} />
     </Switch>
   );
