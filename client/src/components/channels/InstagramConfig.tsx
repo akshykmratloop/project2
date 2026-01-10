@@ -77,7 +77,7 @@ export function InstagramConfig({ bot, flows = [], onSave, isSaving }: Instagram
 
   const handleSaveAll = () => {
     onSave({
-      instagramWelcomeFlowId: welcomeFlowId ? parseInt(welcomeFlowId) : null,
+      instagramWelcomeFlowId: welcomeFlowId && welcomeFlowId !== 'none' ? parseInt(welcomeFlowId) : null,
       instagramIcebreakers: icebreakers,
       instagramStoryReplies: storyReplies,
       instagramAutoReplyKeywords: autoReplyKeywords,
@@ -201,7 +201,7 @@ export function InstagramConfig({ bot, flows = [], onSave, isSaving }: Instagram
             <SelectValue placeholder="Choose flow for first-time DMs" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Default greeting</SelectItem>
+            <SelectItem value="none">Default greeting</SelectItem>
             {flows.map((flow: any) => (
               <SelectItem key={flow.id} value={flow.id.toString()}>
                 {flow.name}
