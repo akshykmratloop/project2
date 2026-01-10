@@ -72,3 +72,29 @@ export function useDeleteBot() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [api.bots.list.path] }),
   });
 }
+
+export function useUpdateBot() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<CreateBotRequest> }) => {
+      const url = buildUrl(api.bots.get.path, { id });
+      const res = await fetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+        credentials: "include",
+      });
+      
+      if (!res.ok) {
+        if (res.status === 401) throw new Error("Unauthorized");
+        if (res.status === 404) throw new Error("Bot not found");
+        throw new Error("Failed to update bot");
+      }
+      return res.json();
+    },
+    onSuccess: (_, { id }) => {
+      queryClient.invalidateQueries({ queryKey: [api.bots.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.bots.get.path, id] });
+    },
+  });
+}

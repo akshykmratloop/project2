@@ -55,6 +55,17 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/bots/:id',
+      input: insertBotSchema.partial(),
+      responses: {
+        200: z.custom<typeof bots.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
   },
   flows: {
     get: {

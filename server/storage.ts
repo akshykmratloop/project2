@@ -14,6 +14,7 @@ export interface IStorage {
   createBot(userId: string, bot: InsertBot): Promise<Bot>;
   getBots(userId: string): Promise<Bot[]>;
   getBot(id: number): Promise<Bot | undefined>;
+  updateBot(id: number, data: Partial<InsertBot>): Promise<Bot>;
   deleteBot(id: number): Promise<void>;
 
   // Flows
@@ -46,6 +47,15 @@ export class DatabaseStorage implements IStorage {
   async getBot(id: number): Promise<Bot | undefined> {
     const [bot] = await db.select().from(bots).where(eq(bots.id, id));
     return bot;
+  }
+
+  async updateBot(id: number, data: Partial<InsertBot>): Promise<Bot> {
+    const [updated] = await db
+      .update(bots)
+      .set(data)
+      .where(eq(bots.id, id))
+      .returning();
+    return updated;
   }
 
   async deleteBot(id: number): Promise<void> {

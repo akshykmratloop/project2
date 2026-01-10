@@ -6,6 +6,26 @@ import { z } from "zod";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
+import type { Bot } from "@shared/schema";
+
+// Helper to sanitize bot data - remove all credential fields and add status flags
+function sanitizeBot(bot: Bot) {
+  const { 
+    metaPageToken, 
+    metaVerifyToken, 
+    xApiKey, 
+    xApiSecret, 
+    xAccessToken, 
+    xAccessSecret, 
+    ...safeBotData 
+  } = bot;
+  
+  return {
+    ...safeBotData,
+    hasMetaIntegration: !!metaPageToken,
+    hasXIntegration: !!xApiKey,
+  };
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -24,7 +44,7 @@ export async function registerRoutes(
     const user = req.user as any;
     const userId = user.claims.sub;
     const bots = await storage.getBots(userId);
-    res.json(bots);
+    res.json(bots.map(sanitizeBot));
   });
 
   app.post(api.bots.create.path, isAuthenticated, async (req, res) => {
@@ -33,7 +53,7 @@ export async function registerRoutes(
       const userId = user.claims.sub;
       const input = api.bots.create.input.parse(req.body);
       const bot = await storage.createBot(userId, input);
-      res.status(201).json(bot);
+      res.status(201).json(sanitizeBot(bot));
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({
@@ -55,7 +75,7 @@ export async function registerRoutes(
     if (bot.userId !== user.claims.sub) {
        return res.status(401).json({ message: 'Unauthorized' });
     }
-    res.json(bot);
+    res.json(sanitizeBot(bot));
   });
 
   app.delete(api.bots.delete.path, isAuthenticated, async (req, res) => {
@@ -72,6 +92,33 @@ export async function registerRoutes(
     
     await storage.deleteBot(botId);
     res.status(204).send();
+  });
+
+  app.patch(api.bots.update.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.id);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    // Check ownership
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    try {
+      const input = api.bots.update.input.parse(req.body);
+      const updatedBot = await storage.updateBot(botId, input);
+      res.json(sanitizeBot(updatedBot));
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
   });
 
   // Flow Routes

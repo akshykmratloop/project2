@@ -18,7 +18,8 @@ import { AppLayout } from '@/components/layout/AppLayout';
 import { Sidebar } from '@/components/flow/Sidebar';
 import { nodeTypes } from '@/components/flow/CustomNodes';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, Play, ChevronLeft } from 'lucide-react';
+import { Loader2, Save, Play, ChevronLeft, MessageSquare } from 'lucide-react';
+import { ChatPreview } from '@/components/ChatPreview';
 import { Link } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -50,6 +51,7 @@ function BuilderContent({ botId }: { botId: number }) {
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [reactFlowInstance, setReactFlowInstance] = useState<any>(null);
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);
+  const [showChatPreview, setShowChatPreview] = useState(false);
 
   const { data: flow, isLoading: isFlowLoading } = useFlow(botId);
   const { data: bot, isLoading: isBotLoading } = useBot(botId);
@@ -168,9 +170,14 @@ function BuilderContent({ botId }: { botId: number }) {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2" onClick={() => toast({ title: "Preview", description: "Preview mode coming soon!" })}>
-            <Play className="w-4 h-4" />
-            Test Bot
+          <Button 
+            variant="outline" 
+            className="gap-2" 
+            onClick={() => setShowChatPreview(!showChatPreview)}
+            data-testid="button-test-bot"
+          >
+            <MessageSquare className="w-4 h-4" />
+            {showChatPreview ? 'Close Chat' : 'Test Bot'}
           </Button>
           <Button 
             className="gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20" 
@@ -208,8 +215,18 @@ function BuilderContent({ botId }: { botId: number }) {
           </ReactFlow>
         </div>
 
+        {/* Chat Preview Panel */}
+        {showChatPreview && (
+          <div className="w-96 border-l border-border shadow-xl z-20">
+            <ChatPreview 
+              botName={bot?.name} 
+              onClose={() => setShowChatPreview(false)} 
+            />
+          </div>
+        )}
+
         {/* Node Inspector Panel */}
-        {selectedNode && (
+        {selectedNode && !showChatPreview && (
           <div className="w-80 border-l border-border bg-card p-4 shadow-xl z-20 animate-fade-in absolute right-0 top-0 bottom-0 overflow-y-auto">
             <div className="mb-6 flex items-center justify-between">
               <h3 className="font-display font-bold text-lg">Edit Node</h3>

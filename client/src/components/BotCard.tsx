@@ -14,7 +14,10 @@ import {
   MessageSquare, 
   Bot as BotIcon, 
   Trash2, 
-  Edit 
+  Edit,
+  Settings,
+  Facebook,
+  Twitter 
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -65,6 +68,12 @@ export function BotCard({ bot }: BotCardProps) {
                   Edit Flow
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href={`/bot/${bot.id}/settings`} className="cursor-pointer">
+                  <Settings className="w-4 h-4 mr-2" />
+                  Settings
+                </Link>
+              </DropdownMenuItem>
               <DropdownMenuItem 
                 className="text-destructive focus:text-destructive"
                 onClick={handleDelete}
@@ -92,6 +101,14 @@ export function BotCard({ bot }: BotCardProps) {
             <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
             0 messages
           </div>
+        </div>
+        <div className="flex items-center gap-2 mt-3">
+          <span className="text-xs text-muted-foreground">Channels:</span>
+          {(bot as any).hasMetaIntegration && <Facebook className="w-4 h-4 text-blue-600" />}
+          {(bot as any).hasXIntegration && <Twitter className="w-4 h-4 text-sky-500" />}
+          {!(bot as any).hasMetaIntegration && !(bot as any).hasXIntegration && (
+            <span className="text-xs text-muted-foreground">None configured</span>
+          )}
         </div>
       </CardContent>
 

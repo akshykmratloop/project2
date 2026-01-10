@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/Dashboard";
 import BotBuilder from "@/pages/BotBuilder";
+import BotSettings from "@/pages/BotSettings";
 import LandingPage from "@/pages/LandingPage";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -36,6 +37,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/bot/:id/flow" component={BotBuilder} />
+      <Route path="/bot/:id/settings" component={BotSettings} />
       {/* Fallback to 404 */}
       <Route component={NotFound} />
     </Switch>
