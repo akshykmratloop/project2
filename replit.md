@@ -61,6 +61,22 @@ Preferred communication style: Simple, everyday language.
 ### Social Platform Integrations (Configured per-bot)
 - **Meta/Facebook**: Page token and verify token for Messenger integration
 - **X/Twitter**: API keys, secrets, and access tokens for Twitter bot functionality
+- **Telegram**: Bot token and BotFather integration with command management
+- **WeChat**: Official Account and Mini Program modes with custom menu builder
+- **TikTok**: Video comment automation and DM auto-replies for creators
+
+### Third-Party Integrations (Settings > Integrations Tab)
+The integrations tab organizes 30+ services into 8 categories:
+- **AI & Language Models**: OpenAI, Google Gemini, Claude AI, xAI, Dialogflow, Speech-to-Text
+- **Automation & Workflows**: Zapier, Make (Integromat), Pabbly Connect
+- **Email Marketing**: Mailchimp, ActiveCampaign, Drip, Klaviyo, SendGrid, MailerLite, GetResponse, SendFox, Moosend, Platformly
+- **CRM & Sales**: PipeDrive, LeadSquared
+- **Payments & Commerce**: PayPal, Razorpay, WooCommerce
+- **Advertising & Analytics**: Facebook Ads, Facebook Conversion Tracking
+- **Voice & Audio**: ElevenLabs
+- **Data & Productivity**: Google Sheets
+
+Security: The UI only stores connection status (array of IDs in `connectedIntegrations`). Credentials are collected but not persisted to the database - in production, these should be sent to a dedicated secure endpoint.
 
 ### Frontend Libraries
 - **React Flow**: Visual flow editor for bot conversation design
