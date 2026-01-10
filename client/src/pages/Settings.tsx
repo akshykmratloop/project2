@@ -19,6 +19,7 @@ import { WhatsAppConfig } from '@/components/channels/WhatsAppConfig';
 import { InstagramConfig } from '@/components/channels/InstagramConfig';
 import { WebChatConfig } from '@/components/channels/WebChatConfig';
 import { SMSConfig } from '@/components/channels/SMSConfig';
+import { EmailConfig } from '@/components/channels/EmailConfig';
 
 interface Channel {
   id: string;
@@ -163,8 +164,8 @@ export default function SettingsPage() {
       id: 'email',
       name: 'Email',
       icon: <Mail className="w-5 h-5" />,
-      color: 'text-foreground',
-      comingSoon: true,
+      color: 'text-cyan-500',
+      configured: !!(bot as any)?.emailEnabled,
     },
   ];
 
@@ -660,6 +661,44 @@ export default function SettingsPage() {
                               {
                                 onSuccess: () => {
                                   toast({ title: 'Saved', description: 'SMS settings updated successfully.' });
+                                },
+                                onError: () => {
+                                  toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                                },
+                              }
+                            );
+                          }}
+                          isSaving={isSaving}
+                        />
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'email' && (
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-email"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+
+                        <EmailConfig
+                          bot={bot}
+                          flows={flows as any[] || []}
+                          onSave={(data) => {
+                            if (!selectedBotId) return;
+                            updateBot(
+                              { id: selectedBotId, data },
+                              {
+                                onSuccess: () => {
+                                  toast({ title: 'Saved', description: 'Email settings updated successfully.' });
                                 },
                                 onError: () => {
                                   toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });

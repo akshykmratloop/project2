@@ -94,6 +94,29 @@ export const bots = pgTable("bots", {
   smsComplianceDisclaimer: text("sms_compliance_disclaimer"),
   smsMaxMessagesPerDay: integer("sms_max_messages_per_day").default(100),
 
+  // Email Channel Settings
+  emailEnabled: boolean("email_enabled").default(false),
+  emailProvider: text("email_provider").default("custom"), // gmail, microsoft, zoho, custom
+  emailSmtpHost: text("email_smtp_host"),
+  emailSmtpPort: integer("email_smtp_port").default(587),
+  emailSmtpSecure: boolean("email_smtp_secure").default(true),
+  emailSmtpUser: text("email_smtp_user"),
+  emailSmtpPassword: text("email_smtp_password"),
+  emailFromName: text("email_from_name"),
+  emailFromAddress: text("email_from_address"),
+  emailReplyToAddress: text("email_reply_to_address"),
+  emailImapHost: text("email_imap_host"),
+  emailImapPort: integer("email_imap_port").default(993),
+  emailImapSecure: boolean("email_imap_secure").default(true),
+  emailSignature: text("email_signature"),
+  emailAutoReplyEnabled: boolean("email_auto_reply_enabled").default(false),
+  emailAutoReplyMessage: text("email_auto_reply_message"),
+  emailAutoReplySubject: text("email_auto_reply_subject"),
+  emailWelcomeFlowId: integer("email_welcome_flow_id"),
+  emailTemplates: jsonb("email_templates").default([]),
+  emailForwardingRules: jsonb("email_forwarding_rules").default([]),
+  emailFilters: jsonb("email_filters").default([]),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
