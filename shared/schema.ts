@@ -72,6 +72,28 @@ export const bots = pgTable("bots", {
   webchatCustomCss: text("webchat_custom_css"),
   webchatWelcomeFlowId: integer("webchat_welcome_flow_id"),
 
+  // SMS Channel Settings
+  smsEnabled: boolean("sms_enabled").default(false),
+  smsTwilioAccountSid: text("sms_twilio_account_sid"),
+  smsTwilioAuthToken: text("sms_twilio_auth_token"),
+  smsTwilioPhoneNumber: text("sms_twilio_phone_number"),
+  smsWelcomeFlowId: integer("sms_welcome_flow_id"),
+  smsWelcomeMessage: text("sms_welcome_message"),
+  smsOptInKeywords: jsonb("sms_opt_in_keywords").default(['START', 'SUBSCRIBE', 'YES']),
+  smsOptOutKeywords: jsonb("sms_opt_out_keywords").default(['STOP', 'UNSUBSCRIBE', 'CANCEL']),
+  smsHelpKeywords: jsonb("sms_help_keywords").default(['HELP', 'INFO']),
+  smsOptInMessage: text("sms_opt_in_message").default('You are now subscribed! Reply STOP to unsubscribe.'),
+  smsOptOutMessage: text("sms_opt_out_message").default('You have been unsubscribed. Reply START to subscribe again.'),
+  smsHelpMessage: text("sms_help_message").default('Reply STOP to unsubscribe or START to subscribe.'),
+  smsQuietHoursEnabled: boolean("sms_quiet_hours_enabled").default(false),
+  smsQuietHoursStart: text("sms_quiet_hours_start").default('21:00'),
+  smsQuietHoursEnd: text("sms_quiet_hours_end").default('09:00'),
+  smsQuietHoursTimezone: text("sms_quiet_hours_timezone").default('America/New_York'),
+  smsMessageTemplates: jsonb("sms_message_templates").default([]),
+  smsAutoReplies: jsonb("sms_auto_replies").default([]),
+  smsComplianceDisclaimer: text("sms_compliance_disclaimer"),
+  smsMaxMessagesPerDay: integer("sms_max_messages_per_day").default(100),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 

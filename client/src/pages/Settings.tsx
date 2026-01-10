@@ -18,6 +18,7 @@ import { MessengerConfig } from '@/components/channels/MessengerConfig';
 import { WhatsAppConfig } from '@/components/channels/WhatsAppConfig';
 import { InstagramConfig } from '@/components/channels/InstagramConfig';
 import { WebChatConfig } from '@/components/channels/WebChatConfig';
+import { SMSConfig } from '@/components/channels/SMSConfig';
 
 interface Channel {
   id: string;
@@ -132,17 +133,17 @@ export default function SettingsPage() {
     },
     {
       id: 'webchat',
-      name: 'Web Chatbot',
+      name: 'Web Chat',
       icon: <MessageCircle className="w-5 h-5" />,
-      color: 'text-foreground',
-      configured: true,
+      color: 'text-indigo-500',
+      configured: !!(bot as any)?.webchatEnabled,
     },
     {
       id: 'sms',
       name: 'SMS',
       icon: <MessageCircle className="w-5 h-5" />,
-      color: 'text-purple-500',
-      comingSoon: true,
+      color: 'text-green-500',
+      configured: !!(bot as any)?.smsEnabled,
     },
     {
       id: 'telegram',
@@ -164,13 +165,6 @@ export default function SettingsPage() {
       icon: <Mail className="w-5 h-5" />,
       color: 'text-foreground',
       comingSoon: true,
-    },
-    {
-      id: 'webchat',
-      name: 'Web Chat',
-      icon: <MessageCircle className="w-5 h-5" />,
-      color: 'text-indigo-500',
-      configured: !!(bot as any)?.webchatEnabled,
     },
   ];
 
@@ -628,6 +622,44 @@ export default function SettingsPage() {
                               {
                                 onSuccess: () => {
                                   toast({ title: 'Saved', description: 'Web Chat widget settings updated successfully.' });
+                                },
+                                onError: () => {
+                                  toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                                },
+                              }
+                            );
+                          }}
+                          isSaving={isSaving}
+                        />
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'sms' && (
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-sms"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+
+                        <SMSConfig
+                          bot={bot}
+                          flows={flows as any[] || []}
+                          onSave={(data) => {
+                            if (!selectedBotId) return;
+                            updateBot(
+                              { id: selectedBotId, data },
+                              {
+                                onSuccess: () => {
+                                  toast({ title: 'Saved', description: 'SMS settings updated successfully.' });
                                 },
                                 onError: () => {
                                   toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
