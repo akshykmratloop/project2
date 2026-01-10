@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils';
 import { MessengerConfig } from '@/components/channels/MessengerConfig';
 import { WhatsAppConfig } from '@/components/channels/WhatsAppConfig';
 import { InstagramConfig } from '@/components/channels/InstagramConfig';
+import { WebChatConfig } from '@/components/channels/WebChatConfig';
 
 interface Channel {
   id: string;

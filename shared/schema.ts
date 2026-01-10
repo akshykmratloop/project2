@@ -47,6 +47,31 @@ export const bots = pgTable("bots", {
   instagramAutoReplyKeywords: jsonb("instagram_auto_reply_keywords").default([]),
   instagramDmAutoReplyEnabled: boolean("instagram_dm_auto_reply_enabled").default(false),
 
+  // Web Chat Widget Settings
+  webchatEnabled: boolean("webchat_enabled").default(false),
+  webchatWidgetName: text("webchat_widget_name"),
+  webchatWelcomeHeading: text("webchat_welcome_heading"),
+  webchatWelcomeTagline: text("webchat_welcome_tagline"),
+  webchatReplyTime: text("webchat_reply_time").default("In a few minutes"),
+  webchatBrandColor: text("webchat_brand_color").default("#6366f1"),
+  webchatBubblePosition: text("webchat_bubble_position").default("right"),
+  webchatBubbleType: text("webchat_bubble_type").default("standard"),
+  webchatBubbleTitle: text("webchat_bubble_title").default("Chat with us"),
+  webchatAvatarUrl: text("webchat_avatar_url"),
+  webchatShowHeader: boolean("webchat_show_header").default(true),
+  webchatShowComposer: boolean("webchat_show_composer").default(true),
+  webchatShowLogoAsPersona: boolean("webchat_show_logo_as_persona").default(false),
+  webchatSocialLinks: jsonb("webchat_social_links").default([]),
+  webchatHeaderText: jsonb("webchat_header_text").default({}),
+  webchatBusinessHours: jsonb("webchat_business_hours").default([]),
+  webchatLiveModeEnabled: boolean("webchat_live_mode_enabled").default(true),
+  webchatBodyShortcuts: jsonb("webchat_body_shortcuts").default([]),
+  webchatFooterText: text("webchat_footer_text"),
+  webchatAuthorizedDomains: jsonb("webchat_authorized_domains").default([]),
+  webchatConversationStarters: jsonb("webchat_conversation_starters").default([]),
+  webchatCustomCss: text("webchat_custom_css"),
+  webchatWelcomeFlowId: integer("webchat_welcome_flow_id"),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
