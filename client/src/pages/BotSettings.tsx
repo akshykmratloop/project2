@@ -1,17 +1,19 @@
 import { useRoute, Link } from 'wouter';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useBot, useUpdateBot } from '@/hooks/use-bots';
+import { useQuery } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Save, ChevronLeft, ChevronRight, Settings, Users, Palette, Puzzle, MessageCircle, Mail } from 'lucide-react';
+import { Loader2, Save, ChevronLeft, ChevronRight, Settings, Users, Palette, Puzzle, MessageCircle, Mail, ArrowLeft } from 'lucide-react';
 import { SiFacebook, SiWhatsapp, SiInstagram, SiTelegram } from 'react-icons/si';
 import { useToast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { MessengerConfig } from '@/components/channels/MessengerConfig';
 
 interface Channel {
   id: string;
@@ -29,6 +31,11 @@ export default function BotSettings() {
   const { data: bot, isLoading } = useBot(botId);
   const { mutate: updateBot, isPending: isSaving } = useUpdateBot();
   const { toast } = useToast();
+  
+  const { data: flows } = useQuery({
+    queryKey: ['/api/bots', botId, 'flows'],
+    enabled: !!botId,
+  });
 
   const [formData, setFormData] = useState({
     name: '',
@@ -290,46 +297,74 @@ export default function BotSettings() {
 
             {selectedChannel === 'facebook' && (
               <Card className="mt-6">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <SiFacebook className="w-5 h-5 text-blue-600" />
-                    Facebook Messenger Configuration
-                  </CardTitle>
-                  <CardDescription>Connect your Facebook Page to receive messages</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {(bot as any)?.hasMetaIntegration && (
-                    <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-                      <p className="text-sm text-green-700 dark:text-green-300">Facebook Messenger is connected. Enter new credentials to update.</p>
-                    </div>
+                <CardContent className="pt-6">
+                  <div className="flex items-center gap-2 mb-6">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setSelectedChannel(null)}
+                      data-testid="button-back-channels"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </Button>
+                    <span className="text-sm text-muted-foreground">Back to Channels</span>
+                  </div>
+
+                  {!(bot as any)?.hasMetaIntegration && (
+                    <Card className="mb-6 border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800">
+                      <CardContent className="pt-6">
+                        <h3 className="font-medium mb-3">Connect Facebook Page First</h3>
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="metaPageToken">Page Access Token</Label>
+                            <Input
+                              id="metaPageToken"
+                              type="password"
+                              value={formData.metaPageToken}
+                              onChange={(e) => setFormData((prev) => ({ ...prev, metaPageToken: e.target.value }))}
+                              placeholder="EAAxxxxxx..."
+                              data-testid="input-meta-token"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="metaVerifyToken">Webhook Verify Token</Label>
+                            <Input
+                              id="metaVerifyToken"
+                              value={formData.metaVerifyToken}
+                              onChange={(e) => setFormData((prev) => ({ ...prev, metaVerifyToken: e.target.value }))}
+                              placeholder="your-verify-token"
+                              data-testid="input-meta-verify"
+                            />
+                          </div>
+                          <div className="p-4 bg-background rounded-lg">
+                            <p className="text-sm font-medium mb-2">Webhook URL</p>
+                            <code className="text-xs bg-muted px-2 py-1 rounded">
+                              {window.location.origin}/api/webhooks/meta
+                            </code>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
                   )}
-                  <div className="space-y-2">
-                    <Label htmlFor="metaPageToken">Page Access Token</Label>
-                    <Input
-                      id="metaPageToken"
-                      type="password"
-                      value={formData.metaPageToken}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, metaPageToken: e.target.value }))}
-                      placeholder={(bot as any)?.hasMetaIntegration ? "Enter new token to update" : "EAAxxxxxx..."}
-                      data-testid="input-meta-token"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="metaVerifyToken">Webhook Verify Token</Label>
-                    <Input
-                      id="metaVerifyToken"
-                      value={formData.metaVerifyToken}
-                      onChange={(e) => setFormData((prev) => ({ ...prev, metaVerifyToken: e.target.value }))}
-                      placeholder="your-verify-token"
-                      data-testid="input-meta-verify"
-                    />
-                  </div>
-                  <div className="p-4 bg-muted rounded-lg">
-                    <p className="text-sm font-medium mb-2">Webhook URL</p>
-                    <code className="text-xs bg-background px-2 py-1 rounded">
-                      {window.location.origin}/api/webhooks/meta
-                    </code>
-                  </div>
+
+                  <MessengerConfig
+                    bot={bot}
+                    flows={flows as any[] || []}
+                    onSave={(data) => {
+                      updateBot(
+                        { id: botId, data },
+                        {
+                          onSuccess: () => {
+                            toast({ title: 'Saved', description: 'Messenger settings updated successfully.' });
+                          },
+                          onError: () => {
+                            toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                          },
+                        }
+                      );
+                    }}
+                    isSaving={isSaving}
+                  />
                 </CardContent>
               </Card>
             )}

@@ -22,6 +22,14 @@ export const bots = pgTable("bots", {
   xAccessToken: text("x_access_token"),
   xAccessSecret: text("x_access_secret"),
 
+  // Facebook Messenger Settings
+  messengerWelcomeFlowId: integer("messenger_welcome_flow_id"),
+  messengerGreeting: text("messenger_greeting"),
+  messengerConversationStarters: jsonb("messenger_conversation_starters").default([]),
+  messengerPersistentMenu: jsonb("messenger_persistent_menu").default([]),
+  messengerBotName: text("messenger_bot_name"),
+  messengerBotImageUrl: text("messenger_bot_image_url"),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 
