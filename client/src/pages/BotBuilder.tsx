@@ -61,8 +61,10 @@ function BuilderContent({ botId }: { botId: number }) {
   // Load flow data
   useEffect(() => {
     if (flow) {
-      setNodes(flow.nodes?.length ? (flow.nodes as Node[]) : initialNodes);
-      setEdges(flow.edges?.length ? (flow.edges as Edge[]) : []);
+      const flowNodes = flow.nodes as Node[] | undefined;
+      const flowEdges = flow.edges as Edge[] | undefined;
+      setNodes(flowNodes?.length ? flowNodes : initialNodes);
+      setEdges(flowEdges?.length ? flowEdges : []);
     }
   }, [flow, setNodes, setEdges]);
 
