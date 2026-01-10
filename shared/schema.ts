@@ -117,6 +117,54 @@ export const bots = pgTable("bots", {
   emailForwardingRules: jsonb("email_forwarding_rules").default([]),
   emailFilters: jsonb("email_filters").default([]),
 
+  // Telegram Channel Settings
+  telegramEnabled: boolean("telegram_enabled").default(false),
+  telegramBotToken: text("telegram_bot_token"),
+  telegramBotUsername: text("telegram_bot_username"),
+  telegramWelcomeFlowId: integer("telegram_welcome_flow_id"),
+  telegramWelcomeMessage: text("telegram_welcome_message"),
+  telegramCommands: jsonb("telegram_commands").default([]), // { command, description, flowId }
+  telegramInlineKeyboards: jsonb("telegram_inline_keyboards").default([]),
+  telegramGroupChatEnabled: boolean("telegram_group_chat_enabled").default(false),
+  telegramChannelPostsEnabled: boolean("telegram_channel_posts_enabled").default(false),
+  telegramWebhookSecret: text("telegram_webhook_secret"),
+  telegramParseMode: text("telegram_parse_mode").default("HTML"), // HTML or Markdown
+  telegramDisableNotification: boolean("telegram_disable_notification").default(false),
+  telegramProtectContent: boolean("telegram_protect_content").default(false),
+
+  // WeChat Channel Settings
+  wechatEnabled: boolean("wechat_enabled").default(false),
+  wechatAccountType: text("wechat_account_type").default("official"), // official, mini_program
+  wechatAppId: text("wechat_app_id"),
+  wechatAppSecret: text("wechat_app_secret"),
+  wechatToken: text("wechat_token"),
+  wechatEncodingAesKey: text("wechat_encoding_aes_key"),
+  wechatWelcomeFlowId: integer("wechat_welcome_flow_id"),
+  wechatWelcomeMessage: text("wechat_welcome_message"),
+  wechatMenus: jsonb("wechat_menus").default([]), // Custom menu structure
+  wechatAutoReplies: jsonb("wechat_auto_replies").default([]), // { keyword, replyType, content }
+  wechatSubscribeReply: text("wechat_subscribe_reply"),
+  wechatTemplateMessages: jsonb("wechat_template_messages").default([]),
+  wechatMiniProgramAppId: text("wechat_mini_program_app_id"),
+  wechatPayEnabled: boolean("wechat_pay_enabled").default(false),
+  wechatPayMerchantId: text("wechat_pay_merchant_id"),
+
+  // TikTok Channel Settings
+  tiktokEnabled: boolean("tiktok_enabled").default(false),
+  tiktokClientKey: text("tiktok_client_key"),
+  tiktokClientSecret: text("tiktok_client_secret"),
+  tiktokAccessToken: text("tiktok_access_token"),
+  tiktokRefreshToken: text("tiktok_refresh_token"),
+  tiktokOpenId: text("tiktok_open_id"),
+  tiktokWelcomeFlowId: integer("tiktok_welcome_flow_id"),
+  tiktokAutoReplyEnabled: boolean("tiktok_auto_reply_enabled").default(false),
+  tiktokCommentAutoReply: jsonb("tiktok_comment_auto_reply").default([]), // { keyword, reply }
+  tiktokDmAutoReply: text("tiktok_dm_auto_reply"),
+  tiktokVideoKeywords: jsonb("tiktok_video_keywords").default([]), // Keywords to trigger on video comments
+  tiktokFollowerWelcome: text("tiktok_follower_welcome"),
+  tiktokLiveAutoReply: jsonb("tiktok_live_auto_reply").default([]),
+  tiktokMentionAutoReply: text("tiktok_mention_auto_reply"),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 

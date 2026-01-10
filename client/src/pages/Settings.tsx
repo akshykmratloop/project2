@@ -9,7 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, Save, ChevronRight, Settings, Users, Palette, Puzzle, MessageCircle, Mail, Bot, ArrowLeft } from 'lucide-react';
-import { SiFacebook, SiWhatsapp, SiInstagram, SiTelegram } from 'react-icons/si';
+import { SiFacebook, SiWhatsapp, SiInstagram, SiTelegram, SiWechat, SiTiktok } from 'react-icons/si';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -20,6 +20,9 @@ import { InstagramConfig } from '@/components/channels/InstagramConfig';
 import { WebChatConfig } from '@/components/channels/WebChatConfig';
 import { SMSConfig } from '@/components/channels/SMSConfig';
 import { EmailConfig } from '@/components/channels/EmailConfig';
+import { TelegramConfig } from '@/components/channels/TelegramConfig';
+import { WeChatConfig } from '@/components/channels/WeChatConfig';
+import { TikTokConfig } from '@/components/channels/TikTokConfig';
 
 interface Channel {
   id: string;
@@ -151,14 +154,21 @@ export default function SettingsPage() {
       name: 'Telegram',
       icon: <SiTelegram className="w-5 h-5" />,
       color: 'text-sky-500',
-      comingSoon: true,
+      configured: !!(bot as any)?.telegramEnabled,
     },
     {
-      id: 'viber',
-      name: 'Viber',
-      icon: <MessageCircle className="w-5 h-5" />,
-      color: 'text-purple-600',
-      comingSoon: true,
+      id: 'wechat',
+      name: 'WeChat',
+      icon: <SiWechat className="w-5 h-5" />,
+      color: 'text-green-500',
+      configured: !!(bot as any)?.wechatEnabled,
+    },
+    {
+      id: 'tiktok',
+      name: 'TikTok',
+      icon: <SiTiktok className="w-5 h-5" />,
+      color: 'text-foreground',
+      configured: !!(bot as any)?.tiktokEnabled,
     },
     {
       id: 'email',
@@ -699,6 +709,120 @@ export default function SettingsPage() {
                               {
                                 onSuccess: () => {
                                   toast({ title: 'Saved', description: 'Email settings updated successfully.' });
+                                },
+                                onError: () => {
+                                  toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                                },
+                              }
+                            );
+                          }}
+                          isSaving={isSaving}
+                        />
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'telegram' && (
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-telegram"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+
+                        <TelegramConfig
+                          bot={bot}
+                          flows={flows as any[] || []}
+                          onSave={(data) => {
+                            if (!selectedBotId) return;
+                            updateBot(
+                              { id: selectedBotId, data },
+                              {
+                                onSuccess: () => {
+                                  toast({ title: 'Saved', description: 'Telegram settings updated successfully.' });
+                                },
+                                onError: () => {
+                                  toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                                },
+                              }
+                            );
+                          }}
+                          isSaving={isSaving}
+                        />
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'wechat' && (
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-wechat"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+
+                        <WeChatConfig
+                          bot={bot}
+                          flows={flows as any[] || []}
+                          onSave={(data) => {
+                            if (!selectedBotId) return;
+                            updateBot(
+                              { id: selectedBotId, data },
+                              {
+                                onSuccess: () => {
+                                  toast({ title: 'Saved', description: 'WeChat settings updated successfully.' });
+                                },
+                                onError: () => {
+                                  toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                                },
+                              }
+                            );
+                          }}
+                          isSaving={isSaving}
+                        />
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'tiktok' && (
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-tiktok"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+
+                        <TikTokConfig
+                          bot={bot}
+                          flows={flows as any[] || []}
+                          onSave={(data) => {
+                            if (!selectedBotId) return;
+                            updateBot(
+                              { id: selectedBotId, data },
+                              {
+                                onSuccess: () => {
+                                  toast({ title: 'Saved', description: 'TikTok settings updated successfully.' });
                                 },
                                 onError: () => {
                                   toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
