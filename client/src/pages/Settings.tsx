@@ -24,6 +24,7 @@ import { TelegramConfig } from '@/components/channels/TelegramConfig';
 import { WeChatConfig } from '@/components/channels/WeChatConfig';
 import { TikTokConfig } from '@/components/channels/TikTokConfig';
 import IntegrationsTab from '@/components/integrations/IntegrationsTab';
+import AdminsTab from '@/components/admin/AdminsTab';
 
 interface Channel {
   id: string;
@@ -872,22 +873,7 @@ export default function SettingsPage() {
                 </TabsContent>
 
                 <TabsContent value="admins" className="mt-6">
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Users className="w-5 h-5" />
-                        Team Admins
-                      </CardTitle>
-                      <CardDescription>Manage who can access and edit this bot</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="text-center py-8 text-muted-foreground">
-                        <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                        <p>Team management coming soon</p>
-                        <p className="text-sm mt-1">Invite team members to collaborate on your bot</p>
-                      </div>
-                    </CardContent>
-                  </Card>
+                  <AdminsTab />
                 </TabsContent>
 
                 <TabsContent value="customizations" className="mt-6">
