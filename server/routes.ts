@@ -1,16 +1,125 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { api } from "@shared/routes";
+import { z } from "zod";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { registerChatRoutes } from "./replit_integrations/chat";
+import { registerImageRoutes } from "./replit_integrations/image";
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  // Setup Auth
+  await setupAuth(app);
+  registerAuthRoutes(app);
+  
+  // Register AI Integrations
+  registerChatRoutes(app);
+  registerImageRoutes(app);
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+  // Bot Routes - Protected by Auth
+  app.get(api.bots.list.path, isAuthenticated, async (req, res) => {
+    const user = req.user as any;
+    const userId = user.claims.sub;
+    const bots = await storage.getBots(userId);
+    res.json(bots);
+  });
+
+  app.post(api.bots.create.path, isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user as any;
+      const userId = user.claims.sub;
+      const input = api.bots.create.input.parse(req.body);
+      const bot = await storage.createBot(userId, input);
+      res.status(201).json(bot);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.bots.get.path, isAuthenticated, async (req, res) => {
+    const bot = await storage.getBot(Number(req.params.id));
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    // Check ownership
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+    res.json(bot);
+  });
+
+  app.delete(api.bots.delete.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.id);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    // Check ownership
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+    
+    await storage.deleteBot(botId);
+    res.status(204).send();
+  });
+
+  // Flow Routes
+  app.get(api.flows.get.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    // Check ownership
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const flow = await storage.getFlow(botId);
+    if (!flow) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    res.json(flow);
+  });
+
+  app.put(api.flows.update.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    // Check ownership
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    try {
+      const input = api.flows.update.input.parse(req.body);
+      const flow = await storage.updateFlow(botId, input);
+      res.json(flow);
+    } catch (err) {
+       if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
 
   return httpServer;
 }

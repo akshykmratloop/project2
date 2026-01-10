@@ -1,18 +1,53 @@
-import { sql } from "drizzle-orm";
-import { pgTable, text, varchar } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { relations } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { users } from "./models/auth";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+export * from "./models/auth";
+export * from "./models/chat";
+
+// Bots created by users
+export const bots = pgTable("bots", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(), // References users.id (auth table uses string ids)
+  name: text("name").notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+// Flow versions for the bots (nodes and edges)
+export const flows = pgTable("flows", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id),
+  name: text("name").notNull().default("Main Flow"),
+  nodes: jsonb("nodes").default([]).notNull(), // React Flow nodes
+  edges: jsonb("edges").default([]).notNull(), // React Flow edges
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export type InsertUser = z.infer<typeof insertUserSchema>;
-export type User = typeof users.$inferSelect;
+// Relations
+export const botsRelations = relations(bots, ({ many }) => ({
+  flows: many(flows),
+}));
+
+export const flowsRelations = relations(flows, ({ one }) => ({
+  bot: one(bots, {
+    fields: [flows.botId],
+    references: [bots.id],
+  }),
+}));
+
+// Schemas
+export const insertBotSchema = createInsertSchema(bots).omit({ id: true, createdAt: true });
+export const insertFlowSchema = createInsertSchema(flows).omit({ id: true, updatedAt: true });
+
+// Types
+export type Bot = typeof bots.$inferSelect;
+export type InsertBot = z.infer<typeof insertBotSchema>;
+export type Flow = typeof flows.$inferSelect;
+export type InsertFlow = z.infer<typeof insertFlowSchema>;
+
+// API Types
+export type CreateBotRequest = InsertBot;
+export type UpdateFlowRequest = Partial<InsertFlow>;
