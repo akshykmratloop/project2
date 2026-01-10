@@ -100,27 +100,42 @@ Security: The UI only stores connection status (array of IDs in `connectedIntegr
 - **Radix UI**: Accessible UI primitives (dialog, dropdown, tabs, etc.)
 - **Lucide React**: Icon library
 
-### Multi-Channel Flow Builder
-The flow builder supports 10 channels with channel-specific message types:
-- **Omnichannel**: Shared content across all platforms
-- **Messenger**: Text, Quick Replies, Button/Generic/Media Templates, Attachments
-- **Instagram**: Text, Quick Replies, Attachments (24h window)
-- **WhatsApp**: Text, Templates, Multi-Product, Catalog, Carousel, Interactive List, Reply Buttons
-- **Telegram**: Text (4096 chars), Inline/Reply Keyboards, Polls, Stickers, Location
-- **WeChat**: Text, Voice, Music Cards, News Articles, Message Menu (48h window)
-- **TikTok**: Text only (Business Messaging API)
-- **SMS**: Text (160 chars), MMS
-- **Email**: Subject, HTML body, Attachments
-- **Web Chat**: Full feature set
+### Multi-Channel Flow Builder (v2 - WhatsApp-style)
+The flow builder uses a clean, context-aware design inspired by modern chatbot platforms:
 
-**Node Types:**
-- Triggers: Start, Welcome, Keyword, Comment Reply, Story Reply, Post-Purchase
-- Messages: Send Message, Collect Input, AI Response
-- Actions: Add/Remove Tag, Set Custom Field, Subscribe/Unsubscribe, Notify Admin, HTTP Request
-- Logic: Condition, Delay, A/B Split, Go to Flow
+**Design Principles:**
+- Minimal, clean nodes with inline content editing
+- Context-aware popovers instead of fixed sidebars
+- Bottom canvas toolbar for canvas controls
+- Channel selector in node header
+
+**WhatsApp Content Types** (`client/src/lib/whatsapp-content-types.ts`):
+- Text, Image, Card, Get User Data, Video, Options List
+- Template Message (Pro), Typing indicator, Audio, File
+- WhatsApp Flows, View Catalog, Send Products, Location
+
+**Action Types** (organized into 9 categories):
+- Inbox: Transfer to Human/Bot, Assign Admin, Round Robin, Archive, Block
+- Tags: Add/Remove Tag
+- Fields: Set/Clear Custom Field, Notify Admins
+- Integrations: Google Sheets, Pipelines, Log Events, SMS/Messenger/Instagram
+- Subscriptions: Subscribe/Unsubscribe Broadcasts
+- Contacts: Delete Contact
+- Triggers: Zapier, Make, Pabbly, External API
+- Flow: Start Another Flow/Step
+- Tools: JSON Parse, Format Date, Random Generate, Character Counter
 
 **Architecture:**
-- Constants in `client/src/lib/flow-constants.ts` define all channel configs, message subtypes, limits
-- Custom nodes in `client/src/components/flow/CustomNodes.tsx` render channel-aware visual nodes
-- Sidebar in `client/src/components/flow/Sidebar.tsx` organizes components by category
-- NodeInspector in `client/src/components/flow/NodeInspector.tsx` provides channel-specific configuration forms
+- `client/src/components/flow/CleanNodes.tsx`: Clean node components with inline editing
+  - StartNode: Red play button, minimal design
+  - SendMessageNode: WhatsApp icon, channel selector, inline content blocks, actions badges
+  - LegacyMessageNode: Backward-compatible node for existing flows
+- `client/src/components/flow/AddContentPopover.tsx`: Hierarchical popover for content/actions
+- `client/src/components/flow/CanvasToolbar.tsx`: Bottom toolbar (preview, zoom, auto-layout, add)
+- `client/src/pages/BotBuilder.tsx`: Main builder using dagre for auto-layout
+
+**Data Model:**
+- Nodes use `blocks[]` array for ordered content blocks
+- Each block has: `id`, `type`, `payload` (type-specific data)
+- Actions stored in `actions[]` array with `id`, `type`, `config`
+- Custom event system (`node-update`) for inline node editing

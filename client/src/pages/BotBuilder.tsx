@@ -4,21 +4,20 @@ import ReactFlow, {
   addEdge,
   useNodesState,
   useEdgesState,
-  Controls,
   Background,
   Connection,
   Edge,
   Node,
 } from 'reactflow';
 import 'reactflow/dist/style.css';
+import dagre from 'dagre';
 import { useRoute } from 'wouter';
 import { useFlow, useUpdateFlow } from '@/hooks/use-flows';
 import { useBot } from '@/hooks/use-bots';
-import { Sidebar } from '@/components/flow/Sidebar';
-import { NodeInspector } from '@/components/flow/NodeInspector';
-import { nodeTypes } from '@/components/flow/CustomNodes';
+import { nodeTypes } from '@/components/flow/CleanNodes';
+import { CanvasToolbar } from '@/components/flow/CanvasToolbar';
 import { Button } from '@/components/ui/button';
-import { Loader2, Save, MessageSquare, ChevronLeft, Undo, Redo, ZoomIn, ZoomOut } from 'lucide-react';
+import { Loader2, Save, ChevronLeft } from 'lucide-react';
 import { ChatPreview } from '@/components/ChatPreview';
 import { Link } from 'wouter';
 import { useToast } from '@/hooks/use-toast';
@@ -28,22 +27,18 @@ const initialNodes: Node[] = [
     id: 'start_1',
     type: 'start',
     data: { label: 'Start' },
-    position: { x: 300, y: 50 },
+    position: { x: 400, y: 50 },
   },
   {
     id: 'message_1',
-    type: 'message',
+    type: 'send_message',
     data: { 
-      label: 'Welcome! How can I help you today?',
-      channel: 'omnichannel',
-      subtype: 'text',
-      channelContent: {
-        omnichannel: {
-          text: 'Welcome! How can I help you today?'
-        }
-      }
+      label: 'Welcome message',
+      channel: 'whatsapp',
+      blocks: [],
+      actions: []
     },
-    position: { x: 300, y: 180 },
+    position: { x: 350, y: 180 },
   },
 ];
 
@@ -54,12 +49,40 @@ const initialEdges: Edge[] = [
 let nodeIdCounter = 0;
 const getId = () => `node_${Date.now()}_${nodeIdCounter++}`;
 
+function getLayoutedElements(nodes: Node[], edges: Edge[], direction = 'TB') {
+  const dagreGraph = new dagre.graphlib.Graph();
+  dagreGraph.setDefaultEdgeLabel(() => ({}));
+  dagreGraph.setGraph({ rankdir: direction, nodesep: 80, ranksep: 100 });
+
+  nodes.forEach((node) => {
+    dagreGraph.setNode(node.id, { width: 320, height: 200 });
+  });
+
+  edges.forEach((edge) => {
+    dagreGraph.setEdge(edge.source, edge.target);
+  });
+
+  dagre.layout(dagreGraph);
+
+  const newNodes = nodes.map((node) => {
+    const nodeWithPosition = dagreGraph.node(node.id);
+    return {
+      ...node,
+      position: {
+        x: nodeWithPosition.x - 160,
+        y: nodeWithPosition.y - 100,
+      },
+    };
+  });
+
+  return { nodes: newNodes, edges };
+}
+
 function BuilderContent({ botId }: { botId: number }) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [reactFlowInstance, setReactFlowInstance] = useState<any>(null);
-  const [selectedNode, setSelectedNode] = useState<Node | null>(null);
   const [showChatPreview, setShowChatPreview] = useState(false);
 
   const { data: flow, isLoading: isFlowLoading } = useFlow(botId);
@@ -76,6 +99,31 @@ function BuilderContent({ botId }: { botId: number }) {
     }
   }, [flow, setNodes, setEdges]);
 
+  useEffect(() => {
+    const handleNodeUpdate = (e: CustomEvent) => {
+      const { nodeId, key, value } = e.detail;
+      setNodes((nds) =>
+        nds.map((node) => {
+          if (node.id === nodeId) {
+            return {
+              ...node,
+              data: {
+                ...node.data,
+                [key]: value,
+              },
+            };
+          }
+          return node;
+        })
+      );
+    };
+
+    window.addEventListener('node-update', handleNodeUpdate as EventListener);
+    return () => {
+      window.removeEventListener('node-update', handleNodeUpdate as EventListener);
+    };
+  }, [setNodes]);
+
   const onConnect = useCallback(
     (params: Connection) => setEdges((eds) => addEdge({
       ...params,
@@ -83,57 +131,6 @@ function BuilderContent({ botId }: { botId: number }) {
       animated: true,
     }, eds)),
     [setEdges],
-  );
-
-  const onDragOver = useCallback((event: React.DragEvent) => {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = 'move';
-  }, []);
-
-  const onDrop = useCallback(
-    (event: React.DragEvent) => {
-      event.preventDefault();
-
-      if (!reactFlowWrapper.current || !reactFlowInstance) return;
-
-      const rawData = event.dataTransfer.getData('application/reactflow');
-      if (!rawData) return;
-
-      let payload: { type: string; data?: Record<string, any> };
-      try {
-        payload = JSON.parse(rawData);
-      } catch {
-        payload = { type: rawData };
-      }
-
-      const position = reactFlowInstance.screenToFlowPosition({
-        x: event.clientX,
-        y: event.clientY,
-      });
-
-      const defaultData: Record<string, any> = {
-        label: `New ${payload.type} node`,
-        channel: 'omnichannel',
-        ...(payload.data || {}),
-      };
-
-      if (payload.type === 'message') {
-        defaultData.subtype = payload.data?.subtype || 'text';
-        defaultData.channelContent = {
-          omnichannel: { text: '' }
-        };
-      }
-
-      const newNode: Node = {
-        id: getId(),
-        type: payload.type,
-        position,
-        data: defaultData,
-      };
-
-      setNodes((nds) => nds.concat(newNode));
-    },
-    [reactFlowInstance, setNodes],
   );
 
   const handleSave = () => {
@@ -153,34 +150,57 @@ function BuilderContent({ botId }: { botId: number }) {
     }
   };
 
-  const onNodeClick = (_: React.MouseEvent, node: Node) => {
-    setSelectedNode(node);
-    setShowChatPreview(false);
+  const handleZoomIn = () => {
+    if (reactFlowInstance) {
+      reactFlowInstance.zoomIn();
+    }
   };
 
-  const updateNodeData = (key: string, value: any) => {
-    if (!selectedNode) return;
-    
-    setNodes((nds) =>
-      nds.map((node) => {
-        if (node.id === selectedNode.id) {
-          const newNode = {
-            ...node,
-            data: {
-              ...node.data,
-              [key]: value,
-            },
-          };
-          setSelectedNode(newNode);
-          return newNode;
-        }
-        return node;
-      })
+  const handleZoomOut = () => {
+    if (reactFlowInstance) {
+      reactFlowInstance.zoomOut();
+    }
+  };
+
+  const handleAutoLayout = () => {
+    const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(
+      nodes,
+      edges
     );
+    setNodes(layoutedNodes);
+    setEdges(layoutedEdges);
+    
+    setTimeout(() => {
+      reactFlowInstance?.fitView({ padding: 0.2 });
+    }, 50);
   };
 
-  const onPaneClick = () => {
-    setSelectedNode(null);
+  const handleAddNode = () => {
+    if (!reactFlowInstance) return;
+    
+    const viewport = reactFlowInstance.getViewport();
+    const center = reactFlowInstance.screenToFlowPosition({
+      x: window.innerWidth / 2,
+      y: window.innerHeight / 2,
+    });
+
+    const newNode: Node = {
+      id: getId(),
+      type: 'send_message',
+      position: center,
+      data: {
+        label: 'New Message',
+        channel: 'whatsapp',
+        blocks: [],
+        actions: []
+      },
+    };
+
+    setNodes((nds) => nds.concat(newNode));
+  };
+
+  const handlePreview = () => {
+    setShowChatPreview(!showChatPreview);
   };
 
   if (isFlowLoading || isBotLoading) {
@@ -193,48 +213,33 @@ function BuilderContent({ botId }: { botId: number }) {
 
   return (
     <div className="h-full flex flex-col">
-      <div className="h-16 border-b border-border bg-card px-6 flex items-center justify-between shadow-sm z-10">
-        <div className="flex items-center gap-4">
+      <div className="h-14 border-b border-border bg-card px-4 flex items-center justify-between shadow-sm z-10">
+        <div className="flex items-center gap-3">
           <Link href="/">
-            <Button variant="ghost" size="icon" className="hover:bg-muted" data-testid="button-back">
-              <ChevronLeft className="w-5 h-5" />
+            <Button variant="ghost" size="icon" className="hover:bg-muted h-8 w-8" data-testid="button-back">
+              <ChevronLeft className="w-4 h-4" />
             </Button>
           </Link>
-          <div>
-            <h1 className="text-lg font-bold font-display">{bot?.name || "Bot Builder"}</h1>
-            <p className="text-xs text-muted-foreground">Flow Editor</p>
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <span>Flows</span>
+            <span>/</span>
+            <span className="text-foreground font-medium">{bot?.name || "Untitled"}</span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button 
-            variant="outline" 
-            className="gap-2" 
-            onClick={() => {
-              setShowChatPreview(!showChatPreview);
-              setSelectedNode(null);
-            }}
-            data-testid="button-test-bot"
-          >
-            <MessageSquare className="w-4 h-4" />
-            {showChatPreview ? 'Close Chat' : 'Test Bot'}
-          </Button>
-          <Button 
-            className="gap-2 bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20" 
-            onClick={handleSave}
-            disabled={isSaving}
-            data-testid="button-save-flow"
-          >
-            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            Save Flow
-          </Button>
-        </div>
+        <Button 
+          className="gap-2 h-9" 
+          onClick={handleSave}
+          disabled={isSaving}
+          data-testid="button-save-flow"
+        >
+          {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+          Save
+        </Button>
       </div>
 
-      <div className="flex-1 flex overflow-hidden">
-        <Sidebar />
-
-        <div className="flex-1 relative bg-slate-50 dark:bg-slate-950" ref={reactFlowWrapper}>
+      <div className="flex-1 flex overflow-hidden relative">
+        <div className="flex-1 bg-slate-100 dark:bg-slate-950" ref={reactFlowWrapper}>
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -242,38 +247,34 @@ function BuilderContent({ botId }: { botId: number }) {
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onInit={setReactFlowInstance}
-            onDrop={onDrop}
-            onDragOver={onDragOver}
-            onNodeClick={onNodeClick}
-            onPaneClick={onPaneClick}
             nodeTypes={nodeTypes}
             fitView
-            className="bg-slate-50 dark:bg-slate-950"
+            className="bg-slate-100 dark:bg-slate-950"
             defaultEdgeOptions={{
               style: { strokeWidth: 2, stroke: '#94a3b8' },
               animated: false,
             }}
+            proOptions={{ hideAttribution: true }}
           >
-            <Controls className="bg-white dark:bg-slate-800 border-border shadow-lg" />
-            <Background color="#94a3b8" gap={16} size={1} className="opacity-20" />
+            <Background color="#cbd5e1" gap={20} size={1} />
           </ReactFlow>
+          
+          <CanvasToolbar
+            onPreview={handlePreview}
+            onZoomIn={handleZoomIn}
+            onZoomOut={handleZoomOut}
+            onAutoLayout={handleAutoLayout}
+            onAddNode={handleAddNode}
+          />
         </div>
 
         {showChatPreview && (
-          <div className="w-96 border-l border-border shadow-xl z-20">
+          <div className="w-96 border-l border-border shadow-xl z-20 bg-card">
             <ChatPreview 
               botName={bot?.name} 
               onClose={() => setShowChatPreview(false)} 
             />
           </div>
-        )}
-
-        {selectedNode && !showChatPreview && (
-          <NodeInspector
-            node={selectedNode}
-            onUpdate={updateNodeData}
-            onClose={() => setSelectedNode(null)}
-          />
         )}
       </div>
     </div>
