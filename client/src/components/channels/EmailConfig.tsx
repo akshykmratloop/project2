@@ -152,6 +152,9 @@ export function EmailConfig({ bot, flows = [], onSave, isSaving }: EmailConfigPr
   // Filters
   const [filters, setFilters] = useState<EmailFilter[]>([]);
 
+  // Forwarding rules (preserve existing data)
+  const [forwardingRules, setForwardingRules] = useState<any[]>([]);
+
   // UI state
   const [activeTab, setActiveTab] = useState('connection');
   const [testEmailAddress, setTestEmailAddress] = useState('');
@@ -180,6 +183,7 @@ export function EmailConfig({ bot, flows = [], onSave, isSaving }: EmailConfigPr
       setWelcomeFlowId(bot.emailWelcomeFlowId?.toString() || '');
       setTemplates((bot.emailTemplates as EmailTemplate[]) || []);
       setFilters((bot.emailFilters as EmailFilter[]) || []);
+      setForwardingRules((bot.emailForwardingRules as any[]) || []);
     }
   }, [bot]);
 
@@ -217,6 +221,7 @@ export function EmailConfig({ bot, flows = [], onSave, isSaving }: EmailConfigPr
       emailWelcomeFlowId: welcomeFlowId ? parseInt(welcomeFlowId) : undefined,
       emailTemplates: templates,
       emailFilters: filters,
+      emailForwardingRules: forwardingRules,
     };
 
     // Only include password if it was changed
