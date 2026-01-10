@@ -30,6 +30,16 @@ export const bots = pgTable("bots", {
   messengerBotName: text("messenger_bot_name"),
   messengerBotImageUrl: text("messenger_bot_image_url"),
 
+  // WhatsApp Settings
+  whatsappPhoneNumberId: text("whatsapp_phone_number_id"),
+  whatsappBusinessAccountId: text("whatsapp_business_account_id"),
+  whatsappAccessToken: text("whatsapp_access_token"),
+  whatsappVerifyToken: text("whatsapp_verify_token"),
+  whatsappWelcomeFlowId: integer("whatsapp_welcome_flow_id"),
+  whatsappGreeting: text("whatsapp_greeting"),
+  whatsappQuickReplies: jsonb("whatsapp_quick_replies").default([]),
+  whatsappBusinessProfile: jsonb("whatsapp_business_profile").default({}),
+
   createdAt: timestamp("created_at").defaultNow(),
 });
 

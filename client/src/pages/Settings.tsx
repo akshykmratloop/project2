@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { MessengerConfig } from '@/components/channels/MessengerConfig';
+import { WhatsAppConfig } from '@/components/channels/WhatsAppConfig';
 
 interface Channel {
   id: string;
@@ -118,7 +119,7 @@ export default function SettingsPage() {
       name: 'WhatsApp',
       icon: <SiWhatsapp className="w-5 h-5" />,
       color: 'text-green-500',
-      comingSoon: true,
+      configured: !!(bot as any)?.whatsappPhoneNumberId,
     },
     {
       id: 'instagram',
@@ -497,6 +498,85 @@ export default function SettingsPage() {
                         <p className="text-sm text-muted-foreground">
                           Instagram messaging uses the same Meta Graph API credentials as Facebook Messenger. Configure your Facebook Messenger integration to enable Instagram DMs.
                         </p>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'whatsapp' && (
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-whatsapp"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+
+                        {!(bot as any)?.whatsappPhoneNumberId && (
+                          <Card className="mb-6 border-amber-200 bg-amber-50 dark:bg-amber-900/20 dark:border-amber-800">
+                            <CardContent className="pt-6">
+                              <h3 className="font-medium mb-3">Connect WhatsApp Business First</h3>
+                              <div className="space-y-4">
+                                <div className="space-y-2">
+                                  <Label htmlFor="whatsappPhoneNumberId">Phone Number ID</Label>
+                                  <Input
+                                    id="whatsappPhoneNumberId"
+                                    placeholder="1234567890..."
+                                    data-testid="input-whatsapp-phone-id"
+                                  />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label htmlFor="whatsappBusinessAccountId">Business Account ID</Label>
+                                  <Input
+                                    id="whatsappBusinessAccountId"
+                                    placeholder="Your WhatsApp Business Account ID"
+                                    data-testid="input-whatsapp-business-id"
+                                  />
+                                </div>
+                                <div className="space-y-2">
+                                  <Label htmlFor="whatsappAccessToken">Access Token</Label>
+                                  <Input
+                                    id="whatsappAccessToken"
+                                    type="password"
+                                    placeholder="EAAxxxxxx..."
+                                    data-testid="input-whatsapp-token"
+                                  />
+                                </div>
+                                <div className="p-4 bg-background rounded-lg">
+                                  <p className="text-sm font-medium mb-2">Webhook URL</p>
+                                  <code className="text-xs bg-muted px-2 py-1 rounded">
+                                    {window.location.origin}/api/webhooks/whatsapp
+                                  </code>
+                                </div>
+                              </div>
+                            </CardContent>
+                          </Card>
+                        )}
+
+                        <WhatsAppConfig
+                          bot={bot}
+                          flows={flows as any[] || []}
+                          onSave={(data) => {
+                            if (!selectedBotId) return;
+                            updateBot(
+                              { id: selectedBotId, data },
+                              {
+                                onSuccess: () => {
+                                  toast({ title: 'Saved', description: 'WhatsApp settings updated successfully.' });
+                                },
+                                onError: () => {
+                                  toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                                },
+                              }
+                            );
+                          }}
+                          isSaving={isSaving}
+                        />
                       </CardContent>
                     </Card>
                   )}
