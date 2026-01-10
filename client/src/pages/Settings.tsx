@@ -322,39 +322,41 @@ export default function SettingsPage() {
                 </TabsContent>
 
                 <TabsContent value="channels" className="mt-6">
-                  <Card>
-                    <CardContent className="p-0">
-                      <div className="divide-y divide-border">
-                        {channels.map((channel) => (
-                          <button
-                            key={channel.id}
-                            className="w-full flex items-center justify-between p-4 hover-elevate text-left transition-colors"
-                            onClick={() => !channel.comingSoon && setSelectedChannel(channel.id)}
-                            data-testid={`channel-${channel.id}`}
-                          >
-                            <div className="flex items-center gap-4">
-                              <div className={`w-10 h-10 rounded-lg bg-muted flex items-center justify-center ${channel.color}`}>
-                                {channel.icon}
+                  {!selectedChannel && (
+                    <Card>
+                      <CardContent className="p-0">
+                        <div className="divide-y divide-border">
+                          {channels.map((channel) => (
+                            <button
+                              key={channel.id}
+                              className="w-full flex items-center justify-between p-4 hover-elevate text-left transition-colors"
+                              onClick={() => !channel.comingSoon && setSelectedChannel(channel.id)}
+                              data-testid={`channel-${channel.id}`}
+                            >
+                              <div className="flex items-center gap-4">
+                                <div className={`w-10 h-10 rounded-lg bg-muted flex items-center justify-center ${channel.color}`}>
+                                  {channel.icon}
+                                </div>
+                                <span className="font-medium">{channel.name}</span>
+                                {channel.configured && (
+                                  <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                                    Connected
+                                  </Badge>
+                                )}
+                                {channel.comingSoon && (
+                                  <Badge variant="outline">Coming Soon</Badge>
+                                )}
                               </div>
-                              <span className="font-medium">{channel.name}</span>
-                              {channel.configured && (
-                                <Badge variant="secondary" className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
-                                  Connected
-                                </Badge>
-                              )}
-                              {channel.comingSoon && (
-                                <Badge variant="outline">Coming Soon</Badge>
-                              )}
-                            </div>
-                            <ChevronRight className="w-5 h-5 text-muted-foreground" />
-                          </button>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
+                              <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                            </button>
+                          ))}
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
 
                   {selectedChannel === 'facebook' && (
-                    <Card className="mt-6">
+                    <Card>
                       <CardContent className="pt-6">
                         <div className="flex items-center gap-2 mb-6">
                           <Button
@@ -429,22 +431,35 @@ export default function SettingsPage() {
                   )}
 
                   {selectedChannel === 'webchat' && (
-                    <Card className="mt-6">
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          <MessageCircle className="w-5 h-5" />
-                          Web Chatbot Configuration
-                        </CardTitle>
-                        <CardDescription>Embed your bot on any website using the chat widget</CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-webchat"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+                        <div className="flex items-center gap-3 mb-6">
+                          <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
+                            <MessageCircle className="w-6 h-6 text-primary" />
+                          </div>
+                          <div>
+                            <h2 className="text-xl font-semibold">Web Chatbot</h2>
+                            <p className="text-sm text-muted-foreground">Embed your bot on any website</p>
+                          </div>
+                        </div>
                         <div className="p-4 bg-muted rounded-lg">
                           <p className="text-sm font-medium mb-2">Embed Code</p>
                           <pre className="text-xs bg-background p-3 rounded border overflow-x-auto">
                             {`<script src="${window.location.origin}/widget.js" data-bot-id="${selectedBotId}"></script>`}
                           </pre>
                         </div>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-muted-foreground mt-4">
                           Copy this code and paste it before the closing &lt;/body&gt; tag on your website.
                         </p>
                       </CardContent>
@@ -452,17 +467,30 @@ export default function SettingsPage() {
                   )}
 
                   {selectedChannel === 'instagram' && (
-                    <Card className="mt-6">
-                      <CardHeader>
-                        <CardTitle className="flex items-center gap-2">
-                          <SiInstagram className="w-5 h-5 text-pink-500" />
-                          Instagram Configuration
-                        </CardTitle>
-                        <CardDescription>Connect your Instagram Business account to receive DMs</CardDescription>
-                      </CardHeader>
-                      <CardContent className="space-y-4">
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-instagram"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+                        <div className="flex items-center gap-3 mb-6">
+                          <div className="w-12 h-12 rounded-xl bg-pink-500/10 flex items-center justify-center">
+                            <SiInstagram className="w-6 h-6 text-pink-500" />
+                          </div>
+                          <div>
+                            <h2 className="text-xl font-semibold">Instagram</h2>
+                            <p className="text-sm text-muted-foreground">Connect your Instagram Business account</p>
+                          </div>
+                        </div>
                         {(bot as any)?.hasMetaIntegration && (
-                          <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
+                          <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg mb-4">
                             <p className="text-sm text-green-700 dark:text-green-300">Instagram is connected via Meta. Uses the same credentials as Facebook Messenger.</p>
                           </div>
                         )}
