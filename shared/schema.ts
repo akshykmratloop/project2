@@ -41,6 +41,7 @@ export const footprintEventEnum = pgEnum("footprint_event", [
 
 export * from "./models/auth";
 export * from "./models/chat";
+import { conversations } from "./models/chat";
 
 // Bots created by users
 export const bots = pgTable("bots", {
@@ -1041,3 +1042,591 @@ export type DripEnrollment = typeof dripEnrollments.$inferSelect;
 export type InsertDripEnrollment = z.infer<typeof insertDripEnrollmentSchema>;
 export type MagicLink = typeof magicLinks.$inferSelect;
 export type InsertMagicLink = z.infer<typeof insertMagicLinkSchema>;
+
+// ==========================================
+// WAVE 1: Internal Tools Schemas
+// ==========================================
+
+// Audience Segments for targeted messaging
+export const audienceSegments = pgTable("audience_segments", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  description: text("description"),
+  
+  filters: jsonb("filters").default([]).$type<{
+    field: string;
+    operator: string;
+    value: any;
+  }[]>(),
+  
+  matchType: text("match_type").default("all"), // all, any
+  
+  contactCount: integer("contact_count").default(0),
+  lastCalculatedAt: timestamp("last_calculated_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Polls for interactive engagement
+export const polls = pgTable("polls", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  title: text("title").notNull(),
+  description: text("description"),
+  
+  options: jsonb("options").default([]).$type<{
+    id: string;
+    text: string;
+    votes: number;
+  }[]>(),
+  
+  allowMultiple: boolean("allow_multiple").default(false),
+  showResults: boolean("show_results").default(true),
+  
+  status: text("status").default("draft"), // draft, active, closed
+  
+  totalVotes: integer("total_votes").default(0),
+  
+  startsAt: timestamp("starts_at"),
+  endsAt: timestamp("ends_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Poll responses
+export const pollResponses = pgTable("poll_responses", {
+  id: serial("id").primaryKey(),
+  pollId: integer("poll_id").notNull().references(() => polls.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+  
+  selectedOptions: jsonb("selected_options").default([]).$type<string[]>(),
+  
+  respondedAt: timestamp("responded_at").defaultNow(),
+});
+
+// Surveys for detailed feedback
+export const surveys = pgTable("surveys", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  title: text("title").notNull(),
+  description: text("description"),
+  
+  questions: jsonb("questions").default([]).$type<{
+    id: string;
+    type: string; // text, rating, multiple_choice, scale
+    text: string;
+    options?: string[];
+    required?: boolean;
+  }[]>(),
+  
+  thankYouMessage: text("thank_you_message"),
+  
+  status: text("status").default("draft"), // draft, active, closed
+  
+  responseCount: integer("response_count").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Survey responses
+export const surveyResponses = pgTable("survey_responses", {
+  id: serial("id").primaryKey(),
+  surveyId: integer("survey_id").notNull().references(() => surveys.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+  
+  answers: jsonb("answers").default({}).$type<Record<string, any>>(),
+  
+  completedAt: timestamp("completed_at").defaultNow(),
+});
+
+// Flow versions for versioning
+export const flowVersions = pgTable("flow_versions", {
+  id: serial("id").primaryKey(),
+  flowId: integer("flow_id").notNull().references(() => flows.id, { onDelete: "cascade" }),
+  
+  versionNumber: integer("version_number").notNull(),
+  name: text("name"),
+  
+  nodes: jsonb("nodes").default([]),
+  edges: jsonb("edges").default([]),
+  
+  publishedAt: timestamp("published_at"),
+  publishedBy: text("published_by"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Contact scoring
+export const contactScores = pgTable("contact_scores", {
+  id: serial("id").primaryKey(),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  score: integer("score").default(0),
+  
+  engagementScore: integer("engagement_score").default(0),
+  conversionScore: integer("conversion_score").default(0),
+  
+  lastUpdated: timestamp("last_updated").defaultNow(),
+});
+
+// Automation jobs for scheduled tasks
+export const automationJobs = pgTable("automation_jobs", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  type: text("type").notNull(), // send_message, trigger_flow, add_tag, etc.
+  
+  payload: jsonb("payload").default({}),
+  
+  scheduledFor: timestamp("scheduled_for").notNull(),
+  
+  status: text("status").default("pending"), // pending, processing, completed, failed
+  
+  attempts: integer("attempts").default(0),
+  lastError: text("last_error"),
+  
+  completedAt: timestamp("completed_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Appointments / Booking
+export const appointments = pgTable("appointments", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
+  
+  title: text("title").notNull(),
+  description: text("description"),
+  
+  startsAt: timestamp("starts_at").notNull(),
+  endsAt: timestamp("ends_at").notNull(),
+  
+  timezone: text("timezone").default("UTC"),
+  
+  status: text("status").default("scheduled"), // scheduled, confirmed, cancelled, completed
+  
+  reminderSent: boolean("reminder_sent").default(false),
+  
+  metadata: jsonb("metadata").default({}),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// A/B Tests
+export const abTests = pgTable("ab_tests", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  description: text("description"),
+  
+  variants: jsonb("variants").default([]).$type<{
+    id: string;
+    name: string;
+    weight: number;
+    flowId?: number;
+    content?: any;
+    views: number;
+    conversions: number;
+  }[]>(),
+  
+  goal: text("goal"), // click, reply, conversion, custom
+  
+  status: text("status").default("draft"), // draft, running, paused, completed
+  
+  winningVariantId: text("winning_variant_id"),
+  
+  startsAt: timestamp("starts_at"),
+  endsAt: timestamp("ends_at"),
+  
+  totalParticipants: integer("total_participants").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Broadcasts for mass messaging
+export const broadcasts = pgTable("broadcasts", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  
+  channel: text("channel").notNull(), // messenger, whatsapp, sms, email, telegram
+  
+  content: jsonb("content").default({}), // Message content
+  
+  segmentId: integer("segment_id").references(() => audienceSegments.id, { onDelete: "set null" }),
+  
+  status: text("status").default("draft"), // draft, scheduled, sending, sent, failed
+  
+  scheduledFor: timestamp("scheduled_for"),
+  sentAt: timestamp("sent_at"),
+  
+  recipientCount: integer("recipient_count").default(0),
+  deliveredCount: integer("delivered_count").default(0),
+  readCount: integer("read_count").default(0),
+  clickCount: integer("click_count").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Flow templates for quick start
+export const flowTemplates = pgTable("flow_templates", {
+  id: serial("id").primaryKey(),
+  
+  name: text("name").notNull(),
+  description: text("description"),
+  category: text("category").notNull(), // welcome, support, sales, engagement, etc.
+  
+  thumbnail: text("thumbnail"),
+  
+  nodes: jsonb("nodes").default([]),
+  edges: jsonb("edges").default([]),
+  
+  isPublic: boolean("is_public").default(true),
+  createdBy: text("created_by"),
+  
+  usageCount: integer("usage_count").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Smart delays for timed actions
+export const smartDelays = pgTable("smart_delays", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  
+  delayType: text("delay_type").notNull(), // fixed, optimal_time, user_timezone
+  delayMinutes: integer("delay_minutes"),
+  
+  optimalTimeWindow: jsonb("optimal_time_window").default({}).$type<{
+    startHour?: number;
+    endHour?: number;
+    timezone?: string;
+    daysOfWeek?: number[];
+  }>(),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Keywords for auto-replies
+export const keywords = pgTable("keywords", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  keyword: text("keyword").notNull(),
+  matchType: text("match_type").default("contains"), // exact, contains, starts_with, regex
+  
+  responseType: text("response_type").default("flow"), // flow, message, action
+  responseFlowId: integer("response_flow_id"),
+  responseMessage: text("response_message"),
+  responseAction: jsonb("response_action").default({}),
+  
+  enabled: boolean("enabled").default(true),
+  priority: integer("priority").default(0),
+  
+  triggerCount: integer("trigger_count").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Bot comments/notes
+export const botNotes = pgTable("bot_notes", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "cascade" }),
+  
+  content: text("content").notNull(),
+  
+  createdBy: text("created_by"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Random generators for dynamic content
+export const randomGenerators = pgTable("random_generators", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  
+  type: text("type").notNull(), // list, number, weighted
+  
+  items: jsonb("items").default([]).$type<{
+    value: string;
+    weight?: number;
+  }[]>(),
+  
+  numberMin: integer("number_min"),
+  numberMax: integer("number_max"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Notifications for admin alerts
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  botId: integer("bot_id").references(() => bots.id, { onDelete: "cascade" }),
+  
+  type: text("type").notNull(), // new_message, error, milestone, reminder
+  title: text("title").notNull(),
+  message: text("message"),
+  
+  data: jsonb("data").default({}),
+  
+  read: boolean("read").default(false),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Live chat sessions
+export const liveChatSessions = pgTable("live_chat_sessions", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  conversationId: integer("conversation_id").references(() => conversations.id, { onDelete: "set null" }),
+  
+  assignedTo: text("assigned_to"), // Admin user ID
+  
+  status: text("status").default("waiting"), // waiting, active, resolved, abandoned
+  
+  priority: text("priority").default("normal"), // low, normal, high, urgent
+  
+  tags: jsonb("tags").default([]).$type<string[]>(),
+  
+  startedAt: timestamp("started_at").defaultNow(),
+  endedAt: timestamp("ended_at"),
+  
+  resolution: text("resolution"),
+  rating: integer("rating"),
+  feedback: text("feedback"),
+});
+
+// Comment automation rules
+export const commentAutomation = pgTable("comment_automation", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  platform: text("platform").notNull(), // facebook, instagram, tiktok, youtube
+  
+  triggerType: text("trigger_type").notNull(), // keyword, all_comments, first_comment
+  keywords: jsonb("keywords").default([]).$type<string[]>(),
+  
+  responseType: text("response_type").default("reply"), // reply, dm, both
+  responseMessage: text("response_message"),
+  responseFlowId: integer("response_flow_id"),
+  
+  enabled: boolean("enabled").default(true),
+  
+  replyCount: integer("reply_count").default(0),
+  dmCount: integer("dm_count").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// JSON API configurations
+export const jsonApiConfigs = pgTable("json_api_configs", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  
+  url: text("url").notNull(),
+  method: text("method").default("GET"),
+  headers: jsonb("headers").default({}),
+  body: jsonb("body").default({}),
+  
+  responseMapping: jsonb("response_mapping").default({}).$type<{
+    path: string;
+    targetField: string;
+  }[]>(),
+  
+  cacheMinutes: integer("cache_minutes").default(0),
+  
+  lastCallAt: timestamp("last_call_at"),
+  lastResponse: jsonb("last_response").default({}),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Wave 1 Relations
+export const audienceSegmentsRelations = relations(audienceSegments, ({ one }) => ({
+  bot: one(bots, { fields: [audienceSegments.botId], references: [bots.id] }),
+}));
+
+export const pollsRelations = relations(polls, ({ one, many }) => ({
+  bot: one(bots, { fields: [polls.botId], references: [bots.id] }),
+  responses: many(pollResponses),
+}));
+
+export const pollResponsesRelations = relations(pollResponses, ({ one }) => ({
+  poll: one(polls, { fields: [pollResponses.pollId], references: [polls.id] }),
+  contact: one(contacts, { fields: [pollResponses.contactId], references: [contacts.id] }),
+}));
+
+export const surveysRelations = relations(surveys, ({ one, many }) => ({
+  bot: one(bots, { fields: [surveys.botId], references: [bots.id] }),
+  responses: many(surveyResponses),
+}));
+
+export const surveyResponsesRelations = relations(surveyResponses, ({ one }) => ({
+  survey: one(surveys, { fields: [surveyResponses.surveyId], references: [surveys.id] }),
+  contact: one(contacts, { fields: [surveyResponses.contactId], references: [contacts.id] }),
+}));
+
+export const flowVersionsRelations = relations(flowVersions, ({ one }) => ({
+  flow: one(flows, { fields: [flowVersions.flowId], references: [flows.id] }),
+}));
+
+export const abTestsRelations = relations(abTests, ({ one }) => ({
+  bot: one(bots, { fields: [abTests.botId], references: [bots.id] }),
+}));
+
+export const broadcastsRelations = relations(broadcasts, ({ one }) => ({
+  bot: one(bots, { fields: [broadcasts.botId], references: [bots.id] }),
+  segment: one(audienceSegments, { fields: [broadcasts.segmentId], references: [audienceSegments.id] }),
+}));
+
+export const liveChatSessionsRelations = relations(liveChatSessions, ({ one }) => ({
+  bot: one(bots, { fields: [liveChatSessions.botId], references: [bots.id] }),
+  contact: one(contacts, { fields: [liveChatSessions.contactId], references: [contacts.id] }),
+  conversation: one(conversations, { fields: [liveChatSessions.conversationId], references: [conversations.id] }),
+}));
+
+// Wave 1 Insert Schemas
+export const insertAudienceSegmentSchema = createInsertSchema(audienceSegments).omit({
+  id: true, createdAt: true, updatedAt: true, contactCount: true, lastCalculatedAt: true,
+});
+
+export const insertPollSchema = createInsertSchema(polls).omit({
+  id: true, createdAt: true, updatedAt: true, totalVotes: true,
+});
+
+export const insertPollResponseSchema = createInsertSchema(pollResponses).omit({
+  id: true, respondedAt: true,
+});
+
+export const insertSurveySchema = createInsertSchema(surveys).omit({
+  id: true, createdAt: true, updatedAt: true, responseCount: true,
+});
+
+export const insertSurveyResponseSchema = createInsertSchema(surveyResponses).omit({
+  id: true, completedAt: true,
+});
+
+export const insertFlowVersionSchema = createInsertSchema(flowVersions).omit({
+  id: true, createdAt: true,
+});
+
+export const insertContactScoreSchema = createInsertSchema(contactScores).omit({
+  id: true, lastUpdated: true,
+});
+
+export const insertAutomationJobSchema = createInsertSchema(automationJobs).omit({
+  id: true, createdAt: true, completedAt: true, attempts: true, lastError: true,
+});
+
+export const insertAppointmentSchema = createInsertSchema(appointments).omit({
+  id: true, createdAt: true, updatedAt: true, reminderSent: true,
+});
+
+export const insertAbTestSchema = createInsertSchema(abTests).omit({
+  id: true, createdAt: true, updatedAt: true, totalParticipants: true, winningVariantId: true,
+});
+
+export const insertBroadcastSchema = createInsertSchema(broadcasts).omit({
+  id: true, createdAt: true, updatedAt: true, sentAt: true, recipientCount: true, deliveredCount: true, readCount: true, clickCount: true,
+});
+
+export const insertFlowTemplateSchema = createInsertSchema(flowTemplates).omit({
+  id: true, createdAt: true, usageCount: true,
+});
+
+export const insertSmartDelaySchema = createInsertSchema(smartDelays).omit({
+  id: true, createdAt: true,
+});
+
+export const insertKeywordSchema = createInsertSchema(keywords).omit({
+  id: true, createdAt: true, triggerCount: true,
+});
+
+export const insertBotNoteSchema = createInsertSchema(botNotes).omit({
+  id: true, createdAt: true,
+});
+
+export const insertRandomGeneratorSchema = createInsertSchema(randomGenerators).omit({
+  id: true, createdAt: true,
+});
+
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true, createdAt: true,
+});
+
+export const insertLiveChatSessionSchema = createInsertSchema(liveChatSessions).omit({
+  id: true, startedAt: true, endedAt: true,
+});
+
+export const insertCommentAutomationSchema = createInsertSchema(commentAutomation).omit({
+  id: true, createdAt: true, replyCount: true, dmCount: true,
+});
+
+export const insertJsonApiConfigSchema = createInsertSchema(jsonApiConfigs).omit({
+  id: true, createdAt: true, lastCallAt: true, lastResponse: true,
+});
+
+// Wave 1 Types
+export type AudienceSegment = typeof audienceSegments.$inferSelect;
+export type InsertAudienceSegment = z.infer<typeof insertAudienceSegmentSchema>;
+export type Poll = typeof polls.$inferSelect;
+export type InsertPoll = z.infer<typeof insertPollSchema>;
+export type PollResponse = typeof pollResponses.$inferSelect;
+export type InsertPollResponse = z.infer<typeof insertPollResponseSchema>;
+export type Survey = typeof surveys.$inferSelect;
+export type InsertSurvey = z.infer<typeof insertSurveySchema>;
+export type SurveyResponse = typeof surveyResponses.$inferSelect;
+export type InsertSurveyResponse = z.infer<typeof insertSurveyResponseSchema>;
+export type FlowVersion = typeof flowVersions.$inferSelect;
+export type InsertFlowVersion = z.infer<typeof insertFlowVersionSchema>;
+export type ContactScore = typeof contactScores.$inferSelect;
+export type InsertContactScore = z.infer<typeof insertContactScoreSchema>;
+export type AutomationJob = typeof automationJobs.$inferSelect;
+export type InsertAutomationJob = z.infer<typeof insertAutomationJobSchema>;
+export type Appointment = typeof appointments.$inferSelect;
+export type InsertAppointment = z.infer<typeof insertAppointmentSchema>;
+export type AbTest = typeof abTests.$inferSelect;
+export type InsertAbTest = z.infer<typeof insertAbTestSchema>;
+export type Broadcast = typeof broadcasts.$inferSelect;
+export type InsertBroadcast = z.infer<typeof insertBroadcastSchema>;
+export type FlowTemplate = typeof flowTemplates.$inferSelect;
+export type InsertFlowTemplate = z.infer<typeof insertFlowTemplateSchema>;
+export type SmartDelay = typeof smartDelays.$inferSelect;
+export type InsertSmartDelay = z.infer<typeof insertSmartDelaySchema>;
+export type Keyword = typeof keywords.$inferSelect;
+export type InsertKeyword = z.infer<typeof insertKeywordSchema>;
+export type BotNote = typeof botNotes.$inferSelect;
+export type InsertBotNote = z.infer<typeof insertBotNoteSchema>;
+export type RandomGenerator = typeof randomGenerators.$inferSelect;
+export type InsertRandomGenerator = z.infer<typeof insertRandomGeneratorSchema>;
+export type Notification = typeof notifications.$inferSelect;
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type LiveChatSession = typeof liveChatSessions.$inferSelect;
+export type InsertLiveChatSession = z.infer<typeof insertLiveChatSessionSchema>;
+export type CommentAutomation = typeof commentAutomation.$inferSelect;
+export type InsertCommentAutomation = z.infer<typeof insertCommentAutomationSchema>;
+export type JsonApiConfig = typeof jsonApiConfigs.$inferSelect;
+export type InsertJsonApiConfig = z.infer<typeof insertJsonApiConfigSchema>;

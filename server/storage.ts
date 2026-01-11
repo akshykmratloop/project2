@@ -2,6 +2,9 @@ import {
   bots, flows, contacts, contactIdentities, contactFootprints, contactMergeEvents,
   tags, tagAssignments, customFieldDefinitions, customFieldValues, behaviorRules,
   flowFolders, errorLogs, webhooks, entryPoints, triggers, dripCampaigns, magicLinks,
+  audienceSegments, polls, surveys, abTests, broadcasts, appointments, keywords,
+  liveChatSessions, commentAutomation, jsonApiConfigs, botNotes, flowVersions,
+  flowTemplates, notifications, smartDelays, randomGenerators, contactScores,
   type Bot, type InsertBot, 
   type Flow, type InsertFlow, 
   type UpdateFlowRequest,
@@ -22,7 +25,24 @@ import {
   type EntryPoint, type InsertEntryPoint,
   type Trigger, type InsertTrigger,
   type DripCampaign, type InsertDripCampaign,
-  type MagicLink, type InsertMagicLink
+  type MagicLink, type InsertMagicLink,
+  type AudienceSegment, type InsertAudienceSegment,
+  type Poll, type InsertPoll,
+  type Survey, type InsertSurvey,
+  type AbTest, type InsertAbTest,
+  type Broadcast, type InsertBroadcast,
+  type Appointment, type InsertAppointment,
+  type Keyword, type InsertKeyword,
+  type LiveChatSession, type InsertLiveChatSession,
+  type CommentAutomation, type InsertCommentAutomation,
+  type JsonApiConfig, type InsertJsonApiConfig,
+  type BotNote, type InsertBotNote,
+  type FlowVersion, type InsertFlowVersion,
+  type FlowTemplate, type InsertFlowTemplate,
+  type Notification, type InsertNotification,
+  type SmartDelay, type InsertSmartDelay,
+  type RandomGenerator, type InsertRandomGenerator,
+  type ContactScore, type InsertContactScore
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, inArray, sql, desc } from "drizzle-orm";
@@ -163,6 +183,98 @@ export interface IStorage {
   updateMagicLink(id: number, data: Partial<InsertMagicLink>): Promise<MagicLink>;
   deleteMagicLink(id: number): Promise<void>;
   incrementMagicLinkClicks(id: number): Promise<void>;
+
+  // Audience Segments
+  getSegments(botId: number): Promise<AudienceSegment[]>;
+  createSegment(segment: InsertAudienceSegment): Promise<AudienceSegment>;
+  updateSegment(id: number, data: Partial<InsertAudienceSegment>): Promise<AudienceSegment>;
+  deleteSegment(id: number): Promise<void>;
+
+  // Polls
+  getPolls(botId: number): Promise<Poll[]>;
+  createPoll(poll: InsertPoll): Promise<Poll>;
+  updatePoll(id: number, data: Partial<InsertPoll>): Promise<Poll>;
+  deletePoll(id: number): Promise<void>;
+
+  // Surveys
+  getSurveys(botId: number): Promise<Survey[]>;
+  createSurvey(survey: InsertSurvey): Promise<Survey>;
+  updateSurvey(id: number, data: Partial<InsertSurvey>): Promise<Survey>;
+  deleteSurvey(id: number): Promise<void>;
+
+  // A/B Tests
+  getAbTests(botId: number): Promise<AbTest[]>;
+  createAbTest(abTest: InsertAbTest): Promise<AbTest>;
+  updateAbTest(id: number, data: Partial<InsertAbTest>): Promise<AbTest>;
+  deleteAbTest(id: number): Promise<void>;
+
+  // Broadcasts
+  getBroadcasts(botId: number): Promise<Broadcast[]>;
+  createBroadcast(broadcast: InsertBroadcast): Promise<Broadcast>;
+  updateBroadcast(id: number, data: Partial<InsertBroadcast>): Promise<Broadcast>;
+  deleteBroadcast(id: number): Promise<void>;
+
+  // Appointments
+  getAppointments(botId: number): Promise<Appointment[]>;
+  createAppointment(appointment: InsertAppointment): Promise<Appointment>;
+  updateAppointment(id: number, data: Partial<InsertAppointment>): Promise<Appointment>;
+  deleteAppointment(id: number): Promise<void>;
+
+  // Keywords
+  getKeywords(botId: number): Promise<Keyword[]>;
+  createKeyword(keyword: InsertKeyword): Promise<Keyword>;
+  updateKeyword(id: number, data: Partial<InsertKeyword>): Promise<Keyword>;
+  deleteKeyword(id: number): Promise<void>;
+
+  // Live Chat Sessions
+  getLiveChatSessions(botId: number): Promise<LiveChatSession[]>;
+  createLiveChatSession(session: InsertLiveChatSession): Promise<LiveChatSession>;
+  updateLiveChatSession(id: number, data: Partial<InsertLiveChatSession>): Promise<LiveChatSession>;
+
+  // Comment Automation
+  getCommentAutomations(botId: number): Promise<CommentAutomation[]>;
+  createCommentAutomation(automation: InsertCommentAutomation): Promise<CommentAutomation>;
+  updateCommentAutomation(id: number, data: Partial<InsertCommentAutomation>): Promise<CommentAutomation>;
+  deleteCommentAutomation(id: number): Promise<void>;
+
+  // JSON API Configs
+  getJsonApiConfigs(botId: number): Promise<JsonApiConfig[]>;
+  createJsonApiConfig(config: InsertJsonApiConfig): Promise<JsonApiConfig>;
+  updateJsonApiConfig(id: number, data: Partial<InsertJsonApiConfig>): Promise<JsonApiConfig>;
+  deleteJsonApiConfig(id: number): Promise<void>;
+
+  // Bot Notes
+  getBotNotes(botId: number): Promise<BotNote[]>;
+  createBotNote(note: InsertBotNote): Promise<BotNote>;
+  deleteBotNote(id: number): Promise<void>;
+
+  // Flow Versions
+  getFlowVersions(flowId: number): Promise<FlowVersion[]>;
+  createFlowVersion(version: InsertFlowVersion): Promise<FlowVersion>;
+
+  // Flow Templates
+  getFlowTemplates(): Promise<FlowTemplate[]>;
+  createFlowTemplate(template: InsertFlowTemplate): Promise<FlowTemplate>;
+  useFlowTemplate(templateId: number, botId: number, name: string): Promise<Flow>;
+
+  // Notifications
+  getNotifications(userId: string): Promise<Notification[]>;
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  markNotificationRead(id: number): Promise<Notification>;
+
+  // Smart Delays
+  getSmartDelays(botId: number): Promise<SmartDelay[]>;
+  createSmartDelay(delay: InsertSmartDelay): Promise<SmartDelay>;
+  deleteSmartDelay(id: number): Promise<void>;
+
+  // Random Generators
+  getRandomGenerators(botId: number): Promise<RandomGenerator[]>;
+  createRandomGenerator(generator: InsertRandomGenerator): Promise<RandomGenerator>;
+  deleteRandomGenerator(id: number): Promise<void>;
+
+  // Contact Scores
+  getContactScores(botId: number): Promise<ContactScore[]>;
+  updateContactScore(contactId: string, botId: number, data: Partial<InsertContactScore>): Promise<ContactScore>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1193,6 +1305,398 @@ export class DatabaseStorage implements IStorage {
     await db.update(magicLinks)
       .set({ clicks: sql`${magicLinks.clicks} + 1` })
       .where(eq(magicLinks.id, id));
+  }
+
+  // ==========================================
+  // AUDIENCE SEGMENTS IMPLEMENTATION
+  // ==========================================
+
+  async getSegments(botId: number): Promise<AudienceSegment[]> {
+    return db.select().from(audienceSegments).where(eq(audienceSegments.botId, botId)).orderBy(desc(audienceSegments.createdAt));
+  }
+
+  async createSegment(segment: InsertAudienceSegment): Promise<AudienceSegment> {
+    const [created] = await db.insert(audienceSegments).values(segment).returning();
+    return created;
+  }
+
+  async updateSegment(id: number, data: Partial<InsertAudienceSegment>): Promise<AudienceSegment> {
+    const [updated] = await db.update(audienceSegments)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(audienceSegments.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteSegment(id: number): Promise<void> {
+    await db.delete(audienceSegments).where(eq(audienceSegments.id, id));
+  }
+
+  // ==========================================
+  // POLLS IMPLEMENTATION
+  // ==========================================
+
+  async getPolls(botId: number): Promise<Poll[]> {
+    return db.select().from(polls).where(eq(polls.botId, botId)).orderBy(desc(polls.createdAt));
+  }
+
+  async createPoll(poll: InsertPoll): Promise<Poll> {
+    const [created] = await db.insert(polls).values(poll).returning();
+    return created;
+  }
+
+  async updatePoll(id: number, data: Partial<InsertPoll>): Promise<Poll> {
+    const [updated] = await db.update(polls)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(polls.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deletePoll(id: number): Promise<void> {
+    await db.delete(polls).where(eq(polls.id, id));
+  }
+
+  // ==========================================
+  // SURVEYS IMPLEMENTATION
+  // ==========================================
+
+  async getSurveys(botId: number): Promise<Survey[]> {
+    return db.select().from(surveys).where(eq(surveys.botId, botId)).orderBy(desc(surveys.createdAt));
+  }
+
+  async createSurvey(survey: InsertSurvey): Promise<Survey> {
+    const [created] = await db.insert(surveys).values(survey).returning();
+    return created;
+  }
+
+  async updateSurvey(id: number, data: Partial<InsertSurvey>): Promise<Survey> {
+    const [updated] = await db.update(surveys)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(surveys.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteSurvey(id: number): Promise<void> {
+    await db.delete(surveys).where(eq(surveys.id, id));
+  }
+
+  // ==========================================
+  // A/B TESTS IMPLEMENTATION
+  // ==========================================
+
+  async getAbTests(botId: number): Promise<AbTest[]> {
+    return db.select().from(abTests).where(eq(abTests.botId, botId)).orderBy(desc(abTests.createdAt));
+  }
+
+  async createAbTest(abTest: InsertAbTest): Promise<AbTest> {
+    const [created] = await db.insert(abTests).values(abTest).returning();
+    return created;
+  }
+
+  async updateAbTest(id: number, data: Partial<InsertAbTest>): Promise<AbTest> {
+    const [updated] = await db.update(abTests)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(abTests.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteAbTest(id: number): Promise<void> {
+    await db.delete(abTests).where(eq(abTests.id, id));
+  }
+
+  // ==========================================
+  // BROADCASTS IMPLEMENTATION
+  // ==========================================
+
+  async getBroadcasts(botId: number): Promise<Broadcast[]> {
+    return db.select().from(broadcasts).where(eq(broadcasts.botId, botId)).orderBy(desc(broadcasts.createdAt));
+  }
+
+  async createBroadcast(broadcast: InsertBroadcast): Promise<Broadcast> {
+    const [created] = await db.insert(broadcasts).values(broadcast).returning();
+    return created;
+  }
+
+  async updateBroadcast(id: number, data: Partial<InsertBroadcast>): Promise<Broadcast> {
+    const [updated] = await db.update(broadcasts)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(broadcasts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteBroadcast(id: number): Promise<void> {
+    await db.delete(broadcasts).where(eq(broadcasts.id, id));
+  }
+
+  // ==========================================
+  // APPOINTMENTS IMPLEMENTATION
+  // ==========================================
+
+  async getAppointments(botId: number): Promise<Appointment[]> {
+    return db.select().from(appointments).where(eq(appointments.botId, botId)).orderBy(desc(appointments.startsAt));
+  }
+
+  async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
+    const [created] = await db.insert(appointments).values(appointment).returning();
+    return created;
+  }
+
+  async updateAppointment(id: number, data: Partial<InsertAppointment>): Promise<Appointment> {
+    const [updated] = await db.update(appointments)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(appointments.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteAppointment(id: number): Promise<void> {
+    await db.delete(appointments).where(eq(appointments.id, id));
+  }
+
+  // ==========================================
+  // KEYWORDS IMPLEMENTATION
+  // ==========================================
+
+  async getKeywords(botId: number): Promise<Keyword[]> {
+    return db.select().from(keywords).where(eq(keywords.botId, botId)).orderBy(desc(keywords.createdAt));
+  }
+
+  async createKeyword(keyword: InsertKeyword): Promise<Keyword> {
+    const [created] = await db.insert(keywords).values(keyword).returning();
+    return created;
+  }
+
+  async updateKeyword(id: number, data: Partial<InsertKeyword>): Promise<Keyword> {
+    const [updated] = await db.update(keywords)
+      .set({ ...data })
+      .where(eq(keywords.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteKeyword(id: number): Promise<void> {
+    await db.delete(keywords).where(eq(keywords.id, id));
+  }
+
+  // ==========================================
+  // LIVE CHAT SESSIONS IMPLEMENTATION
+  // ==========================================
+
+  async getLiveChatSessions(botId: number): Promise<LiveChatSession[]> {
+    return db.select().from(liveChatSessions).where(eq(liveChatSessions.botId, botId)).orderBy(desc(liveChatSessions.startedAt));
+  }
+
+  async createLiveChatSession(session: InsertLiveChatSession): Promise<LiveChatSession> {
+    const [created] = await db.insert(liveChatSessions).values(session).returning();
+    return created;
+  }
+
+  async updateLiveChatSession(id: number, data: Partial<InsertLiveChatSession>): Promise<LiveChatSession> {
+    const [updated] = await db.update(liveChatSessions)
+      .set({ ...data })
+      .where(eq(liveChatSessions.id, id))
+      .returning();
+    return updated;
+  }
+
+  // ==========================================
+  // COMMENT AUTOMATION IMPLEMENTATION
+  // ==========================================
+
+  async getCommentAutomations(botId: number): Promise<CommentAutomation[]> {
+    return db.select().from(commentAutomation).where(eq(commentAutomation.botId, botId)).orderBy(desc(commentAutomation.createdAt));
+  }
+
+  async createCommentAutomation(automation: InsertCommentAutomation): Promise<CommentAutomation> {
+    const [created] = await db.insert(commentAutomation).values(automation).returning();
+    return created;
+  }
+
+  async updateCommentAutomation(id: number, data: Partial<InsertCommentAutomation>): Promise<CommentAutomation> {
+    const [updated] = await db.update(commentAutomation)
+      .set({ ...data })
+      .where(eq(commentAutomation.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteCommentAutomation(id: number): Promise<void> {
+    await db.delete(commentAutomation).where(eq(commentAutomation.id, id));
+  }
+
+  // ==========================================
+  // JSON API CONFIGS IMPLEMENTATION
+  // ==========================================
+
+  async getJsonApiConfigs(botId: number): Promise<JsonApiConfig[]> {
+    return db.select().from(jsonApiConfigs).where(eq(jsonApiConfigs.botId, botId)).orderBy(desc(jsonApiConfigs.createdAt));
+  }
+
+  async createJsonApiConfig(config: InsertJsonApiConfig): Promise<JsonApiConfig> {
+    const [created] = await db.insert(jsonApiConfigs).values(config).returning();
+    return created;
+  }
+
+  async updateJsonApiConfig(id: number, data: Partial<InsertJsonApiConfig>): Promise<JsonApiConfig> {
+    const [updated] = await db.update(jsonApiConfigs)
+      .set({ ...data })
+      .where(eq(jsonApiConfigs.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteJsonApiConfig(id: number): Promise<void> {
+    await db.delete(jsonApiConfigs).where(eq(jsonApiConfigs.id, id));
+  }
+
+  // ==========================================
+  // BOT NOTES IMPLEMENTATION
+  // ==========================================
+
+  async getBotNotes(botId: number): Promise<BotNote[]> {
+    return db.select().from(botNotes).where(eq(botNotes.botId, botId)).orderBy(desc(botNotes.createdAt));
+  }
+
+  async createBotNote(note: InsertBotNote): Promise<BotNote> {
+    const [created] = await db.insert(botNotes).values(note).returning();
+    return created;
+  }
+
+  async deleteBotNote(id: number): Promise<void> {
+    await db.delete(botNotes).where(eq(botNotes.id, id));
+  }
+
+  // ==========================================
+  // FLOW VERSIONS IMPLEMENTATION
+  // ==========================================
+
+  async getFlowVersions(flowId: number): Promise<FlowVersion[]> {
+    return db.select().from(flowVersions).where(eq(flowVersions.flowId, flowId)).orderBy(desc(flowVersions.createdAt));
+  }
+
+  async createFlowVersion(version: InsertFlowVersion): Promise<FlowVersion> {
+    const [created] = await db.insert(flowVersions).values(version).returning();
+    return created;
+  }
+
+  // ==========================================
+  // FLOW TEMPLATES IMPLEMENTATION
+  // ==========================================
+
+  async getFlowTemplates(): Promise<FlowTemplate[]> {
+    return db.select().from(flowTemplates).orderBy(desc(flowTemplates.createdAt));
+  }
+
+  async createFlowTemplate(template: InsertFlowTemplate): Promise<FlowTemplate> {
+    const [created] = await db.insert(flowTemplates).values(template).returning();
+    return created;
+  }
+
+  async useFlowTemplate(templateId: number, botId: number, name: string): Promise<Flow> {
+    const [template] = await db.select().from(flowTemplates).where(eq(flowTemplates.id, templateId));
+    if (!template) throw new Error("Template not found");
+
+    await db.update(flowTemplates)
+      .set({ usageCount: sql`${flowTemplates.usageCount} + 1` })
+      .where(eq(flowTemplates.id, templateId));
+
+    const [newFlow] = await db.insert(flows).values({
+      botId,
+      name,
+      nodes: template.nodes,
+      edges: template.edges,
+    }).returning();
+
+    return newFlow;
+  }
+
+  // ==========================================
+  // NOTIFICATIONS IMPLEMENTATION
+  // ==========================================
+
+  async getNotifications(userId: string): Promise<Notification[]> {
+    return db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt));
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [created] = await db.insert(notifications).values(notification).returning();
+    return created;
+  }
+
+  async markNotificationRead(id: number): Promise<Notification> {
+    const [updated] = await db.update(notifications)
+      .set({ read: true })
+      .where(eq(notifications.id, id))
+      .returning();
+    return updated;
+  }
+
+  // ==========================================
+  // SMART DELAYS IMPLEMENTATION
+  // ==========================================
+
+  async getSmartDelays(botId: number): Promise<SmartDelay[]> {
+    return db.select().from(smartDelays).where(eq(smartDelays.botId, botId)).orderBy(desc(smartDelays.createdAt));
+  }
+
+  async createSmartDelay(delay: InsertSmartDelay): Promise<SmartDelay> {
+    const [created] = await db.insert(smartDelays).values(delay).returning();
+    return created;
+  }
+
+  async deleteSmartDelay(id: number): Promise<void> {
+    await db.delete(smartDelays).where(eq(smartDelays.id, id));
+  }
+
+  // ==========================================
+  // RANDOM GENERATORS IMPLEMENTATION
+  // ==========================================
+
+  async getRandomGenerators(botId: number): Promise<RandomGenerator[]> {
+    return db.select().from(randomGenerators).where(eq(randomGenerators.botId, botId)).orderBy(desc(randomGenerators.createdAt));
+  }
+
+  async createRandomGenerator(generator: InsertRandomGenerator): Promise<RandomGenerator> {
+    const [created] = await db.insert(randomGenerators).values(generator).returning();
+    return created;
+  }
+
+  async deleteRandomGenerator(id: number): Promise<void> {
+    await db.delete(randomGenerators).where(eq(randomGenerators.id, id));
+  }
+
+  // ==========================================
+  // CONTACT SCORES IMPLEMENTATION
+  // ==========================================
+
+  async getContactScores(botId: number): Promise<ContactScore[]> {
+    return db.select().from(contactScores).where(eq(contactScores.botId, botId));
+  }
+
+  async updateContactScore(contactId: string, botId: number, data: Partial<InsertContactScore>): Promise<ContactScore> {
+    const [existing] = await db.select()
+      .from(contactScores)
+      .where(and(
+        eq(contactScores.contactId, contactId),
+        eq(contactScores.botId, botId)
+      ));
+
+    if (existing) {
+      const [updated] = await db.update(contactScores)
+        .set({ ...data, lastUpdated: new Date() })
+        .where(eq(contactScores.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [created] = await db.insert(contactScores)
+      .values({ contactId, botId, ...data } as any)
+      .returning();
+    return created;
   }
 }
 
