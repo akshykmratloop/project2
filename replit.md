@@ -100,42 +100,49 @@ Security: The UI only stores connection status (array of IDs in `connectedIntegr
 - **Radix UI**: Accessible UI primitives (dialog, dropdown, tabs, etc.)
 - **Lucide React**: Icon library
 
-### Multi-Channel Flow Builder (v2 - WhatsApp-style)
-The flow builder uses a clean, context-aware design inspired by modern chatbot platforms:
+### Multi-Channel Flow Builder (v2 - ManyChat-style)
+The flow builder uses a fixed left panel design inspired by modern chatbot platforms like ManyChat:
 
 **Design Principles:**
-- Minimal, clean nodes with inline content editing
-- Context-aware popovers instead of fixed sidebars
-- Bottom canvas toolbar for canvas controls
-- Channel selector in node header
+- Fixed left panel (420px) for node editing when a node is selected
+- Minimal canvas nodes with just icon, title, and block count
+- Hierarchical flyout menus within the panel for content/action selection
+- Bottom canvas toolbar for canvas controls (preview, zoom, auto-layout)
 
 **WhatsApp Content Types** (`client/src/lib/whatsapp-content-types.ts`):
 - Text, Image, Card, Get User Data, Video, Options List
 - Template Message (Pro), Typing indicator, Audio, File
 - WhatsApp Flows, View Catalog, Send Products, Location
 
-**Action Types** (organized into 9 categories):
-- Inbox: Transfer to Human/Bot, Assign Admin, Round Robin, Archive, Block
+**Action Types** (hierarchical submenus):
+- Inbox: Transfer to Human/Bot, Assign Admin, Round Robin, Archive, Block, Add Notes, Follow Up
 - Tags: Add/Remove Tag
 - Fields: Set/Clear Custom Field, Notify Admins
 - Integrations: Google Sheets, Pipelines, Log Events, SMS/Messenger/Instagram
 - Subscriptions: Subscribe/Unsubscribe Broadcasts
 - Contacts: Delete Contact
-- Triggers: Zapier, Make, Pabbly, External API
-- Flow: Start Another Flow/Step
+- Triggers: Zapier, Make (Integromat), Pabbly Connect
 - Tools: JSON Parse, Format Date, Random Generate, Character Counter
 
 **Architecture:**
-- `client/src/components/flow/CleanNodes.tsx`: Clean node components with inline editing
-  - StartNode: Red play button, minimal design
-  - SendMessageNode: WhatsApp icon, channel selector, inline content blocks, actions badges
+- `client/src/components/flow/NodeEditorPanel.tsx`: Fixed left panel for editing selected node
+  - Channel selector (WhatsApp, Messenger, Instagram, Telegram, All Channels)
+  - Content blocks list with inline editing and move up/down reordering
+  - "+ Add Content" button with hierarchical flyout menus (File, Actions, etc.)
+- `client/src/components/flow/CleanNodes.tsx`: Minimal canvas node components
+  - StartNode: Red play button, "Start" label
+  - SendMessageNode: Channel icon, title, block count badge, Continue handle
   - LegacyMessageNode: Backward-compatible node for existing flows
-- `client/src/components/flow/AddContentPopover.tsx`: Hierarchical popover for content/actions
 - `client/src/components/flow/CanvasToolbar.tsx`: Bottom toolbar (preview, zoom, auto-layout, add)
-- `client/src/pages/BotBuilder.tsx`: Main builder using dagre for auto-layout
+- `client/src/pages/BotBuilder.tsx`: Main builder with panel-canvas wiring
+
+**Panel-Canvas Wiring:**
+- onNodeClick → opens NodeEditorPanel (except for start nodes)
+- onPaneClick → closes NodeEditorPanel
+- handleUpdateNode → persists changes to node data
 
 **Data Model:**
 - Nodes use `blocks[]` array for ordered content blocks
 - Each block has: `id`, `type`, `payload` (type-specific data)
 - Actions stored in `actions[]` array with `id`, `type`, `config`
-- Custom event system (`node-update`) for inline node editing
+- Move up/down reordering updates blocks array order
