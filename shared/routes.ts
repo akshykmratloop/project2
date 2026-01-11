@@ -94,6 +94,16 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/flows',
+      input: insertFlowSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof flows.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
     update: {
       method: 'PUT' as const,
       path: '/api/bots/:botId/flow',

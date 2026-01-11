@@ -183,6 +183,32 @@ export async function registerRoutes(
     res.json(flowsList);
   });
 
+  // Create a new flow
+  app.post(api.flows.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    try {
+      const input = api.flows.create.input.parse(req.body);
+      const flow = await storage.createFlow({ ...input, botId });
+      res.status(201).json(flow);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
   // Update flow status (enable/disable)
   app.patch(api.flows.updateStatus.path, isAuthenticated, async (req, res) => {
     const flowId = Number(req.params.id);

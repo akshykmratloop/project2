@@ -106,6 +106,7 @@ export interface IStorage {
   deleteFlowFolder(id: number): Promise<void>;
 
   // Flows (extended)
+  createFlow(flow: InsertFlow): Promise<Flow>;
   getFlowsByBot(botId: number): Promise<Flow[]>;
   updateFlowStatus(flowId: number, isEnabled: boolean): Promise<Flow>;
   moveFlowToFolder(flowId: number, folderId: number | null): Promise<Flow>;
@@ -868,6 +869,11 @@ export class DatabaseStorage implements IStorage {
   // ==========================================
   // EXTENDED FLOWS IMPLEMENTATION
   // ==========================================
+
+  async createFlow(flow: InsertFlow): Promise<Flow> {
+    const [created] = await db.insert(flows).values(flow).returning();
+    return created;
+  }
 
   async getFlowsByBot(botId: number): Promise<Flow[]> {
     return db.select().from(flows).where(eq(flows.botId, botId)).orderBy(desc(flows.updatedAt));

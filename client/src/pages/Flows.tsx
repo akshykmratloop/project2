@@ -1,10 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
-import { buildUrl, api } from '@shared/routes';
 import type { Flow, FlowFolder, ErrorLog } from '@shared/schema';
 import { AppLayout } from '@/components/layout/AppLayout';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -13,19 +12,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Switch } from '@/components/ui/switch';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogFooter } from '@/components/ui/dialog';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger } from '@/components/ui/dropdown-menu';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useToast } from '@/hooks/use-toast';
 import { useBots } from '@/hooks/use-bots';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { format, formatDistanceToNow } from 'date-fns';
 import { DataTab } from '@/components/data/DataTab';
 import {
   Workflow,
   Plus,
-  Edit,
   Loader2,
   Bot,
   Search,
@@ -39,12 +38,13 @@ import {
   Trash2,
   Type,
   AlertCircle,
-  Tag,
-  Database,
-  ChevronRight,
-  ChevronDown,
   Play,
-  Pause
+  List,
+  Grid3X3,
+  LayoutList,
+  ChevronRight,
+  Edit,
+  FolderOpen
 } from 'lucide-react';
 import { 
   SiFacebook, 
@@ -67,20 +67,40 @@ const channelColors: Record<string, string> = {
   telegram: 'text-sky-600',
 };
 
-interface FlowWithFolder extends Flow {
-  folder?: FlowFolder;
-}
+type ViewMode = 'list' | 'grid' | 'detail';
 
 function FlowsTab({ botId }: { botId: number }) {
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFolder, setSelectedFolder] = useState<number | 'all' | 'unfiled'>('all');
   const [selectedFlows, setSelectedFlows] = useState<number[]>([]);
+  const [viewMode, setViewMode] = useState<ViewMode>(() => {
+    if (typeof window === 'undefined') return 'list';
+    const saved = localStorage.getItem('flows-view-mode');
+    return (saved as ViewMode) || 'list';
+  });
+
+  const [showCreateFlow, setShowCreateFlow] = useState(false);
+  const [newFlowName, setNewFlowName] = useState('');
+  const [newFlowFolder, setNewFlowFolder] = useState<string>('');
+
   const [showCreateFolder, setShowCreateFolder] = useState(false);
   const [newFolderName, setNewFolderName] = useState('');
+  const [newFolderParent, setNewFolderParent] = useState<string>('');
+
   const [renameDialog, setRenameDialog] = useState<{ open: boolean; flowId: number; name: string }>({ open: false, flowId: 0, name: '' });
   const [moveDialog, setMoveDialog] = useState<{ open: boolean; flowId: number }>({ open: false, flowId: 0 });
-  const [expandedFolders, setExpandedFolders] = useState<Set<number>>(new Set());
+  
+  const [folderRenameDialog, setFolderRenameDialog] = useState<{ open: boolean; folderId: number; name: string }>({ open: false, folderId: 0, name: '' });
+  const [folderDeleteDialog, setFolderDeleteDialog] = useState<{ open: boolean; folderId: number; name: string; flowCount: number }>({ open: false, folderId: 0, name: '', flowCount: 0 });
+  const [folderMoveDialog, setFolderMoveDialog] = useState<{ open: boolean; folderId: number }>({ open: false, folderId: 0 });
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('flows-view-mode', viewMode);
+    }
+  }, [viewMode]);
 
   const { data: flowsList, isLoading: flowsLoading } = useQuery<Flow[]>({
     queryKey: ['/api/bots', botId, 'flows'],
@@ -92,6 +112,25 @@ function FlowsTab({ botId }: { botId: number }) {
     queryKey: ['/api/bots', botId, 'folders'],
     queryFn: () => fetch(`/api/bots/${botId}/folders`).then(r => r.json()),
     enabled: !!botId,
+  });
+
+  const createFlowMutation = useMutation({
+    mutationFn: async ({ name, folderId }: { name: string; folderId: number | null }) => {
+      return apiRequest('POST', `/api/bots/${botId}/flows`, { 
+        name, 
+        folderId,
+        nodes: [],
+        edges: []
+      });
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'flows'] });
+      toast({ title: 'Flow created' });
+      setShowCreateFlow(false);
+      setNewFlowName('');
+      setNewFlowFolder('');
+      navigate(`/bot/${botId}/flow/${data.id}`);
+    },
   });
 
   const updateStatusMutation = useMutation({
@@ -146,14 +185,52 @@ function FlowsTab({ botId }: { botId: number }) {
   });
 
   const createFolderMutation = useMutation({
-    mutationFn: async (name: string) => {
-      return apiRequest('POST', `/api/bots/${botId}/folders`, { name });
+    mutationFn: async ({ name, parentId }: { name: string; parentId: number | null }) => {
+      return apiRequest('POST', `/api/bots/${botId}/folders`, { name, parentId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'folders'] });
       toast({ title: 'Folder created' });
       setShowCreateFolder(false);
       setNewFolderName('');
+      setNewFolderParent('');
+    },
+  });
+
+  const renameFolderMutation = useMutation({
+    mutationFn: async ({ folderId, name }: { folderId: number; name: string }) => {
+      return apiRequest('PATCH', `/api/folders/${folderId}`, { name });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'folders'] });
+      toast({ title: 'Folder renamed' });
+      setFolderRenameDialog({ open: false, folderId: 0, name: '' });
+    },
+  });
+
+  const deleteFolderMutation = useMutation({
+    mutationFn: async (folderId: number) => {
+      return apiRequest('DELETE', `/api/folders/${folderId}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'folders'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'flows'] });
+      toast({ title: 'Folder deleted' });
+      setFolderDeleteDialog({ open: false, folderId: 0, name: '', flowCount: 0 });
+      if (selectedFolder === folderDeleteDialog.folderId) {
+        setSelectedFolder('all');
+      }
+    },
+  });
+
+  const moveFolderMutation = useMutation({
+    mutationFn: async ({ folderId, parentId }: { folderId: number; parentId: number | null }) => {
+      return apiRequest('PATCH', `/api/folders/${folderId}`, { parentId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'folders'] });
+      toast({ title: 'Folder moved' });
+      setFolderMoveDialog({ open: false, folderId: 0 });
     },
   });
 
@@ -166,20 +243,290 @@ function FlowsTab({ botId }: { botId: number }) {
     return matchesSearch && matchesFolder;
   }) || [];
 
-  const toggleFolder = (folderId: number) => {
-    setExpandedFolders(prev => {
-      const next = new Set(prev);
-      if (next.has(folderId)) next.delete(folderId);
-      else next.add(folderId);
-      return next;
-    });
-  };
-
   const copyShareLink = (flowId: number) => {
     const url = `${window.location.origin}/bot/${botId}/flow/${flowId}`;
     navigator.clipboard.writeText(url);
     toast({ title: 'Link copied to clipboard' });
   };
+
+  const getDefaultFolderId = (): number | null => {
+    if (selectedFolder === 'all' || selectedFolder === 'unfiled') return null;
+    return selectedFolder;
+  };
+
+  const buildFolderTree = (parentId: number | null = null): FlowFolder[] => {
+    return folders?.filter(f => f.parentId === parentId) || [];
+  };
+
+  const getDescendantIds = (folderId: number): number[] => {
+    const children = folders?.filter(f => f.parentId === folderId) || [];
+    return children.flatMap(child => [child.id, ...getDescendantIds(child.id)]);
+  };
+
+  const openDeleteFolderDialog = (folder: FlowFolder) => {
+    const flowCount = flowsList?.filter(f => f.folderId === folder.id).length || 0;
+    setFolderDeleteDialog({ open: true, folderId: folder.id, name: folder.name, flowCount });
+  };
+
+  const renderFolderItem = (folder: FlowFolder, level: number = 0) => {
+    const folderFlows = flowsList?.filter(f => f.folderId === folder.id) || [];
+    const childFolders = buildFolderTree(folder.id);
+    
+    return (
+      <div key={folder.id}>
+        <div 
+          className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm text-left hover-elevate group ${selectedFolder === folder.id ? 'bg-accent' : ''}`}
+          style={{ paddingLeft: `${8 + level * 16}px` }}
+        >
+          <button
+            onClick={() => setSelectedFolder(folder.id)}
+            className="flex-1 flex items-center gap-2 text-left"
+            data-testid={`folder-${folder.id}`}
+          >
+            {childFolders.length > 0 ? (
+              <FolderOpen className="w-4 h-4" style={{ color: folder.color || '#6366f1' }} />
+            ) : (
+              <Folder className="w-4 h-4" style={{ color: folder.color || '#6366f1' }} />
+            )}
+            <span className="truncate flex-1">{folder.name}</span>
+            <Badge variant="secondary" className="text-xs">{folderFlows.length}</Badge>
+          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-6 w-6 opacity-0 group-hover:opacity-100"
+                data-testid={`folder-menu-${folder.id}`}
+              >
+                <MoreVertical className="w-3 h-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => setFolderRenameDialog({ open: true, folderId: folder.id, name: folder.name })}>
+                <Edit className="w-4 h-4 mr-2" />
+                Rename Folder
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setFolderMoveDialog({ open: true, folderId: folder.id })}>
+                <FolderInput className="w-4 h-4 mr-2" />
+                Move Folder
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem 
+                className="text-destructive"
+                onClick={() => openDeleteFolderDialog(folder)}
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete Folder
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {childFolders.map(child => renderFolderItem(child, level + 1))}
+      </div>
+    );
+  };
+
+  const renderListView = () => (
+    <div className="border rounded-lg overflow-hidden">
+      <table className="w-full">
+        <thead className="bg-muted/50">
+          <tr>
+            <th className="w-8 px-3 py-3">
+              <Checkbox 
+                checked={selectedFlows.length === filteredFlows.length && filteredFlows.length > 0}
+                onCheckedChange={(checked) => {
+                  if (checked) setSelectedFlows(filteredFlows.map(f => f.id));
+                  else setSelectedFlows([]);
+                }}
+              />
+            </th>
+            <th className="text-left px-3 py-3 font-medium text-sm">Name</th>
+            <th className="text-center px-3 py-3 font-medium text-sm w-24">Status</th>
+            <th className="text-left px-3 py-3 font-medium text-sm w-40">Modified</th>
+            <th className="w-10 px-3 py-3"></th>
+          </tr>
+        </thead>
+        <tbody>
+          {filteredFlows.length === 0 ? (
+            <tr>
+              <td colSpan={5} className="text-center py-12 text-muted-foreground">
+                No flows found. Create your first flow to get started.
+              </td>
+            </tr>
+          ) : (
+            filteredFlows.map(flow => (
+              <tr key={flow.id} className="border-t hover-elevate" data-testid={`flow-row-${flow.id}`}>
+                <td className="px-3 py-3">
+                  <Checkbox 
+                    checked={selectedFlows.includes(flow.id)}
+                    onCheckedChange={(checked) => {
+                      if (checked) setSelectedFlows([...selectedFlows, flow.id]);
+                      else setSelectedFlows(selectedFlows.filter(id => id !== flow.id));
+                    }}
+                  />
+                </td>
+                <td className="px-3 py-3">
+                  <Link href={`/bot/${botId}/flow/${flow.id}`}>
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center">
+                        <Play className="w-3 h-3 text-white" />
+                      </div>
+                      <span className="font-medium hover:text-primary cursor-pointer">{flow.name}</span>
+                    </div>
+                  </Link>
+                </td>
+                <td className="px-3 py-3 text-center">
+                  <Switch
+                    checked={flow.isEnabled ?? true}
+                    onCheckedChange={(checked) => updateStatusMutation.mutate({ flowId: flow.id, isEnabled: checked })}
+                    data-testid={`toggle-flow-${flow.id}`}
+                  />
+                </td>
+                <td className="px-3 py-3 text-sm text-muted-foreground">
+                  {flow.updatedAt ? format(new Date(flow.updatedAt), 'yyyy-MM-dd') : '-'}
+                </td>
+                <td className="px-3 py-3">
+                  {renderFlowMenu(flow)}
+                </td>
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  const renderGridView = () => (
+    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+      {filteredFlows.length === 0 ? (
+        <div className="col-span-full text-center py-12 text-muted-foreground">
+          No flows found. Create your first flow to get started.
+        </div>
+      ) : (
+        filteredFlows.map(flow => (
+          <Card key={flow.id} className="hover-elevate group" data-testid={`flow-card-${flow.id}`}>
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between mb-3">
+                <Link href={`/bot/${botId}/flow/${flow.id}`}>
+                  <div className="w-12 h-12 rounded-lg bg-amber-500/20 flex items-center justify-center cursor-pointer hover:bg-amber-500/30">
+                    <Play className="w-6 h-6 text-amber-600" />
+                  </div>
+                </Link>
+                <div className="flex items-center gap-2">
+                  <Switch
+                    checked={flow.isEnabled ?? true}
+                    onCheckedChange={(checked) => updateStatusMutation.mutate({ flowId: flow.id, isEnabled: checked })}
+                    className="scale-75"
+                  />
+                  {renderFlowMenu(flow)}
+                </div>
+              </div>
+              <Link href={`/bot/${botId}/flow/${flow.id}`}>
+                <h3 className="font-medium truncate hover:text-primary cursor-pointer">{flow.name}</h3>
+              </Link>
+              <p className="text-xs text-muted-foreground mt-1">
+                {flow.updatedAt ? formatDistanceToNow(new Date(flow.updatedAt), { addSuffix: true }) : 'Never modified'}
+              </p>
+            </CardContent>
+          </Card>
+        ))
+      )}
+    </div>
+  );
+
+  const renderDetailView = () => (
+    <div className="space-y-3">
+      {filteredFlows.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground">
+          No flows found. Create your first flow to get started.
+        </div>
+      ) : (
+        filteredFlows.map(flow => {
+          const folder = folders?.find(f => f.id === flow.folderId);
+          return (
+            <Card key={flow.id} className="hover-elevate" data-testid={`flow-detail-${flow.id}`}>
+              <CardContent className="p-4">
+                <div className="flex items-start gap-4">
+                  <Link href={`/bot/${botId}/flow/${flow.id}`}>
+                    <div className="w-14 h-14 rounded-lg bg-amber-500/20 flex items-center justify-center cursor-pointer hover:bg-amber-500/30">
+                      <Play className="w-7 h-7 text-amber-600" />
+                    </div>
+                  </Link>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Link href={`/bot/${botId}/flow/${flow.id}`}>
+                        <h3 className="font-medium hover:text-primary cursor-pointer">{flow.name}</h3>
+                      </Link>
+                      <Badge variant={flow.isEnabled ? 'default' : 'secondary'}>
+                        {flow.isEnabled ? 'Active' : 'Disabled'}
+                      </Badge>
+                    </div>
+                    <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                      {folder && (
+                        <div className="flex items-center gap-1">
+                          <Folder className="w-3 h-3" style={{ color: folder.color || '#6366f1' }} />
+                          <span>{folder.name}</span>
+                        </div>
+                      )}
+                      <span>Modified {flow.updatedAt ? formatDistanceToNow(new Date(flow.updatedAt), { addSuffix: true }) : 'never'}</span>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={flow.isEnabled ?? true}
+                      onCheckedChange={(checked) => updateStatusMutation.mutate({ flowId: flow.id, isEnabled: checked })}
+                    />
+                    {renderFlowMenu(flow)}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })
+      )}
+    </div>
+  );
+
+  const renderFlowMenu = (flow: Flow) => (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`flow-menu-${flow.id}`}>
+          <MoreVertical className="w-4 h-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-48">
+        <DropdownMenuItem onClick={() => setRenameDialog({ open: true, flowId: flow.id, name: flow.name })}>
+          <Type className="w-4 h-4 mr-2" />
+          Rename
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => duplicateMutation.mutate(flow.id)}>
+          <Copy className="w-4 h-4 mr-2" />
+          Duplicate
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => copyShareLink(flow.id)}>
+          <Link2 className="w-4 h-4 mr-2" />
+          Get Link
+        </DropdownMenuItem>
+        <DropdownMenuItem>
+          <BarChart3 className="w-4 h-4 mr-2" />
+          View Analytics
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => setMoveDialog({ open: true, flowId: flow.id })}>
+          <FolderInput className="w-4 h-4 mr-2" />
+          Move to Folder
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem 
+          className="text-destructive"
+          onClick={() => deleteMutation.mutate(flow.id)}
+        >
+          <Trash2 className="w-4 h-4 mr-2" />
+          Delete
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   if (flowsLoading) {
     return (
@@ -227,50 +574,7 @@ function FlowsTab({ botId }: { botId: number }) {
 
         <Separator className="my-2" />
 
-        {folders?.map(folder => {
-          const folderFlows = flowsList?.filter(f => f.folderId === folder.id) || [];
-          return (
-            <button
-              key={folder.id}
-              onClick={() => setSelectedFolder(folder.id)}
-              className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm text-left hover-elevate ${selectedFolder === folder.id ? 'bg-accent' : ''}`}
-              data-testid={`folder-${folder.id}`}
-            >
-              <Folder className="w-4 h-4" style={{ color: folder.color || '#6366f1' }} />
-              <span className="truncate flex-1">{folder.name}</span>
-              <Badge variant="secondary" className="text-xs">{folderFlows.length}</Badge>
-            </button>
-          );
-        })}
-
-        {showCreateFolder && (
-          <div className="p-2 border rounded space-y-2">
-            <Input
-              placeholder="Folder name"
-              value={newFolderName}
-              onChange={(e) => setNewFolderName(e.target.value)}
-              autoFocus
-              data-testid="input-folder-name"
-            />
-            <div className="flex gap-2">
-              <Button 
-                size="sm" 
-                onClick={() => createFolderMutation.mutate(newFolderName)}
-                disabled={!newFolderName.trim()}
-                data-testid="button-save-folder"
-              >
-                Create
-              </Button>
-              <Button 
-                size="sm" 
-                variant="ghost"
-                onClick={() => { setShowCreateFolder(false); setNewFolderName(''); }}
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        )}
+        {buildFolderTree(null).map(folder => renderFolderItem(folder))}
       </div>
 
       <div className="flex-1 pl-4 space-y-4">
@@ -285,120 +589,141 @@ function FlowsTab({ botId }: { botId: number }) {
               data-testid="input-search-flows"
             />
           </div>
-          <Link href={`/bot/${botId}/flow`}>
-            <Button data-testid="button-create-flow">
-              <Plus className="w-4 h-4 mr-2" />
-              Create New
-            </Button>
-          </Link>
+
+          <ToggleGroup type="single" value={viewMode} onValueChange={(v) => v && setViewMode(v as ViewMode)}>
+            <ToggleGroupItem value="list" aria-label="List view" data-testid="view-list">
+              <List className="w-4 h-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="grid" aria-label="Grid view" data-testid="view-grid">
+              <Grid3X3 className="w-4 h-4" />
+            </ToggleGroupItem>
+            <ToggleGroupItem value="detail" aria-label="Detail view" data-testid="view-detail">
+              <LayoutList className="w-4 h-4" />
+            </ToggleGroupItem>
+          </ToggleGroup>
+
+          <Button onClick={() => {
+            setNewFlowFolder(getDefaultFolderId()?.toString() || '');
+            setShowCreateFlow(true);
+          }} data-testid="button-create-flow">
+            <Plus className="w-4 h-4 mr-2" />
+            Create New Flow
+          </Button>
         </div>
 
         <ScrollArea className="h-[calc(100%-4rem)]">
-          <div className="border rounded-lg overflow-hidden">
-            <table className="w-full">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="w-8 px-3 py-3">
-                    <Checkbox 
-                      checked={selectedFlows.length === filteredFlows.length && filteredFlows.length > 0}
-                      onCheckedChange={(checked) => {
-                        if (checked) setSelectedFlows(filteredFlows.map(f => f.id));
-                        else setSelectedFlows([]);
-                      }}
-                    />
-                  </th>
-                  <th className="text-left px-3 py-3 font-medium text-sm">Name</th>
-                  <th className="text-center px-3 py-3 font-medium text-sm w-24">Status</th>
-                  <th className="text-left px-3 py-3 font-medium text-sm w-40">Modified</th>
-                  <th className="w-10 px-3 py-3"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredFlows.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="text-center py-12 text-muted-foreground">
-                      No flows found. Create your first flow to get started.
-                    </td>
-                  </tr>
-                ) : (
-                  filteredFlows.map(flow => (
-                    <tr key={flow.id} className="border-t hover-elevate" data-testid={`flow-row-${flow.id}`}>
-                      <td className="px-3 py-3">
-                        <Checkbox 
-                          checked={selectedFlows.includes(flow.id)}
-                          onCheckedChange={(checked) => {
-                            if (checked) setSelectedFlows([...selectedFlows, flow.id]);
-                            else setSelectedFlows(selectedFlows.filter(id => id !== flow.id));
-                          }}
-                        />
-                      </td>
-                      <td className="px-3 py-3">
-                        <Link href={`/bot/${botId}/flow/${flow.id}`}>
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center">
-                              <Play className="w-3 h-3 text-white" />
-                            </div>
-                            <span className="font-medium hover:text-primary cursor-pointer">{flow.name}</span>
-                          </div>
-                        </Link>
-                      </td>
-                      <td className="px-3 py-3 text-center">
-                        <Switch
-                          checked={flow.isEnabled ?? true}
-                          onCheckedChange={(checked) => updateStatusMutation.mutate({ flowId: flow.id, isEnabled: checked })}
-                          data-testid={`toggle-flow-${flow.id}`}
-                        />
-                      </td>
-                      <td className="px-3 py-3 text-sm text-muted-foreground">
-                        {flow.updatedAt ? format(new Date(flow.updatedAt), 'yyyy-MM-dd') : '-'}
-                      </td>
-                      <td className="px-3 py-3">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8" data-testid={`flow-menu-${flow.id}`}>
-                              <MoreVertical className="w-4 h-4" />
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="w-48">
-                            <DropdownMenuItem onClick={() => setRenameDialog({ open: true, flowId: flow.id, name: flow.name })}>
-                              <Type className="w-4 h-4 mr-2" />
-                              Rename
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => duplicateMutation.mutate(flow.id)}>
-                              <Copy className="w-4 h-4 mr-2" />
-                              Duplicate
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => copyShareLink(flow.id)}>
-                              <Link2 className="w-4 h-4 mr-2" />
-                              Get Link
-                            </DropdownMenuItem>
-                            <DropdownMenuItem>
-                              <BarChart3 className="w-4 h-4 mr-2" />
-                              View Analytics
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => setMoveDialog({ open: true, flowId: flow.id })}>
-                              <FolderInput className="w-4 h-4 mr-2" />
-                              Move to Folder
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator />
-                            <DropdownMenuItem 
-                              className="text-destructive"
-                              onClick={() => deleteMutation.mutate(flow.id)}
-                            >
-                              <Trash2 className="w-4 h-4 mr-2" />
-                              Delete
-                            </DropdownMenuItem>
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          {viewMode === 'list' && renderListView()}
+          {viewMode === 'grid' && renderGridView()}
+          {viewMode === 'detail' && renderDetailView()}
         </ScrollArea>
       </div>
+
+      <Dialog open={showCreateFlow} onOpenChange={setShowCreateFlow}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create New Flow</DialogTitle>
+            <DialogDescription>Enter a name for your new flow and choose where to save it.</DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="flow-name">Flow Name</Label>
+              <Input
+                id="flow-name"
+                placeholder="My New Flow"
+                value={newFlowName}
+                onChange={(e) => setNewFlowName(e.target.value)}
+                autoFocus
+                data-testid="input-new-flow-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="flow-folder">Save to Folder</Label>
+              <Select value={newFlowFolder} onValueChange={setNewFlowFolder}>
+                <SelectTrigger data-testid="select-flow-folder">
+                  <SelectValue placeholder="No folder (Unfiled)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">No folder (Unfiled)</SelectItem>
+                  {folders?.map(folder => (
+                    <SelectItem key={folder.id} value={folder.id.toString()}>
+                      {folder.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setShowCreateFlow(false)}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => createFlowMutation.mutate({ 
+                name: newFlowName || 'Untitled Flow', 
+                folderId: newFlowFolder ? Number(newFlowFolder) : null 
+              })}
+              disabled={createFlowMutation.isPending}
+              data-testid="button-save-new-flow"
+            >
+              {createFlowMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Create Flow
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={showCreateFolder} onOpenChange={setShowCreateFolder}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Create New Folder</DialogTitle>
+            <DialogDescription>Organize your flows with folders.</DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="folder-name">Folder Name</Label>
+              <Input
+                id="folder-name"
+                placeholder="My Folder"
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                autoFocus
+                data-testid="input-new-folder-name"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="parent-folder">Parent Folder (Optional)</Label>
+              <Select value={newFolderParent} onValueChange={setNewFolderParent}>
+                <SelectTrigger data-testid="select-parent-folder">
+                  <SelectValue placeholder="No parent (Root level)" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="">No parent (Root level)</SelectItem>
+                  {folders?.map(folder => (
+                    <SelectItem key={folder.id} value={folder.id.toString()}>
+                      {folder.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => { setShowCreateFolder(false); setNewFolderName(''); setNewFolderParent(''); }}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => createFolderMutation.mutate({ 
+                name: newFolderName, 
+                parentId: newFolderParent ? Number(newFolderParent) : null 
+              })}
+              disabled={!newFolderName.trim() || createFolderMutation.isPending}
+              data-testid="button-save-new-folder"
+            >
+              Create Folder
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={renameDialog.open} onOpenChange={(open) => setRenameDialog({ ...renameDialog, open })}>
         <DialogContent>
@@ -406,9 +731,9 @@ function FlowsTab({ botId }: { botId: number }) {
             <DialogTitle>Rename Flow</DialogTitle>
           </DialogHeader>
           <div className="py-4">
-            <Label htmlFor="flow-name">Name</Label>
+            <Label htmlFor="rename-flow-name">Name</Label>
             <Input
-              id="flow-name"
+              id="rename-flow-name"
               value={renameDialog.name}
               onChange={(e) => setRenameDialog({ ...renameDialog, name: e.target.value })}
               data-testid="input-rename-flow"
@@ -446,6 +771,95 @@ function FlowsTab({ botId }: { botId: number }) {
               <button
                 key={folder.id}
                 onClick={() => moveMutation.mutate({ flowId: moveDialog.flowId, folderId: folder.id })}
+                className="w-full flex items-center gap-2 p-3 rounded border hover-elevate text-left"
+              >
+                <Folder className="w-4 h-4" style={{ color: folder.color || '#6366f1' }} />
+                {folder.name}
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={folderRenameDialog.open} onOpenChange={(open) => setFolderRenameDialog({ ...folderRenameDialog, open })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Rename Folder</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <Label htmlFor="rename-folder-name">Name</Label>
+            <Input
+              id="rename-folder-name"
+              value={folderRenameDialog.name}
+              onChange={(e) => setFolderRenameDialog({ ...folderRenameDialog, name: e.target.value })}
+              data-testid="input-rename-folder"
+            />
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setFolderRenameDialog({ open: false, folderId: 0, name: '' })}>
+              Cancel
+            </Button>
+            <Button 
+              onClick={() => renameFolderMutation.mutate({ folderId: folderRenameDialog.folderId, name: folderRenameDialog.name })}
+              disabled={!folderRenameDialog.name.trim()}
+              data-testid="button-save-folder-rename"
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={folderDeleteDialog.open} onOpenChange={(open) => setFolderDeleteDialog({ ...folderDeleteDialog, open })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Folder</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{folderDeleteDialog.name}"? 
+              {folderDeleteDialog.flowCount > 0 && (
+                <span className="block mt-2">
+                  {folderDeleteDialog.flowCount} flow{folderDeleteDialog.flowCount !== 1 ? 's' : ''} will be moved to Unfiled.
+                </span>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setFolderDeleteDialog({ open: false, folderId: 0, name: '', flowCount: 0 })}>
+              Cancel
+            </Button>
+            <Button 
+              variant="destructive"
+              onClick={() => deleteFolderMutation.mutate(folderDeleteDialog.folderId)}
+              data-testid="button-confirm-delete-folder"
+            >
+              Delete Folder
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={folderMoveDialog.open} onOpenChange={(open) => setFolderMoveDialog({ ...folderMoveDialog, open })}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Move Folder</DialogTitle>
+            <DialogDescription>Select a new parent folder or move to root level.</DialogDescription>
+          </DialogHeader>
+          <div className="py-4 space-y-2">
+            <button
+              onClick={() => moveFolderMutation.mutate({ folderId: folderMoveDialog.folderId, parentId: null })}
+              className="w-full flex items-center gap-2 p-3 rounded border hover-elevate text-left"
+            >
+              <Workflow className="w-4 h-4 text-muted-foreground" />
+              Root Level (No parent)
+            </button>
+            {folders?.filter(f => {
+              if (f.id === folderMoveDialog.folderId) return false;
+              const descendants = getDescendantIds(folderMoveDialog.folderId);
+              return !descendants.includes(f.id);
+            }).map(folder => (
+              <button
+                key={folder.id}
+                onClick={() => moveFolderMutation.mutate({ folderId: folderMoveDialog.folderId, parentId: folder.id })}
                 className="w-full flex items-center gap-2 p-3 rounded border hover-elevate text-left"
               >
                 <Folder className="w-4 h-4" style={{ color: folder.color || '#6366f1' }} />
