@@ -473,7 +473,7 @@ const tools: Tool[] = [
   },
 ];
 
-const configurableTools = ['qr-generator', 'entry-points', 'webhooks', 'tags-manager', 'custom-fields'];
+const configurableTools = ['qr-generator', 'entry-points', 'webhooks', 'tags-manager', 'custom-fields', 'triggers-actions', 'drip-campaigns', 'magic-links'];
 
 export default function Tools() {
   const [, navigate] = useLocation();

@@ -864,3 +864,180 @@ export type Webhook = typeof webhooks.$inferSelect;
 export type InsertWebhook = z.infer<typeof insertWebhookSchema>;
 export type EntryPoint = typeof entryPoints.$inferSelect;
 export type InsertEntryPoint = z.infer<typeof insertEntryPointSchema>;
+
+// Triggers table for automation rules
+export const triggers = pgTable("triggers", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  description: text("description"),
+  
+  triggerType: text("trigger_type").notNull(), // message_received, keyword, button_click, time_based, etc.
+  triggerConfig: jsonb("trigger_config").default({}).$type<Record<string, any>>(),
+  
+  actionType: text("action_type").notNull(), // send_message, start_flow, add_tag, set_field, etc.
+  actionConfig: jsonb("action_config").default({}).$type<Record<string, any>>(),
+  
+  conditions: jsonb("conditions").default([]).$type<any[]>(), // Additional conditions to check
+  
+  enabled: boolean("enabled").default(true),
+  priority: integer("priority").default(0),
+  
+  executionCount: integer("execution_count").default(0),
+  lastExecutedAt: timestamp("last_executed_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Drip campaigns table
+export const dripCampaigns = pgTable("drip_campaigns", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  description: text("description"),
+  
+  steps: jsonb("steps").default([]).$type<{
+    id: string;
+    delayMinutes: number;
+    messageType: string;
+    content: any;
+    conditions?: any[];
+  }[]>(),
+  
+  enrollmentTrigger: text("enrollment_trigger"), // tag_added, flow_completed, manual, etc.
+  enrollmentConfig: jsonb("enrollment_config").default({}).$type<Record<string, any>>(),
+  
+  exitConditions: jsonb("exit_conditions").default([]).$type<any[]>(),
+  
+  enabled: boolean("enabled").default(false),
+  
+  enrolledCount: integer("enrolled_count").default(0),
+  completedCount: integer("completed_count").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Drip campaign enrollments
+export const dripEnrollments = pgTable("drip_enrollments", {
+  id: serial("id").primaryKey(),
+  campaignId: integer("campaign_id").notNull().references(() => dripCampaigns.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  
+  currentStepIndex: integer("current_step_index").default(0),
+  status: text("status").default("active"), // active, paused, completed, exited
+  
+  nextStepAt: timestamp("next_step_at"),
+  
+  enrolledAt: timestamp("enrolled_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+  exitedAt: timestamp("exited_at"),
+  exitReason: text("exit_reason"),
+});
+
+// Magic links for deep linking
+export const magicLinks = pgTable("magic_links", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  shortCode: text("short_code").notNull().unique(),
+  
+  targetFlowId: integer("target_flow_id"),
+  targetUrl: text("target_url"),
+  
+  channel: text("channel"), // messenger, whatsapp, telegram, etc.
+  
+  tags: jsonb("tags").default([]).$type<string[]>(), // Tags to add when clicked
+  customFields: jsonb("custom_fields").default({}).$type<Record<string, any>>(), // Fields to set
+  
+  expiresAt: timestamp("expires_at"),
+  maxUses: integer("max_uses"),
+  
+  clicks: integer("clicks").default(0),
+  uniqueClicks: integer("unique_clicks").default(0),
+  conversions: integer("conversions").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations for new tables
+export const triggersRelations = relations(triggers, ({ one }) => ({
+  bot: one(bots, {
+    fields: [triggers.botId],
+    references: [bots.id],
+  }),
+}));
+
+export const dripCampaignsRelations = relations(dripCampaigns, ({ one, many }) => ({
+  bot: one(bots, {
+    fields: [dripCampaigns.botId],
+    references: [bots.id],
+  }),
+  enrollments: many(dripEnrollments),
+}));
+
+export const dripEnrollmentsRelations = relations(dripEnrollments, ({ one }) => ({
+  campaign: one(dripCampaigns, {
+    fields: [dripEnrollments.campaignId],
+    references: [dripCampaigns.id],
+  }),
+  contact: one(contacts, {
+    fields: [dripEnrollments.contactId],
+    references: [contacts.id],
+  }),
+}));
+
+export const magicLinksRelations = relations(magicLinks, ({ one }) => ({
+  bot: one(bots, {
+    fields: [magicLinks.botId],
+    references: [bots.id],
+  }),
+}));
+
+// Insert schemas for new tables
+export const insertTriggerSchema = createInsertSchema(triggers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  executionCount: true,
+  lastExecutedAt: true,
+});
+
+export const insertDripCampaignSchema = createInsertSchema(dripCampaigns).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  enrolledCount: true,
+  completedCount: true,
+});
+
+export const insertDripEnrollmentSchema = createInsertSchema(dripEnrollments).omit({
+  id: true,
+  enrolledAt: true,
+  completedAt: true,
+  exitedAt: true,
+});
+
+export const insertMagicLinkSchema = createInsertSchema(magicLinks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  clicks: true,
+  uniqueClicks: true,
+  conversions: true,
+});
+
+// Types for new tables
+export type Trigger = typeof triggers.$inferSelect;
+export type InsertTrigger = z.infer<typeof insertTriggerSchema>;
+export type DripCampaign = typeof dripCampaigns.$inferSelect;
+export type InsertDripCampaign = z.infer<typeof insertDripCampaignSchema>;
+export type DripEnrollment = typeof dripEnrollments.$inferSelect;
+export type InsertDripEnrollment = z.infer<typeof insertDripEnrollmentSchema>;
+export type MagicLink = typeof magicLinks.$inferSelect;
+export type InsertMagicLink = z.infer<typeof insertMagicLinkSchema>;

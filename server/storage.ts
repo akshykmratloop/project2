@@ -1,7 +1,7 @@
 import { 
   bots, flows, contacts, contactIdentities, contactFootprints, contactMergeEvents,
   tags, tagAssignments, customFieldDefinitions, customFieldValues, behaviorRules,
-  flowFolders, errorLogs, webhooks, entryPoints,
+  flowFolders, errorLogs, webhooks, entryPoints, triggers, dripCampaigns, magicLinks,
   type Bot, type InsertBot, 
   type Flow, type InsertFlow, 
   type UpdateFlowRequest,
@@ -19,7 +19,10 @@ import {
   type FlowFolder, type InsertFlowFolder,
   type ErrorLog, type InsertErrorLog,
   type Webhook, type InsertWebhook,
-  type EntryPoint, type InsertEntryPoint
+  type EntryPoint, type InsertEntryPoint,
+  type Trigger, type InsertTrigger,
+  type DripCampaign, type InsertDripCampaign,
+  type MagicLink, type InsertMagicLink
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, inArray, sql, desc } from "drizzle-orm";
@@ -137,6 +140,29 @@ export interface IStorage {
   updateEntryPoint(id: number, data: Partial<InsertEntryPoint>): Promise<EntryPoint>;
   deleteEntryPoint(id: number): Promise<void>;
   incrementEntryPointClicks(id: number): Promise<void>;
+
+  // Triggers
+  createTrigger(trigger: InsertTrigger): Promise<Trigger>;
+  getTriggers(botId: number): Promise<Trigger[]>;
+  getTrigger(id: number): Promise<Trigger | undefined>;
+  updateTrigger(id: number, data: Partial<InsertTrigger>): Promise<Trigger>;
+  deleteTrigger(id: number): Promise<void>;
+
+  // Drip Campaigns
+  createDripCampaign(campaign: InsertDripCampaign): Promise<DripCampaign>;
+  getDripCampaigns(botId: number): Promise<DripCampaign[]>;
+  getDripCampaign(id: number): Promise<DripCampaign | undefined>;
+  updateDripCampaign(id: number, data: Partial<InsertDripCampaign>): Promise<DripCampaign>;
+  deleteDripCampaign(id: number): Promise<void>;
+
+  // Magic Links
+  createMagicLink(link: InsertMagicLink): Promise<MagicLink>;
+  getMagicLinks(botId: number): Promise<MagicLink[]>;
+  getMagicLink(id: number): Promise<MagicLink | undefined>;
+  getMagicLinkByCode(shortCode: string): Promise<MagicLink | undefined>;
+  updateMagicLink(id: number, data: Partial<InsertMagicLink>): Promise<MagicLink>;
+  deleteMagicLink(id: number): Promise<void>;
+  incrementMagicLinkClicks(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1066,6 +1092,107 @@ export class DatabaseStorage implements IStorage {
     await db.update(entryPoints)
       .set({ clicks: sql`${entryPoints.clicks} + 1` })
       .where(eq(entryPoints.id, id));
+  }
+
+  // ==========================================
+  // TRIGGERS IMPLEMENTATION
+  // ==========================================
+
+  async createTrigger(trigger: InsertTrigger): Promise<Trigger> {
+    const [created] = await db.insert(triggers).values(trigger).returning();
+    return created;
+  }
+
+  async getTriggers(botId: number): Promise<Trigger[]> {
+    return db.select().from(triggers).where(eq(triggers.botId, botId)).orderBy(desc(triggers.createdAt));
+  }
+
+  async getTrigger(id: number): Promise<Trigger | undefined> {
+    const [trigger] = await db.select().from(triggers).where(eq(triggers.id, id));
+    return trigger;
+  }
+
+  async updateTrigger(id: number, data: Partial<InsertTrigger>): Promise<Trigger> {
+    const [updated] = await db.update(triggers)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(triggers.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteTrigger(id: number): Promise<void> {
+    await db.delete(triggers).where(eq(triggers.id, id));
+  }
+
+  // ==========================================
+  // DRIP CAMPAIGNS IMPLEMENTATION
+  // ==========================================
+
+  async createDripCampaign(campaign: InsertDripCampaign): Promise<DripCampaign> {
+    const [created] = await db.insert(dripCampaigns).values(campaign).returning();
+    return created;
+  }
+
+  async getDripCampaigns(botId: number): Promise<DripCampaign[]> {
+    return db.select().from(dripCampaigns).where(eq(dripCampaigns.botId, botId)).orderBy(desc(dripCampaigns.createdAt));
+  }
+
+  async getDripCampaign(id: number): Promise<DripCampaign | undefined> {
+    const [campaign] = await db.select().from(dripCampaigns).where(eq(dripCampaigns.id, id));
+    return campaign;
+  }
+
+  async updateDripCampaign(id: number, data: Partial<InsertDripCampaign>): Promise<DripCampaign> {
+    const [updated] = await db.update(dripCampaigns)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(dripCampaigns.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteDripCampaign(id: number): Promise<void> {
+    await db.delete(dripCampaigns).where(eq(dripCampaigns.id, id));
+  }
+
+  // ==========================================
+  // MAGIC LINKS IMPLEMENTATION
+  // ==========================================
+
+  async createMagicLink(link: InsertMagicLink): Promise<MagicLink> {
+    const [created] = await db.insert(magicLinks).values(link).returning();
+    return created;
+  }
+
+  async getMagicLinks(botId: number): Promise<MagicLink[]> {
+    return db.select().from(magicLinks).where(eq(magicLinks.botId, botId)).orderBy(desc(magicLinks.createdAt));
+  }
+
+  async getMagicLink(id: number): Promise<MagicLink | undefined> {
+    const [link] = await db.select().from(magicLinks).where(eq(magicLinks.id, id));
+    return link;
+  }
+
+  async getMagicLinkByCode(shortCode: string): Promise<MagicLink | undefined> {
+    const [link] = await db.select().from(magicLinks).where(eq(magicLinks.shortCode, shortCode));
+    return link;
+  }
+
+  async updateMagicLink(id: number, data: Partial<InsertMagicLink>): Promise<MagicLink> {
+    const [updated] = await db.update(magicLinks)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(magicLinks.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteMagicLink(id: number): Promise<void> {
+    await db.delete(magicLinks).where(eq(magicLinks.id, id));
+  }
+
+  async incrementMagicLinkClicks(id: number): Promise<void> {
+    await db.update(magicLinks)
+      .set({ clicks: sql`${magicLinks.clicks} + 1` })
+      .where(eq(magicLinks.id, id));
   }
 }
 

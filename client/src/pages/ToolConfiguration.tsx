@@ -7,6 +7,9 @@ import EntryPointLinks from '@/components/tools/EntryPointLinks';
 import WebhooksManager from '@/components/tools/WebhooksManager';
 import TagsManager from '@/components/tools/TagsManager';
 import CustomFieldsManager from '@/components/tools/CustomFieldsManager';
+import TriggersManager from '@/components/tools/TriggersManager';
+import DripCampaignsManager from '@/components/tools/DripCampaignsManager';
+import MagicLinksManager from '@/components/tools/MagicLinksManager';
 
 const toolComponents: Record<string, React.ComponentType> = {
   'qr-generator': QRCodeGenerator,
@@ -14,6 +17,9 @@ const toolComponents: Record<string, React.ComponentType> = {
   'webhooks': WebhooksManager,
   'tags-manager': TagsManager,
   'custom-fields': CustomFieldsManager,
+  'triggers-actions': TriggersManager,
+  'drip-campaigns': DripCampaignsManager,
+  'magic-links': MagicLinksManager,
 };
 
 const toolNames: Record<string, string> = {
@@ -22,6 +28,9 @@ const toolNames: Record<string, string> = {
   'webhooks': 'Webhooks',
   'tags-manager': 'Tags Manager',
   'custom-fields': 'Custom Fields',
+  'triggers-actions': 'Triggers & Actions',
+  'drip-campaigns': 'Drip Campaigns',
+  'magic-links': 'Magic Links',
 };
 
 export default function ToolConfiguration() {

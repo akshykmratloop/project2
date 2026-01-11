@@ -1754,5 +1754,233 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
+  // ==========================================
+  // TRIGGERS ROUTES
+  // ==========================================
+
+  app.get(api.triggers.list.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    const triggers = await storage.getTriggers(botId);
+    res.json(triggers);
+  });
+
+  app.post(api.triggers.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.triggers.create.input.parse(req.body);
+      const trigger = await storage.createTrigger({ ...input, botId });
+      res.status(201).json(trigger);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.triggers.get.path, isAuthenticated, async (req, res) => {
+    const trigger = await storage.getTrigger(Number(req.params.id));
+    if (!trigger) return res.status(404).json({ message: 'Trigger not found' });
+    const bot = await storage.getBot(trigger.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    res.json(trigger);
+  });
+
+  app.patch(api.triggers.update.path, isAuthenticated, async (req, res) => {
+    const trigger = await storage.getTrigger(Number(req.params.id));
+    if (!trigger) return res.status(404).json({ message: 'Trigger not found' });
+    const bot = await storage.getBot(trigger.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.triggers.update.input.parse(req.body);
+      const updated = await storage.updateTrigger(trigger.id, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.delete(api.triggers.delete.path, isAuthenticated, async (req, res) => {
+    const trigger = await storage.getTrigger(Number(req.params.id));
+    if (!trigger) return res.status(404).json({ message: 'Trigger not found' });
+    const bot = await storage.getBot(trigger.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    await storage.deleteTrigger(trigger.id);
+    res.status(204).send();
+  });
+
+  // ==========================================
+  // DRIP CAMPAIGNS ROUTES
+  // ==========================================
+
+  app.get(api.dripCampaigns.list.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    const campaigns = await storage.getDripCampaigns(botId);
+    res.json(campaigns);
+  });
+
+  app.post(api.dripCampaigns.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.dripCampaigns.create.input.parse(req.body);
+      const campaign = await storage.createDripCampaign({ ...input, botId });
+      res.status(201).json(campaign);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.dripCampaigns.get.path, isAuthenticated, async (req, res) => {
+    const campaign = await storage.getDripCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: 'Campaign not found' });
+    const bot = await storage.getBot(campaign.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    res.json(campaign);
+  });
+
+  app.patch(api.dripCampaigns.update.path, isAuthenticated, async (req, res) => {
+    const campaign = await storage.getDripCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: 'Campaign not found' });
+    const bot = await storage.getBot(campaign.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.dripCampaigns.update.input.parse(req.body);
+      const updated = await storage.updateDripCampaign(campaign.id, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.delete(api.dripCampaigns.delete.path, isAuthenticated, async (req, res) => {
+    const campaign = await storage.getDripCampaign(Number(req.params.id));
+    if (!campaign) return res.status(404).json({ message: 'Campaign not found' });
+    const bot = await storage.getBot(campaign.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    await storage.deleteDripCampaign(campaign.id);
+    res.status(204).send();
+  });
+
+  // ==========================================
+  // MAGIC LINKS ROUTES
+  // ==========================================
+
+  app.get(api.magicLinks.list.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    const links = await storage.getMagicLinks(botId);
+    res.json(links);
+  });
+
+  app.post(api.magicLinks.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.magicLinks.create.input.parse(req.body);
+      const link = await storage.createMagicLink({ ...input, botId });
+      res.status(201).json(link);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.magicLinks.get.path, isAuthenticated, async (req, res) => {
+    const link = await storage.getMagicLink(Number(req.params.id));
+    if (!link) return res.status(404).json({ message: 'Magic link not found' });
+    const bot = await storage.getBot(link.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    res.json(link);
+  });
+
+  app.patch(api.magicLinks.update.path, isAuthenticated, async (req, res) => {
+    const link = await storage.getMagicLink(Number(req.params.id));
+    if (!link) return res.status(404).json({ message: 'Magic link not found' });
+    const bot = await storage.getBot(link.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.magicLinks.update.input.parse(req.body);
+      const updated = await storage.updateMagicLink(link.id, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.delete(api.magicLinks.delete.path, isAuthenticated, async (req, res) => {
+    const link = await storage.getMagicLink(Number(req.params.id));
+    if (!link) return res.status(404).json({ message: 'Magic link not found' });
+    const bot = await storage.getBot(link.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    await storage.deleteMagicLink(link.id);
+    res.status(204).send();
+  });
+
   return httpServer;
 }

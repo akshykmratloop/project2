@@ -6,8 +6,9 @@ import {
   contactSearchSchema, mergeContactsSchema,
   insertTagSchema, insertCustomFieldDefinitionSchema, insertBehaviorRuleSchema,
   insertFlowFolderSchema, insertErrorLogSchema, insertWebhookSchema, insertEntryPointSchema,
+  insertTriggerSchema, insertDripCampaignSchema, insertMagicLinkSchema,
   tags, customFieldDefinitions, behaviorRules, tagAssignments, customFieldValues,
-  flowFolders, errorLogs, webhooks, entryPoints
+  flowFolders, errorLogs, webhooks, entryPoints, triggers, dripCampaigns, magicLinks
 } from './schema';
 
 export const errorSchemas = {
@@ -652,6 +653,153 @@ export const api = {
     delete: {
       method: 'DELETE' as const,
       path: '/api/entry-points/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  triggers: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/triggers',
+      responses: {
+        200: z.array(z.custom<typeof triggers.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/triggers',
+      input: insertTriggerSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof triggers.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/triggers/:id',
+      responses: {
+        200: z.custom<typeof triggers.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/triggers/:id',
+      input: insertTriggerSchema.partial(),
+      responses: {
+        200: z.custom<typeof triggers.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/triggers/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  dripCampaigns: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/drip-campaigns',
+      responses: {
+        200: z.array(z.custom<typeof dripCampaigns.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/drip-campaigns',
+      input: insertDripCampaignSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof dripCampaigns.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/drip-campaigns/:id',
+      responses: {
+        200: z.custom<typeof dripCampaigns.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/drip-campaigns/:id',
+      input: insertDripCampaignSchema.partial(),
+      responses: {
+        200: z.custom<typeof dripCampaigns.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/drip-campaigns/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  magicLinks: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/magic-links',
+      responses: {
+        200: z.array(z.custom<typeof magicLinks.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/magic-links',
+      input: insertMagicLinkSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof magicLinks.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/magic-links/:id',
+      responses: {
+        200: z.custom<typeof magicLinks.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/magic-links/:id',
+      input: insertMagicLinkSchema.partial(),
+      responses: {
+        200: z.custom<typeof magicLinks.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/magic-links/:id',
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,
