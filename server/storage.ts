@@ -1,7 +1,7 @@
 import { 
   bots, flows, contacts, contactIdentities, contactFootprints, contactMergeEvents,
   tags, tagAssignments, customFieldDefinitions, customFieldValues, behaviorRules,
-  flowFolders, errorLogs,
+  flowFolders, errorLogs, webhooks, entryPoints,
   type Bot, type InsertBot, 
   type Flow, type InsertFlow, 
   type UpdateFlowRequest,
@@ -17,7 +17,9 @@ import {
   type BehaviorRule, type InsertBehaviorRule,
   type EntityType, type TagSource,
   type FlowFolder, type InsertFlowFolder,
-  type ErrorLog, type InsertErrorLog
+  type ErrorLog, type InsertErrorLog,
+  type Webhook, type InsertWebhook,
+  type EntryPoint, type InsertEntryPoint
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, inArray, sql, desc } from "drizzle-orm";
@@ -120,6 +122,21 @@ export interface IStorage {
   createErrorLog(log: InsertErrorLog): Promise<ErrorLog>;
   getErrorLogs(botId: number, params?: { channel?: string; flowId?: number; limit?: number; offset?: number }): Promise<{ logs: ErrorLog[]; total: number }>;
   getErrorLog(id: number): Promise<ErrorLog | undefined>;
+
+  // Webhooks
+  createWebhook(webhook: InsertWebhook): Promise<Webhook>;
+  getWebhooks(botId: number): Promise<Webhook[]>;
+  getWebhook(id: number): Promise<Webhook | undefined>;
+  updateWebhook(id: number, data: Partial<InsertWebhook>): Promise<Webhook>;
+  deleteWebhook(id: number): Promise<void>;
+
+  // Entry Points
+  createEntryPoint(entryPoint: InsertEntryPoint): Promise<EntryPoint>;
+  getEntryPoints(botId: number): Promise<EntryPoint[]>;
+  getEntryPoint(id: number): Promise<EntryPoint | undefined>;
+  updateEntryPoint(id: number, data: Partial<InsertEntryPoint>): Promise<EntryPoint>;
+  deleteEntryPoint(id: number): Promise<void>;
+  incrementEntryPointClicks(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -983,6 +1000,72 @@ export class DatabaseStorage implements IStorage {
   async getErrorLog(id: number): Promise<ErrorLog | undefined> {
     const [log] = await db.select().from(errorLogs).where(eq(errorLogs.id, id));
     return log;
+  }
+
+  // ==========================================
+  // WEBHOOKS IMPLEMENTATION
+  // ==========================================
+
+  async createWebhook(webhook: InsertWebhook): Promise<Webhook> {
+    const [created] = await db.insert(webhooks).values(webhook).returning();
+    return created;
+  }
+
+  async getWebhooks(botId: number): Promise<Webhook[]> {
+    return db.select().from(webhooks).where(eq(webhooks.botId, botId)).orderBy(desc(webhooks.createdAt));
+  }
+
+  async getWebhook(id: number): Promise<Webhook | undefined> {
+    const [webhook] = await db.select().from(webhooks).where(eq(webhooks.id, id));
+    return webhook;
+  }
+
+  async updateWebhook(id: number, data: Partial<InsertWebhook>): Promise<Webhook> {
+    const [updated] = await db.update(webhooks)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(webhooks.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteWebhook(id: number): Promise<void> {
+    await db.delete(webhooks).where(eq(webhooks.id, id));
+  }
+
+  // ==========================================
+  // ENTRY POINTS IMPLEMENTATION
+  // ==========================================
+
+  async createEntryPoint(entryPoint: InsertEntryPoint): Promise<EntryPoint> {
+    const [created] = await db.insert(entryPoints).values(entryPoint).returning();
+    return created;
+  }
+
+  async getEntryPoints(botId: number): Promise<EntryPoint[]> {
+    return db.select().from(entryPoints).where(eq(entryPoints.botId, botId)).orderBy(desc(entryPoints.createdAt));
+  }
+
+  async getEntryPoint(id: number): Promise<EntryPoint | undefined> {
+    const [ep] = await db.select().from(entryPoints).where(eq(entryPoints.id, id));
+    return ep;
+  }
+
+  async updateEntryPoint(id: number, data: Partial<InsertEntryPoint>): Promise<EntryPoint> {
+    const [updated] = await db.update(entryPoints)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(entryPoints.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteEntryPoint(id: number): Promise<void> {
+    await db.delete(entryPoints).where(eq(entryPoints.id, id));
+  }
+
+  async incrementEntryPointClicks(id: number): Promise<void> {
+    await db.update(entryPoints)
+      .set({ clicks: sql`${entryPoints.clicks} + 1` })
+      .where(eq(entryPoints.id, id));
   }
 }
 

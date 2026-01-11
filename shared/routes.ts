@@ -5,9 +5,9 @@ import {
   contacts, contactIdentities, contactFootprints,
   contactSearchSchema, mergeContactsSchema,
   insertTagSchema, insertCustomFieldDefinitionSchema, insertBehaviorRuleSchema,
-  insertFlowFolderSchema, insertErrorLogSchema,
+  insertFlowFolderSchema, insertErrorLogSchema, insertWebhookSchema, insertEntryPointSchema,
   tags, customFieldDefinitions, behaviorRules, tagAssignments, customFieldValues,
-  flowFolders, errorLogs
+  flowFolders, errorLogs, webhooks, entryPoints
 } from './schema';
 
 export const errorSchemas = {
@@ -554,6 +554,104 @@ export const api = {
     delete: {
       method: 'DELETE' as const,
       path: '/api/rules/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  webhooks: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/webhooks',
+      responses: {
+        200: z.array(z.custom<typeof webhooks.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/webhooks',
+      input: insertWebhookSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof webhooks.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/webhooks/:id',
+      responses: {
+        200: z.custom<typeof webhooks.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/webhooks/:id',
+      input: insertWebhookSchema.partial(),
+      responses: {
+        200: z.custom<typeof webhooks.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/webhooks/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  entryPoints: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/entry-points',
+      responses: {
+        200: z.array(z.custom<typeof entryPoints.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/entry-points',
+      input: insertEntryPointSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof entryPoints.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/entry-points/:id',
+      responses: {
+        200: z.custom<typeof entryPoints.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/entry-points/:id',
+      input: insertEntryPointSchema.partial(),
+      responses: {
+        200: z.custom<typeof entryPoints.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/entry-points/:id',
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,

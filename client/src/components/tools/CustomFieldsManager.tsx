@@ -7,22 +7,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
-import { Database, Plus, Trash2, Edit, Search, Type, Hash, Calendar, ToggleLeft, List, Mail, Phone, Globe } from 'lucide-react';
+import { Database, Plus, Trash2, Edit, Search, Type, Hash, Calendar, ToggleLeft, List, Mail, Phone, Globe, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { queryClient, apiRequest } from '@/lib/queryClient';
+import type { CustomFieldDefinition } from '@shared/schema';
 
-type FieldType = 'text' | 'number' | 'date' | 'boolean' | 'select' | 'email' | 'phone' | 'url';
-
-interface CustomField {
-  id: string;
+interface Bot {
+  id: number;
   name: string;
-  key: string;
-  type: FieldType;
-  required: boolean;
-  options?: string[];
-  defaultValue?: string;
-  description?: string;
-  createdAt: Date;
 }
+
+type FieldType = 'text' | 'number' | 'date' | 'boolean' | 'select' | 'multiselect';
 
 const fieldTypeIcons: Record<FieldType, React.ReactNode> = {
   text: <Type className="w-4 h-4" />,
@@ -30,9 +26,7 @@ const fieldTypeIcons: Record<FieldType, React.ReactNode> = {
   date: <Calendar className="w-4 h-4" />,
   boolean: <ToggleLeft className="w-4 h-4" />,
   select: <List className="w-4 h-4" />,
-  email: <Mail className="w-4 h-4" />,
-  phone: <Phone className="w-4 h-4" />,
-  url: <Globe className="w-4 h-4" />,
+  multiselect: <List className="w-4 h-4" />,
 };
 
 const fieldTypeLabels: Record<FieldType, string> = {
@@ -41,41 +35,86 @@ const fieldTypeLabels: Record<FieldType, string> = {
   date: 'Date',
   boolean: 'Yes/No',
   select: 'Dropdown',
-  email: 'Email',
-  phone: 'Phone',
-  url: 'URL',
+  multiselect: 'Multi-Select',
 };
 
 export default function CustomFieldsManager() {
   const { toast } = useToast();
-  const [fields, setFields] = useState<CustomField[]>([
-    { id: '1', name: 'Company', key: 'company', type: 'text', required: false, createdAt: new Date() },
-    { id: '2', name: 'Birthday', key: 'birthday', type: 'date', required: false, createdAt: new Date() },
-    { id: '3', name: 'Purchase Count', key: 'purchase_count', type: 'number', required: false, defaultValue: '0', createdAt: new Date() },
-    { id: '4', name: 'Interests', key: 'interests', type: 'select', required: false, options: ['Technology', 'Fashion', 'Sports', 'Music', 'Travel'], createdAt: new Date() },
-  ]);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [editingField, setEditingField] = useState<CustomField | null>(null);
+  const [editingField, setEditingField] = useState<CustomFieldDefinition | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedBotId, setSelectedBotId] = useState<string>('');
   
   const [newField, setNewField] = useState<{
-    name: string;
-    type: FieldType;
-    required: boolean;
+    label: string;
+    fieldType: FieldType;
+    isRequired: boolean;
     options: string;
     defaultValue: string;
     description: string;
   }>({
-    name: '',
-    type: 'text',
-    required: false,
+    label: '',
+    fieldType: 'text',
+    isRequired: false,
     options: '',
     defaultValue: '',
     description: '',
   });
 
+  const { data: bots } = useQuery<Bot[]>({
+    queryKey: ['/api/bots'],
+  });
+
+  const { data: fields = [], isLoading } = useQuery<CustomFieldDefinition[]>({
+    queryKey: ['/api/bots', selectedBotId, 'fields'],
+    enabled: !!selectedBotId,
+  });
+
+  const createFieldMutation = useMutation({
+    mutationFn: async (data: any) => {
+      return apiRequest('POST', `/api/bots/${selectedBotId}/fields`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', selectedBotId, 'fields'] });
+      toast({ title: 'Custom field created successfully!' });
+      setShowCreateDialog(false);
+      resetForm();
+    },
+    onError: (error: Error) => {
+      toast({ title: error.message || 'Failed to create field', variant: 'destructive' });
+    },
+  });
+
+  const updateFieldMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: any }) => {
+      return apiRequest('PATCH', `/api/fields/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', selectedBotId, 'fields'] });
+      toast({ title: 'Custom field updated successfully!' });
+      setEditingField(null);
+      resetForm();
+    },
+    onError: (error: Error) => {
+      toast({ title: error.message || 'Failed to update field', variant: 'destructive' });
+    },
+  });
+
+  const deleteFieldMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest('DELETE', `/api/fields/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', selectedBotId, 'fields'] });
+      toast({ title: 'Custom field deleted' });
+    },
+    onError: (error: Error) => {
+      toast({ title: error.message || 'Failed to delete field', variant: 'destructive' });
+    },
+  });
+
   const filteredFields = fields.filter(field => 
-    field.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    field.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
     field.key.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
@@ -87,87 +126,69 @@ export default function CustomFieldsManager() {
   };
 
   const createField = () => {
-    if (!newField.name.trim()) {
+    if (!newField.label.trim()) {
       toast({ title: 'Please enter a field name', variant: 'destructive' });
       return;
     }
 
-    const key = generateKey(newField.name);
-    if (fields.some(f => f.key === key)) {
-      toast({ title: 'A field with this key already exists', variant: 'destructive' });
-      return;
-    }
-
-    if (newField.type === 'select' && !newField.options.trim()) {
+    if ((newField.fieldType === 'select' || newField.fieldType === 'multiselect') && !newField.options.trim()) {
       toast({ title: 'Please enter options for the dropdown', variant: 'destructive' });
       return;
     }
 
-    const field: CustomField = {
-      id: Date.now().toString(),
-      name: newField.name.trim(),
-      key,
-      type: newField.type,
-      required: newField.required,
-      options: newField.type === 'select' 
-        ? newField.options.split(',').map(o => o.trim()).filter(Boolean)
-        : undefined,
+    const options = (newField.fieldType === 'select' || newField.fieldType === 'multiselect')
+      ? newField.options.split(',').map(o => ({ value: o.trim(), label: o.trim() })).filter(o => o.value)
+      : [];
+
+    createFieldMutation.mutate({
+      key: generateKey(newField.label),
+      label: newField.label.trim(),
+      fieldType: newField.fieldType,
+      isRequired: newField.isRequired,
+      options,
       defaultValue: newField.defaultValue || undefined,
       description: newField.description || undefined,
-      createdAt: new Date(),
-    };
-
-    setFields([field, ...fields]);
-    resetForm();
-    setShowCreateDialog(false);
-    toast({ title: 'Custom field created successfully!' });
+    });
   };
 
   const updateField = () => {
-    if (!editingField || !newField.name.trim()) {
+    if (!editingField || !newField.label.trim()) {
       toast({ title: 'Please enter a field name', variant: 'destructive' });
       return;
     }
 
-    const key = generateKey(newField.name);
-    if (fields.some(f => f.id !== editingField.id && f.key === key)) {
-      toast({ title: 'A field with this key already exists', variant: 'destructive' });
-      return;
-    }
+    const options = (newField.fieldType === 'select' || newField.fieldType === 'multiselect')
+      ? newField.options.split(',').map(o => ({ value: o.trim(), label: o.trim() })).filter(o => o.value)
+      : [];
 
-    setFields(fields.map(f => 
-      f.id === editingField.id 
-        ? {
-            ...f,
-            name: newField.name.trim(),
-            key,
-            type: newField.type,
-            required: newField.required,
-            options: newField.type === 'select' 
-              ? newField.options.split(',').map(o => o.trim()).filter(Boolean)
-              : undefined,
-            defaultValue: newField.defaultValue || undefined,
-            description: newField.description || undefined,
-          }
-        : f
-    ));
-    resetForm();
-    setEditingField(null);
-    toast({ title: 'Custom field updated successfully!' });
+    updateFieldMutation.mutate({
+      id: editingField.id,
+      data: {
+        key: generateKey(newField.label),
+        label: newField.label.trim(),
+        fieldType: newField.fieldType,
+        isRequired: newField.isRequired,
+        options,
+        defaultValue: newField.defaultValue || undefined,
+        description: newField.description || undefined,
+      },
+    });
   };
 
-  const deleteField = (id: string) => {
-    setFields(fields.filter(f => f.id !== id));
-    toast({ title: 'Custom field deleted' });
+  const deleteField = (id: number) => {
+    deleteFieldMutation.mutate(id);
   };
 
-  const openEditDialog = (field: CustomField) => {
+  const openEditDialog = (field: CustomFieldDefinition) => {
     setEditingField(field);
+    const options = Array.isArray(field.options) 
+      ? (field.options as { value: string; label: string }[]).map(o => o.label || o.value).join(', ')
+      : '';
     setNewField({
-      name: field.name,
-      type: field.type,
-      required: field.required,
-      options: field.options?.join(', ') || '',
+      label: field.label,
+      fieldType: (field.fieldType as FieldType) || 'text',
+      isRequired: field.isRequired || false,
+      options,
       defaultValue: field.defaultValue || '',
       description: field.description || '',
     });
@@ -175,9 +196,9 @@ export default function CustomFieldsManager() {
 
   const resetForm = () => {
     setNewField({
-      name: '',
-      type: 'text',
-      required: false,
+      label: '',
+      fieldType: 'text',
+      isRequired: false,
       options: '',
       defaultValue: '',
       description: '',
@@ -190,90 +211,124 @@ export default function CustomFieldsManager() {
     resetForm();
   };
 
+  if (!selectedBotId && bots?.length) {
+    setSelectedBotId(bots[0].id.toString());
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="Search fields..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-            data-testid="input-search-fields"
-          />
+        <div className="flex items-center gap-4 flex-1">
+          <Select value={selectedBotId} onValueChange={setSelectedBotId}>
+            <SelectTrigger className="w-48" data-testid="select-bot">
+              <SelectValue placeholder="Select a bot" />
+            </SelectTrigger>
+            <SelectContent>
+              {bots?.map(bot => (
+                <SelectItem key={bot.id} value={bot.id.toString()}>
+                  {bot.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div className="relative flex-1 max-w-sm">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <Input
+              placeholder="Search fields..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+              data-testid="input-search-fields"
+            />
+          </div>
         </div>
-        <Button onClick={() => setShowCreateDialog(true)} data-testid="button-create-field">
+        <Button 
+          onClick={() => setShowCreateDialog(true)} 
+          disabled={!selectedBotId}
+          data-testid="button-create-field"
+        >
           <Plus className="w-4 h-4 mr-2" />
           Create Field
         </Button>
       </div>
 
-      <div className="space-y-3">
-        {filteredFields.map(field => (
-          <Card key={field.id} className="hover-elevate">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-                    {fieldTypeIcons[field.type]}
-                  </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-medium">{field.name}</h4>
-                      <Badge variant="outline" className="text-xs">
-                        {fieldTypeLabels[field.type]}
-                      </Badge>
-                      {field.required && (
-                        <Badge variant="secondary" className="text-xs">Required</Badge>
-                      )}
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredFields.map(field => (
+            <Card key={field.id} className="hover-elevate">
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+                      {fieldTypeIcons[(field.fieldType as FieldType) || 'text']}
                     </div>
-                    <div className="flex items-center gap-2 mt-1">
-                      <code className="text-xs bg-muted px-2 py-0.5 rounded font-mono">
-                        {`{{${field.key}}}`}
-                      </code>
-                      {field.description && (
-                        <span className="text-xs text-muted-foreground">
-                          {field.description}
-                        </span>
-                      )}
-                    </div>
-                    {field.type === 'select' && field.options && (
-                      <div className="flex gap-1 mt-2 flex-wrap">
-                        {field.options.map(opt => (
-                          <Badge key={opt} variant="secondary" className="text-xs">
-                            {opt}
-                          </Badge>
-                        ))}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-medium">{field.label}</h4>
+                        <Badge variant="outline" className="text-xs">
+                          {fieldTypeLabels[(field.fieldType as FieldType) || 'text']}
+                        </Badge>
+                        {field.isRequired && (
+                          <Badge variant="secondary" className="text-xs">Required</Badge>
+                        )}
                       </div>
-                    )}
+                      <div className="flex items-center gap-2 mt-1">
+                        <code className="text-xs bg-muted px-2 py-0.5 rounded font-mono">
+                          {`{{${field.key}}}`}
+                        </code>
+                        {field.description && (
+                          <span className="text-xs text-muted-foreground">
+                            {field.description}
+                          </span>
+                        )}
+                      </div>
+                      {(field.fieldType === 'select' || field.fieldType === 'multiselect') && field.options && (
+                        <div className="flex gap-1 mt-2 flex-wrap">
+                          {(field.options as { value: string; label: string }[]).slice(0, 5).map(opt => (
+                            <Badge key={opt.value} variant="secondary" className="text-xs">
+                              {opt.label || opt.value}
+                            </Badge>
+                          ))}
+                          {(field.options as any[]).length > 5 && (
+                            <Badge variant="secondary" className="text-xs">
+                              +{(field.options as any[]).length - 5} more
+                            </Badge>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex gap-1">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openEditDialog(field)}
+                      data-testid={`button-edit-${field.id}`}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => deleteField(field.id)}
+                      disabled={deleteFieldMutation.isPending || field.isSystem}
+                      data-testid={`button-delete-${field.id}`}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
                   </div>
                 </div>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => openEditDialog(field)}
-                    data-testid={`button-edit-${field.id}`}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => deleteField(field.id)}
-                    data-testid={`button-delete-${field.id}`}
-                  >
-                    <Trash2 className="w-4 h-4 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
 
-      {filteredFields.length === 0 && (
+      {!isLoading && filteredFields.length === 0 && (
         <div className="text-center py-12">
           <Database className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
           <h3 className="text-lg font-medium mb-2">
@@ -284,7 +339,7 @@ export default function CustomFieldsManager() {
               ? 'Try a different search term' 
               : 'Create custom fields to store additional data for your contacts'}
           </p>
-          {!searchQuery && (
+          {!searchQuery && selectedBotId && (
             <Button onClick={() => setShowCreateDialog(true)}>
               <Plus className="w-4 h-4 mr-2" />
               Create Your First Field
@@ -307,13 +362,13 @@ export default function CustomFieldsManager() {
               <Input
                 id="field-name"
                 placeholder="e.g., Company Name"
-                value={newField.name}
-                onChange={(e) => setNewField({ ...newField, name: e.target.value })}
+                value={newField.label}
+                onChange={(e) => setNewField({ ...newField, label: e.target.value })}
                 data-testid="input-field-name"
               />
-              {newField.name && (
+              {newField.label && (
                 <p className="text-xs text-muted-foreground">
-                  Key: <code className="bg-muted px-1 rounded">{generateKey(newField.name)}</code>
+                  Key: <code className="bg-muted px-1 rounded">{generateKey(newField.label)}</code>
                 </p>
               )}
             </div>
@@ -321,8 +376,8 @@ export default function CustomFieldsManager() {
             <div className="space-y-2">
               <Label>Field Type</Label>
               <Select 
-                value={newField.type} 
-                onValueChange={(v: FieldType) => setNewField({ ...newField, type: v })}
+                value={newField.fieldType} 
+                onValueChange={(v: FieldType) => setNewField({ ...newField, fieldType: v })}
               >
                 <SelectTrigger data-testid="select-field-type">
                   <SelectValue />
@@ -340,7 +395,7 @@ export default function CustomFieldsManager() {
               </Select>
             </div>
 
-            {newField.type === 'select' && (
+            {(newField.fieldType === 'select' || newField.fieldType === 'multiselect') && (
               <div className="space-y-2">
                 <Label htmlFor="field-options">Options (comma-separated)</Label>
                 <Input
@@ -379,8 +434,8 @@ export default function CustomFieldsManager() {
               <Label htmlFor="field-required">Required Field</Label>
               <Switch
                 id="field-required"
-                checked={newField.required}
-                onCheckedChange={(checked) => setNewField({ ...newField, required: checked })}
+                checked={newField.isRequired}
+                onCheckedChange={(checked) => setNewField({ ...newField, isRequired: checked })}
                 data-testid="switch-required"
               />
             </div>
@@ -391,8 +446,12 @@ export default function CustomFieldsManager() {
             </Button>
             <Button 
               onClick={editingField ? updateField : createField}
+              disabled={createFieldMutation.isPending || updateFieldMutation.isPending}
               data-testid="button-save-field"
             >
+              {(createFieldMutation.isPending || updateFieldMutation.isPending) && (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              )}
               {editingField ? 'Update Field' : 'Create Field'}
             </Button>
           </DialogFooter>

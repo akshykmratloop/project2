@@ -5,30 +5,18 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { useQuery } from '@tanstack/react-query';
-import { Copy, Check, Link, ExternalLink, Plus, Trash2 } from 'lucide-react';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { queryClient, apiRequest } from '@/lib/queryClient';
+import { Copy, Check, Link, ExternalLink, Plus, Trash2, Loader2, BarChart2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { SiMessenger, SiWhatsapp, SiInstagram, SiTelegram } from 'react-icons/si';
 import { Globe, MessageCircle } from 'lucide-react';
+import type { EntryPoint } from '@shared/schema';
 
 interface Bot {
   id: number;
   name: string;
-  hasMetaIntegration?: boolean;
-  telegramEnabled?: boolean;
   telegramBotUsername?: string;
-  webchatEnabled?: boolean;
-}
-
-interface EntryPoint {
-  id: string;
-  name: string;
-  channel: string;
-  url: string;
-  utmSource?: string;
-  utmMedium?: string;
-  utmCampaign?: string;
-  createdAt: Date;
 }
 
 const channelIcons: Record<string, React.ReactNode> = {
@@ -51,17 +39,51 @@ const channelColors: Record<string, string> = {
 
 export default function EntryPointLinks() {
   const { toast } = useToast();
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [selectedBot, setSelectedBot] = useState<string>('');
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string>('');
   const [selectedChannel, setSelectedChannel] = useState<string>('webchat');
   const [linkName, setLinkName] = useState('');
   const [utmSource, setUtmSource] = useState('');
   const [utmMedium, setUtmMedium] = useState('');
   const [utmCampaign, setUtmCampaign] = useState('');
-  const [entryPoints, setEntryPoints] = useState<EntryPoint[]>([]);
 
   const { data: bots } = useQuery<Bot[]>({
     queryKey: ['/api/bots'],
+  });
+
+  const { data: entryPoints = [], isLoading } = useQuery<EntryPoint[]>({
+    queryKey: ['/api/bots', selectedBotId, 'entry-points'],
+    enabled: !!selectedBotId,
+  });
+
+  const createEntryPointMutation = useMutation({
+    mutationFn: async (data: { name: string; channel: string; url: string; utmSource?: string; utmMedium?: string; utmCampaign?: string }) => {
+      return apiRequest('POST', `/api/bots/${selectedBotId}/entry-points`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', selectedBotId, 'entry-points'] });
+      toast({ title: 'Entry point created successfully!' });
+      setLinkName('');
+      setUtmSource('');
+      setUtmMedium('');
+      setUtmCampaign('');
+    },
+    onError: (error: Error) => {
+      toast({ title: error.message || 'Failed to create entry point', variant: 'destructive' });
+    },
+  });
+
+  const deleteEntryPointMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest('DELETE', `/api/entry-points/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', selectedBotId, 'entry-points'] });
+      toast({ title: 'Entry point deleted' });
+    },
+    onError: (error: Error) => {
+      toast({ title: error.message || 'Failed to delete entry point', variant: 'destructive' });
+    },
   });
 
   const generateUrl = (channel: string, botId: string): string => {
@@ -108,41 +130,35 @@ export default function EntryPointLinks() {
   };
 
   const createEntryPoint = () => {
-    if (!selectedBot || !linkName) {
+    if (!selectedBotId || !linkName) {
       toast({ title: 'Please fill in all required fields', variant: 'destructive' });
       return;
     }
 
-    const newEntryPoint: EntryPoint = {
-      id: Date.now().toString(),
+    createEntryPointMutation.mutate({
       name: linkName,
       channel: selectedChannel,
-      url: generateUrl(selectedChannel, selectedBot),
-      utmSource,
-      utmMedium,
-      utmCampaign,
-      createdAt: new Date(),
-    };
-
-    setEntryPoints([newEntryPoint, ...entryPoints]);
-    setLinkName('');
-    setUtmSource('');
-    setUtmMedium('');
-    setUtmCampaign('');
-    toast({ title: 'Entry point created successfully!' });
+      url: generateUrl(selectedChannel, selectedBotId),
+      utmSource: utmSource || undefined,
+      utmMedium: utmMedium || undefined,
+      utmCampaign: utmCampaign || undefined,
+    });
   };
 
-  const deleteEntryPoint = (id: string) => {
-    setEntryPoints(entryPoints.filter(ep => ep.id !== id));
-    toast({ title: 'Entry point deleted' });
+  const deleteEntryPoint = (id: number) => {
+    deleteEntryPointMutation.mutate(id);
   };
 
-  const copyUrl = async (id: string, url: string) => {
+  const copyUrl = async (id: number, url: string) => {
     await navigator.clipboard.writeText(url);
     setCopiedId(id);
     toast({ title: 'URL copied to clipboard!' });
     setTimeout(() => setCopiedId(null), 2000);
   };
+
+  if (!selectedBotId && bots?.length) {
+    setSelectedBotId(bots[0].id.toString());
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -158,18 +174,8 @@ export default function EntryPointLinks() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Link Name</Label>
-            <Input
-              placeholder="e.g., Facebook Ad Campaign"
-              value={linkName}
-              onChange={(e) => setLinkName(e.target.value)}
-              data-testid="input-link-name"
-            />
-          </div>
-
-          <div className="space-y-2">
             <Label>Select Bot</Label>
-            <Select value={selectedBot} onValueChange={setSelectedBot}>
+            <Select value={selectedBotId} onValueChange={setSelectedBotId}>
               <SelectTrigger data-testid="select-bot">
                 <SelectValue placeholder="Select a bot" />
               </SelectTrigger>
@@ -181,6 +187,16 @@ export default function EntryPointLinks() {
                 ))}
               </SelectContent>
             </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>Link Name</Label>
+            <Input
+              placeholder="e.g., Facebook Ad Campaign"
+              value={linkName}
+              onChange={(e) => setLinkName(e.target.value)}
+              data-testid="input-link-name"
+            />
           </div>
 
           <div className="space-y-2">
@@ -236,8 +252,17 @@ export default function EntryPointLinks() {
             </div>
           </div>
 
-          <Button onClick={createEntryPoint} className="w-full" data-testid="button-create-entry-point">
-            <Link className="w-4 h-4 mr-2" />
+          <Button 
+            onClick={createEntryPoint} 
+            className="w-full" 
+            disabled={!selectedBotId || createEntryPointMutation.isPending}
+            data-testid="button-create-entry-point"
+          >
+            {createEntryPointMutation.isPending ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Link className="w-4 h-4 mr-2" />
+            )}
             Create Entry Point
           </Button>
         </CardContent>
@@ -254,7 +279,11 @@ export default function EntryPointLinks() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {entryPoints.length === 0 ? (
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+            </div>
+          ) : entryPoints.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <Link className="w-12 h-12 mx-auto mb-4 opacity-20" />
               <p>No entry points yet</p>
@@ -285,25 +314,22 @@ export default function EntryPointLinks() {
                         <p className="text-sm text-muted-foreground truncate">
                           {ep.url}
                         </p>
-                        {(ep.utmSource || ep.utmMedium || ep.utmCampaign) && (
-                          <div className="flex gap-2 mt-2 flex-wrap">
-                            {ep.utmSource && (
-                              <Badge variant="secondary" className="text-xs">
-                                source: {ep.utmSource}
-                              </Badge>
-                            )}
-                            {ep.utmMedium && (
-                              <Badge variant="secondary" className="text-xs">
-                                medium: {ep.utmMedium}
-                              </Badge>
-                            )}
-                            {ep.utmCampaign && (
-                              <Badge variant="secondary" className="text-xs">
-                                campaign: {ep.utmCampaign}
-                              </Badge>
-                            )}
-                          </div>
-                        )}
+                        <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <BarChart2 className="w-3 h-3" />
+                            {ep.clicks || 0} clicks
+                          </span>
+                          {ep.utmSource && (
+                            <Badge variant="secondary" className="text-xs">
+                              source: {ep.utmSource}
+                            </Badge>
+                          )}
+                          {ep.utmCampaign && (
+                            <Badge variant="secondary" className="text-xs">
+                              campaign: {ep.utmCampaign}
+                            </Badge>
+                          )}
+                        </div>
                       </div>
                     </div>
                     <div className="flex gap-2 shrink-0">
@@ -331,6 +357,7 @@ export default function EntryPointLinks() {
                         variant="outline" 
                         size="icon"
                         onClick={() => deleteEntryPoint(ep.id)}
+                        disabled={deleteEntryPointMutation.isPending}
                         data-testid={`button-delete-${ep.id}`}
                       >
                         <Trash2 className="w-4 h-4 text-destructive" />

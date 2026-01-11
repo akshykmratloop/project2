@@ -1528,5 +1528,231 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
+  // ==========================================
+  // WEBHOOKS ROUTES
+  // ==========================================
+
+  // List webhooks
+  app.get(api.webhooks.list.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    
+    const webhooks = await storage.getWebhooks(botId);
+    res.json(webhooks);
+  });
+
+  // Create webhook
+  app.post(api.webhooks.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    try {
+      const input = api.webhooks.create.input.parse(req.body);
+      const webhook = await storage.createWebhook({ ...input, botId });
+      res.status(201).json(webhook);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  // Get webhook
+  app.get(api.webhooks.get.path, isAuthenticated, async (req, res) => {
+    const webhook = await storage.getWebhook(Number(req.params.id));
+    if (!webhook) {
+      return res.status(404).json({ message: 'Webhook not found' });
+    }
+    const bot = await storage.getBot(webhook.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    res.json(webhook);
+  });
+
+  // Update webhook
+  app.patch(api.webhooks.update.path, isAuthenticated, async (req, res) => {
+    const webhook = await storage.getWebhook(Number(req.params.id));
+    if (!webhook) {
+      return res.status(404).json({ message: 'Webhook not found' });
+    }
+    const bot = await storage.getBot(webhook.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    try {
+      const input = api.webhooks.update.input.parse(req.body);
+      const updated = await storage.updateWebhook(webhook.id, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  // Delete webhook
+  app.delete(api.webhooks.delete.path, isAuthenticated, async (req, res) => {
+    const webhook = await storage.getWebhook(Number(req.params.id));
+    if (!webhook) {
+      return res.status(404).json({ message: 'Webhook not found' });
+    }
+    const bot = await storage.getBot(webhook.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    
+    await storage.deleteWebhook(webhook.id);
+    res.status(204).send();
+  });
+
+  // ==========================================
+  // ENTRY POINTS ROUTES
+  // ==========================================
+
+  // List entry points
+  app.get(api.entryPoints.list.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    
+    const entryPoints = await storage.getEntryPoints(botId);
+    res.json(entryPoints);
+  });
+
+  // Create entry point
+  app.post(api.entryPoints.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    try {
+      const input = api.entryPoints.create.input.parse(req.body);
+      const entryPoint = await storage.createEntryPoint({ ...input, botId });
+      res.status(201).json(entryPoint);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  // Get entry point
+  app.get(api.entryPoints.get.path, isAuthenticated, async (req, res) => {
+    const entryPoint = await storage.getEntryPoint(Number(req.params.id));
+    if (!entryPoint) {
+      return res.status(404).json({ message: 'Entry point not found' });
+    }
+    const bot = await storage.getBot(entryPoint.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    res.json(entryPoint);
+  });
+
+  // Update entry point
+  app.patch(api.entryPoints.update.path, isAuthenticated, async (req, res) => {
+    const entryPoint = await storage.getEntryPoint(Number(req.params.id));
+    if (!entryPoint) {
+      return res.status(404).json({ message: 'Entry point not found' });
+    }
+    const bot = await storage.getBot(entryPoint.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    try {
+      const input = api.entryPoints.update.input.parse(req.body);
+      const updated = await storage.updateEntryPoint(entryPoint.id, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  // Delete entry point
+  app.delete(api.entryPoints.delete.path, isAuthenticated, async (req, res) => {
+    const entryPoint = await storage.getEntryPoint(Number(req.params.id));
+    if (!entryPoint) {
+      return res.status(404).json({ message: 'Entry point not found' });
+    }
+    const bot = await storage.getBot(entryPoint.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    
+    await storage.deleteEntryPoint(entryPoint.id);
+    res.status(204).send();
+  });
+
   return httpServer;
 }

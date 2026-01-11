@@ -1,25 +1,20 @@
 import { useState } from 'react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
-import { Webhook, Plus, Trash2, Copy, Check, Play, Pause, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Webhook, Plus, Trash2, Copy, Check, Play, Pause, Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useQuery, useMutation } from '@tanstack/react-query';
+import { queryClient, apiRequest } from '@/lib/queryClient';
+import type { Webhook as WebhookType } from '@shared/schema';
 
-interface WebhookConfig {
-  id: string;
+interface Bot {
+  id: number;
   name: string;
-  url: string;
-  secret: string;
-  events: string[];
-  enabled: boolean;
-  createdAt: Date;
-  lastTriggered?: Date;
-  failCount: number;
 }
 
 const availableEvents = [
@@ -35,10 +30,10 @@ const availableEvents = [
 
 export default function WebhooksManager() {
   const { toast } = useToast();
-  const [webhooks, setWebhooks] = useState<WebhookConfig[]>([]);
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [showSecretFor, setShowSecretFor] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [showSecretFor, setShowSecretFor] = useState<number | null>(null);
+  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string>('');
 
   const [newWebhook, setNewWebhook] = useState({
     name: '',
@@ -46,11 +41,61 @@ export default function WebhooksManager() {
     events: [] as string[],
   });
 
+  const { data: bots } = useQuery<Bot[]>({
+    queryKey: ['/api/bots'],
+  });
+
+  const { data: webhooks = [], isLoading } = useQuery<WebhookType[]>({
+    queryKey: ['/api/bots', selectedBotId, 'webhooks'],
+    enabled: !!selectedBotId,
+  });
+
   const generateSecret = () => {
     const array = new Uint8Array(32);
     crypto.getRandomValues(array);
     return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
   };
+
+  const createWebhookMutation = useMutation({
+    mutationFn: async (data: { name: string; url: string; secret: string; events: string[] }) => {
+      return apiRequest('POST', `/api/bots/${selectedBotId}/webhooks`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', selectedBotId, 'webhooks'] });
+      toast({ title: 'Webhook created successfully!' });
+      setShowCreateDialog(false);
+      setNewWebhook({ name: '', url: '', events: [] });
+    },
+    onError: (error: Error) => {
+      toast({ title: error.message || 'Failed to create webhook', variant: 'destructive' });
+    },
+  });
+
+  const updateWebhookMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<WebhookType> }) => {
+      return apiRequest('PATCH', `/api/webhooks/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', selectedBotId, 'webhooks'] });
+      toast({ title: 'Webhook updated' });
+    },
+    onError: (error: Error) => {
+      toast({ title: error.message || 'Failed to update webhook', variant: 'destructive' });
+    },
+  });
+
+  const deleteWebhookMutation = useMutation({
+    mutationFn: async (id: number) => {
+      return apiRequest('DELETE', `/api/webhooks/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', selectedBotId, 'webhooks'] });
+      toast({ title: 'Webhook deleted' });
+    },
+    onError: (error: Error) => {
+      toast({ title: error.message || 'Failed to delete webhook', variant: 'destructive' });
+    },
+  });
 
   const createWebhook = () => {
     if (!newWebhook.name || !newWebhook.url || newWebhook.events.length === 0) {
@@ -65,44 +110,33 @@ export default function WebhooksManager() {
       return;
     }
 
-    const webhook: WebhookConfig = {
-      id: Date.now().toString(),
+    createWebhookMutation.mutate({
       name: newWebhook.name,
       url: newWebhook.url,
       secret: generateSecret(),
       events: newWebhook.events,
-      enabled: true,
-      createdAt: new Date(),
-      failCount: 0,
-    };
-
-    setWebhooks([webhook, ...webhooks]);
-    setNewWebhook({ name: '', url: '', events: [] });
-    setShowCreateDialog(false);
-    toast({ title: 'Webhook created successfully!' });
+    });
   };
 
-  const toggleWebhook = (id: string) => {
-    setWebhooks(webhooks.map(w => 
-      w.id === id ? { ...w, enabled: !w.enabled } : w
-    ));
-    const webhook = webhooks.find(w => w.id === id);
-    toast({ title: `Webhook ${webhook?.enabled ? 'disabled' : 'enabled'}` });
+  const toggleWebhook = (webhook: WebhookType) => {
+    updateWebhookMutation.mutate({
+      id: webhook.id,
+      data: { enabled: !webhook.enabled },
+    });
   };
 
-  const deleteWebhook = (id: string) => {
-    setWebhooks(webhooks.filter(w => w.id !== id));
-    toast({ title: 'Webhook deleted' });
+  const deleteWebhook = (id: number) => {
+    deleteWebhookMutation.mutate(id);
   };
 
-  const copySecret = async (id: string, secret: string) => {
+  const copySecret = async (id: number, secret: string) => {
     await navigator.clipboard.writeText(secret);
     setCopiedId(id);
     toast({ title: 'Secret copied to clipboard' });
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const testWebhook = async (webhook: WebhookConfig) => {
+  const testWebhook = async (webhook: WebhookType) => {
     toast({ title: 'Sending test webhook...' });
     setTimeout(() => {
       toast({ title: 'Test webhook sent successfully!' });
@@ -118,22 +152,48 @@ export default function WebhooksManager() {
     }));
   };
 
+  if (!selectedBotId && bots?.length) {
+    setSelectedBotId(bots[0].id.toString());
+  }
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold">Configured Webhooks</h2>
-          <p className="text-sm text-muted-foreground">
-            Receive real-time notifications when events occur in your bot
-          </p>
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-center gap-4">
+          <Select value={selectedBotId} onValueChange={setSelectedBotId}>
+            <SelectTrigger className="w-48" data-testid="select-bot">
+              <SelectValue placeholder="Select a bot" />
+            </SelectTrigger>
+            <SelectContent>
+              {bots?.map(bot => (
+                <SelectItem key={bot.id} value={bot.id.toString()}>
+                  {bot.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <div>
+            <h2 className="text-lg font-semibold">Configured Webhooks</h2>
+            <p className="text-sm text-muted-foreground">
+              Receive real-time notifications when events occur in your bot
+            </p>
+          </div>
         </div>
-        <Button onClick={() => setShowCreateDialog(true)} data-testid="button-create-webhook">
+        <Button 
+          onClick={() => setShowCreateDialog(true)} 
+          disabled={!selectedBotId}
+          data-testid="button-create-webhook"
+        >
           <Plus className="w-4 h-4 mr-2" />
           Add Webhook
         </Button>
       </div>
 
-      {webhooks.length === 0 ? (
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </div>
+      ) : webhooks.length === 0 ? (
         <Card>
           <CardContent className="py-12 text-center">
             <Webhook className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
@@ -141,7 +201,7 @@ export default function WebhooksManager() {
             <p className="text-muted-foreground mb-4">
               Create a webhook to receive real-time notifications when events occur
             </p>
-            <Button onClick={() => setShowCreateDialog(true)}>
+            <Button onClick={() => setShowCreateDialog(true)} disabled={!selectedBotId}>
               <Plus className="w-4 h-4 mr-2" />
               Create Your First Webhook
             </Button>
@@ -163,7 +223,7 @@ export default function WebhooksManager() {
                         <Badge variant={webhook.enabled ? 'default' : 'outline'}>
                           {webhook.enabled ? 'Active' : 'Disabled'}
                         </Badge>
-                        {webhook.failCount > 0 && (
+                        {(webhook.failCount || 0) > 0 && (
                           <Badge variant="destructive" className="gap-1">
                             <AlertCircle className="w-3 h-3" />
                             {webhook.failCount} failures
@@ -174,7 +234,7 @@ export default function WebhooksManager() {
                         {webhook.url}
                       </p>
                       <div className="flex gap-2 flex-wrap">
-                        {webhook.events.map(event => (
+                        {(webhook.events as string[] || []).map(event => (
                           <Badge key={event} variant="secondary" className="text-xs">
                             {event}
                           </Badge>
@@ -222,7 +282,8 @@ export default function WebhooksManager() {
                     <Button
                       variant="outline"
                       size="icon"
-                      onClick={() => toggleWebhook(webhook.id)}
+                      onClick={() => toggleWebhook(webhook)}
+                      disabled={updateWebhookMutation.isPending}
                       data-testid={`button-toggle-${webhook.id}`}
                     >
                       {webhook.enabled ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -231,6 +292,7 @@ export default function WebhooksManager() {
                       variant="outline"
                       size="icon"
                       onClick={() => deleteWebhook(webhook.id)}
+                      disabled={deleteWebhookMutation.isPending}
                       data-testid={`button-delete-${webhook.id}`}
                     >
                       <Trash2 className="w-4 h-4 text-destructive" />
@@ -247,6 +309,9 @@ export default function WebhooksManager() {
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Create Webhook</DialogTitle>
+            <DialogDescription>
+              Configure a webhook to receive notifications when events occur
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
@@ -310,7 +375,14 @@ export default function WebhooksManager() {
             <Button variant="outline" onClick={() => setShowCreateDialog(false)}>
               Cancel
             </Button>
-            <Button onClick={createWebhook} data-testid="button-save-webhook">
+            <Button 
+              onClick={createWebhook} 
+              disabled={createWebhookMutation.isPending}
+              data-testid="button-save-webhook"
+            >
+              {createWebhookMutation.isPending && (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              )}
               Create Webhook
             </Button>
           </DialogFooter>

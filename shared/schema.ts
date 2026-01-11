@@ -772,3 +772,95 @@ export type TagWithCount = Tag & {
 export type CustomFieldWithValue = CustomFieldDefinition & {
   value?: CustomFieldValue;
 };
+
+// Webhook event type enum
+export const webhookEventEnum = pgEnum("webhook_event", [
+  "message.received",
+  "message.sent",
+  "contact.created",
+  "contact.updated",
+  "flow.started",
+  "flow.completed",
+  "tag.added",
+  "subscription.changed"
+]);
+
+// Webhooks table
+export const webhooks = pgTable("webhooks", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  url: text("url").notNull(),
+  secret: text("secret").notNull(),
+  
+  events: jsonb("events").default([]).$type<string[]>(),
+  
+  enabled: boolean("enabled").default(true),
+  
+  failCount: integer("fail_count").default(0),
+  lastTriggeredAt: timestamp("last_triggered_at"),
+  lastError: text("last_error"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Entry points table for trackable links
+export const entryPoints = pgTable("entry_points", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  channel: text("channel").notNull(),
+  url: text("url").notNull(),
+  
+  utmSource: text("utm_source"),
+  utmMedium: text("utm_medium"),
+  utmCampaign: text("utm_campaign"),
+  
+  clicks: integer("clicks").default(0),
+  conversions: integer("conversions").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations for webhooks and entry points
+export const webhooksRelations = relations(webhooks, ({ one }) => ({
+  bot: one(bots, {
+    fields: [webhooks.botId],
+    references: [bots.id],
+  }),
+}));
+
+export const entryPointsRelations = relations(entryPoints, ({ one }) => ({
+  bot: one(bots, {
+    fields: [entryPoints.botId],
+    references: [bots.id],
+  }),
+}));
+
+// Insert schemas for webhooks and entry points
+export const insertWebhookSchema = createInsertSchema(webhooks).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  failCount: true,
+  lastTriggeredAt: true,
+  lastError: true,
+});
+
+export const insertEntryPointSchema = createInsertSchema(entryPoints).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  clicks: true,
+  conversions: true,
+});
+
+// Types for webhooks and entry points
+export type Webhook = typeof webhooks.$inferSelect;
+export type InsertWebhook = z.infer<typeof insertWebhookSchema>;
+export type EntryPoint = typeof entryPoints.$inferSelect;
+export type InsertEntryPoint = z.infer<typeof insertEntryPointSchema>;
