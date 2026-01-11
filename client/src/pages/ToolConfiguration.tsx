@@ -25,6 +25,10 @@ import CommentAutomationManager from '@/components/tools/CommentAutomationManage
 import JsonApiManager from '@/components/tools/JsonApiManager';
 import NotesManager from '@/components/tools/NotesManager';
 import FlowTemplatesManager from '@/components/tools/FlowTemplatesManager';
+import DataExportManager from '@/components/tools/DataExportManager';
+import BulkImportManager from '@/components/tools/BulkImportManager';
+import UtmTrackingManager from '@/components/tools/UtmTrackingManager';
+import GdprToolsManager from '@/components/tools/GdprToolsManager';
 
 const toolComponents: Record<string, React.ComponentType> = {
   'qr-generator': QRCodeGenerator,
@@ -51,6 +55,10 @@ const toolComponents: Record<string, React.ComponentType> = {
   'api-access': JsonApiManager,
   'knowledge-base': NotesManager,
   'templates': FlowTemplatesManager,
+  'data-export': DataExportManager,
+  'bulk-import': BulkImportManager,
+  'utm-tracking': UtmTrackingManager,
+  'gdpr-tools': GdprToolsManager,
 };
 
 const toolNames: Record<string, string> = {
@@ -78,6 +86,10 @@ const toolNames: Record<string, string> = {
   'api-access': 'API Access',
   'knowledge-base': 'Knowledge Base',
   'templates': 'Flow Templates',
+  'data-export': 'Data Export',
+  'bulk-import': 'Bulk Import',
+  'utm-tracking': 'UTM & Campaign Tracking',
+  'gdpr-tools': 'GDPR & Privacy Tools',
 };
 
 export default function ToolConfiguration() {

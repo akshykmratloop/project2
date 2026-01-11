@@ -1464,6 +1464,85 @@ export const jsonApiConfigs = pgTable("json_api_configs", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Wave 3: Data exports tracking
+export const dataExports = pgTable("data_exports", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  
+  exportType: text("export_type").notNull(), // contacts, conversations, analytics
+  format: text("format").notNull().default("csv"), // csv, json
+  fields: jsonb("fields").default([]).$type<string[]>(),
+  
+  status: text("status").default("pending"), // pending, processing, completed, failed
+  
+  fileUrl: text("file_url"),
+  recordCount: integer("record_count").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+// Wave 3: Bulk imports tracking
+export const bulkImports = pgTable("bulk_imports", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  userId: text("user_id").notNull(),
+  
+  importType: text("import_type").notNull(), // contacts
+  
+  status: text("status").default("pending"), // pending, mapping, importing, completed, failed
+  
+  totalRecords: integer("total_records").default(0),
+  importedRecords: integer("imported_records").default(0),
+  failedRecords: integer("failed_records").default(0),
+  
+  columnMapping: jsonb("column_mapping").default({}).$type<Record<string, string>>(),
+  errors: jsonb("errors").default([]).$type<{ row: number; error: string }[]>(),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"),
+});
+
+// Wave 3: UTM campaign tracking
+export const utmCampaigns = pgTable("utm_campaigns", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  
+  utmSource: text("utm_source").notNull(),
+  utmMedium: text("utm_medium").notNull(),
+  utmCampaign: text("utm_campaign").notNull(),
+  utmContent: text("utm_content"),
+  utmTerm: text("utm_term"),
+  
+  baseUrl: text("base_url").notNull(),
+  generatedUrl: text("generated_url").notNull(),
+  
+  clicks: integer("clicks").default(0),
+  conversions: integer("conversions").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Wave 3: GDPR data requests
+export const gdprRequests = pgTable("gdpr_requests", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  requestType: text("request_type").notNull(), // access, export, deletion
+  email: text("email").notNull(),
+  
+  status: text("status").default("pending"), // pending, processing, completed
+  
+  requestedBy: text("requested_by").notNull(),
+  requestedAt: timestamp("requested_at").defaultNow(),
+  processedAt: timestamp("processed_at"),
+  
+  notes: text("notes"),
+});
+
 // Wave 1 Relations
 export const audienceSegmentsRelations = relations(audienceSegments, ({ one }) => ({
   bot: one(bots, { fields: [audienceSegments.botId], references: [bots.id] }),
@@ -1589,6 +1668,23 @@ export const insertJsonApiConfigSchema = createInsertSchema(jsonApiConfigs).omit
   id: true, createdAt: true, lastCallAt: true, lastResponse: true,
 });
 
+// Wave 3 Insert Schemas
+export const insertDataExportSchema = createInsertSchema(dataExports).omit({
+  id: true, createdAt: true, completedAt: true, recordCount: true, fileUrl: true,
+});
+
+export const insertBulkImportSchema = createInsertSchema(bulkImports).omit({
+  id: true, createdAt: true, completedAt: true, importedRecords: true, failedRecords: true,
+});
+
+export const insertUtmCampaignSchema = createInsertSchema(utmCampaigns).omit({
+  id: true, createdAt: true, clicks: true, conversions: true,
+});
+
+export const insertGdprRequestSchema = createInsertSchema(gdprRequests).omit({
+  id: true, requestedAt: true, processedAt: true,
+});
+
 // Wave 1 Types
 export type AudienceSegment = typeof audienceSegments.$inferSelect;
 export type InsertAudienceSegment = z.infer<typeof insertAudienceSegmentSchema>;
@@ -1630,3 +1726,13 @@ export type CommentAutomation = typeof commentAutomation.$inferSelect;
 export type InsertCommentAutomation = z.infer<typeof insertCommentAutomationSchema>;
 export type JsonApiConfig = typeof jsonApiConfigs.$inferSelect;
 export type InsertJsonApiConfig = z.infer<typeof insertJsonApiConfigSchema>;
+
+// Wave 3 Types
+export type DataExport = typeof dataExports.$inferSelect;
+export type InsertDataExport = z.infer<typeof insertDataExportSchema>;
+export type BulkImport = typeof bulkImports.$inferSelect;
+export type InsertBulkImport = z.infer<typeof insertBulkImportSchema>;
+export type UtmCampaign = typeof utmCampaigns.$inferSelect;
+export type InsertUtmCampaign = z.infer<typeof insertUtmCampaignSchema>;
+export type GdprRequest = typeof gdprRequests.$inferSelect;
+export type InsertGdprRequest = z.infer<typeof insertGdprRequestSchema>;

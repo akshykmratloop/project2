@@ -495,7 +495,8 @@ const configurableTools = [
   'poll-manager', 'questionnaires', 'ab-testing', 'broadcasts', 
   'appointment-scheduling', 'keywords', 'live-chat-handoff', 'smart-delays',
   'random-content', 'notification-center', 'fb-comment-automation', 
-  'ig-comment-automation', 'api-access', 'knowledge-base', 'templates'
+  'ig-comment-automation', 'api-access', 'knowledge-base', 'templates',
+  'data-export', 'bulk-import', 'utm-tracking', 'gdpr-tools'
 ];
 
 export default function Tools() {

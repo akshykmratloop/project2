@@ -12,11 +12,13 @@ import {
   insertCommentAutomationSchema, insertJsonApiConfigSchema, insertBotNoteSchema,
   insertFlowVersionSchema, insertFlowTemplateSchema, insertNotificationSchema,
   insertSmartDelaySchema, insertRandomGeneratorSchema,
+  insertDataExportSchema, insertBulkImportSchema, insertUtmCampaignSchema, insertGdprRequestSchema,
   tags, customFieldDefinitions, behaviorRules, tagAssignments, customFieldValues,
   flowFolders, errorLogs, webhooks, entryPoints, triggers, dripCampaigns, magicLinks,
   audienceSegments, polls, surveys, abTests, broadcasts, appointments, keywords,
   liveChatSessions, commentAutomation, jsonApiConfigs, botNotes, flowVersions,
-  flowTemplates, notifications, smartDelays, randomGenerators
+  flowTemplates, notifications, smartDelays, randomGenerators,
+  dataExports, bulkImports, utmCampaigns, gdprRequests
 } from './schema';
 
 export const errorSchemas = {
@@ -1438,6 +1440,128 @@ export const api = {
       path: '/api/random-generators/:id',
       responses: {
         204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  dataExports: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/data-exports',
+      responses: {
+        200: z.array(z.custom<typeof dataExports.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/data-exports',
+      input: insertDataExportSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof dataExports.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/data-exports/:id',
+      input: insertDataExportSchema.partial(),
+      responses: {
+        200: z.custom<typeof dataExports.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  bulkImports: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/bulk-imports',
+      responses: {
+        200: z.array(z.custom<typeof bulkImports.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/bulk-imports',
+      input: insertBulkImportSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof bulkImports.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/bulk-imports/:id',
+      input: insertBulkImportSchema.partial(),
+      responses: {
+        200: z.custom<typeof bulkImports.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  utmCampaigns: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/utm-campaigns',
+      responses: {
+        200: z.array(z.custom<typeof utmCampaigns.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/utm-campaigns',
+      input: insertUtmCampaignSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof utmCampaigns.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/utm-campaigns/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  gdprRequests: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/gdpr-requests',
+      responses: {
+        200: z.array(z.custom<typeof gdprRequests.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/gdpr-requests',
+      input: insertGdprRequestSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof gdprRequests.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/gdpr-requests/:id',
+      input: insertGdprRequestSchema.partial(),
+      responses: {
+        200: z.custom<typeof gdprRequests.$inferSelect>(),
+        400: errorSchemas.validation,
         404: errorSchemas.notFound,
         401: errorSchemas.unauthorized,
       },

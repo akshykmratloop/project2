@@ -5,6 +5,7 @@ import {
   audienceSegments, polls, surveys, abTests, broadcasts, appointments, keywords,
   liveChatSessions, commentAutomation, jsonApiConfigs, botNotes, flowVersions,
   flowTemplates, notifications, smartDelays, randomGenerators, contactScores,
+  dataExports, bulkImports, utmCampaigns, gdprRequests,
   type Bot, type InsertBot, 
   type Flow, type InsertFlow, 
   type UpdateFlowRequest,
@@ -42,7 +43,11 @@ import {
   type Notification, type InsertNotification,
   type SmartDelay, type InsertSmartDelay,
   type RandomGenerator, type InsertRandomGenerator,
-  type ContactScore, type InsertContactScore
+  type ContactScore, type InsertContactScore,
+  type DataExport, type InsertDataExport,
+  type BulkImport, type InsertBulkImport,
+  type UtmCampaign, type InsertUtmCampaign,
+  type GdprRequest, type InsertGdprRequest
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, inArray, sql, desc } from "drizzle-orm";
@@ -292,6 +297,30 @@ export interface IStorage {
   // Contact Scores
   getContactScores(botId: number): Promise<ContactScore[]>;
   updateContactScore(contactId: string, botId: number, data: Partial<InsertContactScore>): Promise<ContactScore>;
+
+  // Data Exports
+  getDataExports(botId: number): Promise<DataExport[]>;
+  getDataExport(id: number): Promise<DataExport | undefined>;
+  createDataExport(data: InsertDataExport): Promise<DataExport>;
+  updateDataExport(id: number, updates: Partial<InsertDataExport>): Promise<DataExport | undefined>;
+
+  // Bulk Imports
+  getBulkImports(botId: number): Promise<BulkImport[]>;
+  getBulkImport(id: number): Promise<BulkImport | undefined>;
+  createBulkImport(data: InsertBulkImport): Promise<BulkImport>;
+  updateBulkImport(id: number, updates: Partial<InsertBulkImport>): Promise<BulkImport | undefined>;
+
+  // UTM Campaigns
+  getUtmCampaigns(botId: number): Promise<UtmCampaign[]>;
+  getUtmCampaign(id: number): Promise<UtmCampaign | undefined>;
+  createUtmCampaign(data: InsertUtmCampaign): Promise<UtmCampaign>;
+  deleteUtmCampaign(id: number): Promise<void>;
+
+  // GDPR Requests
+  getGdprRequests(botId: number): Promise<GdprRequest[]>;
+  getGdprRequest(id: number): Promise<GdprRequest | undefined>;
+  createGdprRequest(data: InsertGdprRequest): Promise<GdprRequest>;
+  updateGdprRequest(id: number, updates: Partial<InsertGdprRequest>): Promise<GdprRequest | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1789,6 +1818,106 @@ export class DatabaseStorage implements IStorage {
       .values({ contactId, botId, ...data } as any)
       .returning();
     return created;
+  }
+
+  // ==========================================
+  // DATA EXPORTS IMPLEMENTATION
+  // ==========================================
+
+  async getDataExports(botId: number): Promise<DataExport[]> {
+    return db.select().from(dataExports).where(eq(dataExports.botId, botId)).orderBy(desc(dataExports.createdAt));
+  }
+
+  async getDataExport(id: number): Promise<DataExport | undefined> {
+    const [record] = await db.select().from(dataExports).where(eq(dataExports.id, id));
+    return record;
+  }
+
+  async createDataExport(data: InsertDataExport): Promise<DataExport> {
+    const [created] = await db.insert(dataExports).values(data).returning();
+    return created;
+  }
+
+  async updateDataExport(id: number, updates: Partial<InsertDataExport>): Promise<DataExport | undefined> {
+    const [updated] = await db.update(dataExports)
+      .set(updates)
+      .where(eq(dataExports.id, id))
+      .returning();
+    return updated;
+  }
+
+  // ==========================================
+  // BULK IMPORTS IMPLEMENTATION
+  // ==========================================
+
+  async getBulkImports(botId: number): Promise<BulkImport[]> {
+    return db.select().from(bulkImports).where(eq(bulkImports.botId, botId)).orderBy(desc(bulkImports.createdAt));
+  }
+
+  async getBulkImport(id: number): Promise<BulkImport | undefined> {
+    const [record] = await db.select().from(bulkImports).where(eq(bulkImports.id, id));
+    return record;
+  }
+
+  async createBulkImport(data: InsertBulkImport): Promise<BulkImport> {
+    const [created] = await db.insert(bulkImports).values(data).returning();
+    return created;
+  }
+
+  async updateBulkImport(id: number, updates: Partial<InsertBulkImport>): Promise<BulkImport | undefined> {
+    const [updated] = await db.update(bulkImports)
+      .set(updates)
+      .where(eq(bulkImports.id, id))
+      .returning();
+    return updated;
+  }
+
+  // ==========================================
+  // UTM CAMPAIGNS IMPLEMENTATION
+  // ==========================================
+
+  async getUtmCampaigns(botId: number): Promise<UtmCampaign[]> {
+    return db.select().from(utmCampaigns).where(eq(utmCampaigns.botId, botId)).orderBy(desc(utmCampaigns.createdAt));
+  }
+
+  async getUtmCampaign(id: number): Promise<UtmCampaign | undefined> {
+    const [record] = await db.select().from(utmCampaigns).where(eq(utmCampaigns.id, id));
+    return record;
+  }
+
+  async createUtmCampaign(data: InsertUtmCampaign): Promise<UtmCampaign> {
+    const [created] = await db.insert(utmCampaigns).values(data).returning();
+    return created;
+  }
+
+  async deleteUtmCampaign(id: number): Promise<void> {
+    await db.delete(utmCampaigns).where(eq(utmCampaigns.id, id));
+  }
+
+  // ==========================================
+  // GDPR REQUESTS IMPLEMENTATION
+  // ==========================================
+
+  async getGdprRequests(botId: number): Promise<GdprRequest[]> {
+    return db.select().from(gdprRequests).where(eq(gdprRequests.botId, botId)).orderBy(desc(gdprRequests.requestedAt));
+  }
+
+  async getGdprRequest(id: number): Promise<GdprRequest | undefined> {
+    const [record] = await db.select().from(gdprRequests).where(eq(gdprRequests.id, id));
+    return record;
+  }
+
+  async createGdprRequest(data: InsertGdprRequest): Promise<GdprRequest> {
+    const [created] = await db.insert(gdprRequests).values(data).returning();
+    return created;
+  }
+
+  async updateGdprRequest(id: number, updates: Partial<InsertGdprRequest>): Promise<GdprRequest | undefined> {
+    const [updated] = await db.update(gdprRequests)
+      .set(updates)
+      .where(eq(gdprRequests.id, id))
+      .returning();
+    return updated;
   }
 }
 

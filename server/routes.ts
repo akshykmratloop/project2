@@ -2955,5 +2955,225 @@ export async function registerRoutes(
     res.status(204).send();
   });
 
+  // ==========================================
+  // DATA EXPORTS ROUTES
+  // ==========================================
+
+  app.get(api.dataExports.list.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    const exports = await storage.getDataExports(botId);
+    res.json(exports);
+  });
+
+  app.post(api.dataExports.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.dataExports.create.input.parse(req.body);
+      const dataExport = await storage.createDataExport({ ...input, botId, userId: user.claims.sub });
+      res.status(201).json(dataExport);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.dataExports.update.path, isAuthenticated, async (req, res) => {
+    const exportId = Number(req.params.id);
+    const user = req.user as any;
+    
+    const existing = await storage.getDataExport(exportId);
+    if (!existing) return res.status(404).json({ message: 'Data export not found' });
+    
+    const bot = await storage.getBot(existing.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.dataExports.update.input.parse(req.body);
+      const updated = await storage.updateDataExport(exportId, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  // ==========================================
+  // BULK IMPORTS ROUTES
+  // ==========================================
+
+  app.get(api.bulkImports.list.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    const imports = await storage.getBulkImports(botId);
+    res.json(imports);
+  });
+
+  app.post(api.bulkImports.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.bulkImports.create.input.parse(req.body);
+      const bulkImport = await storage.createBulkImport({ ...input, botId, userId: user.claims.sub });
+      res.status(201).json(bulkImport);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.bulkImports.update.path, isAuthenticated, async (req, res) => {
+    const importId = Number(req.params.id);
+    const user = req.user as any;
+    
+    const existing = await storage.getBulkImport(importId);
+    if (!existing) return res.status(404).json({ message: 'Bulk import not found' });
+    
+    const bot = await storage.getBot(existing.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.bulkImports.update.input.parse(req.body);
+      const updated = await storage.updateBulkImport(importId, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  // ==========================================
+  // UTM CAMPAIGNS ROUTES
+  // ==========================================
+
+  app.get(api.utmCampaigns.list.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    const campaigns = await storage.getUtmCampaigns(botId);
+    res.json(campaigns);
+  });
+
+  app.post(api.utmCampaigns.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.utmCampaigns.create.input.parse(req.body);
+      const campaign = await storage.createUtmCampaign({ ...input, botId });
+      res.status(201).json(campaign);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.delete(api.utmCampaigns.delete.path, isAuthenticated, async (req, res) => {
+    const campaignId = Number(req.params.id);
+    const user = req.user as any;
+    
+    const existing = await storage.getUtmCampaign(campaignId);
+    if (!existing) return res.status(404).json({ message: 'UTM campaign not found' });
+    
+    const bot = await storage.getBot(existing.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    await storage.deleteUtmCampaign(campaignId);
+    res.status(204).send();
+  });
+
+  // ==========================================
+  // GDPR REQUESTS ROUTES
+  // ==========================================
+
+  app.get(api.gdprRequests.list.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+    
+    const requests = await storage.getGdprRequests(botId);
+    res.json(requests);
+  });
+
+  app.post(api.gdprRequests.create.path, isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.gdprRequests.create.input.parse(req.body);
+      const request = await storage.createGdprRequest({ ...input, botId, requestedBy: user.claims.sub });
+      res.status(201).json(request);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.gdprRequests.update.path, isAuthenticated, async (req, res) => {
+    const requestId = Number(req.params.id);
+    const user = req.user as any;
+    
+    const existing = await storage.getGdprRequest(requestId);
+    if (!existing) return res.status(404).json({ message: 'GDPR request not found' });
+    
+    const bot = await storage.getBot(existing.botId);
+    if (!bot) return res.status(404).json({ message: 'Bot not found' });
+    if (bot.userId !== user.claims.sub) return res.status(401).json({ message: 'Unauthorized' });
+
+    try {
+      const input = api.gdprRequests.update.input.parse(req.body);
+      const updated = await storage.updateGdprRequest(requestId, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message, field: err.errors[0].path.join('.') });
+      }
+      throw err;
+    }
+  });
+
   return httpServer;
 }
