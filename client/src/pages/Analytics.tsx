@@ -369,7 +369,7 @@ Provide specific, actionable recommendations in a numbered list format.`
     try {
       const pptx = new PptxGenJS();
       pptx.title = 'Analytics Report';
-      pptx.author = 'BotFlow';
+      pptx.author = 'Chatter-Box.ai';
 
       const slide1 = pptx.addSlide();
       slide1.addText('Analytics Report', { x: 0.5, y: 1.5, w: 9, h: 1, fontSize: 44, bold: true, color: '333333', align: 'center' });

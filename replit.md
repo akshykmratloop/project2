@@ -1,8 +1,8 @@
-# BotFlow - AI Chatbot Builder
+# Chatter-Box.ai - AI-Powered CX Platform
 
 ## Overview
 
-BotFlow is a visual AI chatbot builder that allows users to create and manage chatbots using a drag-and-drop flow editor. Users can design conversation flows visually using React Flow, connect their bots to social platforms (Meta/Facebook, X/Twitter), and leverage AI capabilities through OpenAI integration. The application uses Replit Auth for authentication and PostgreSQL for data persistence.
+Chatter-Box.ai is a comprehensive customer experience (CX) platform with AI-powered chatbots, visual flow builder, multi-channel support, and automation tools. Users can design conversation flows visually using React Flow, connect their bots to social platforms (Meta/Facebook, X/Twitter), and leverage AI capabilities through OpenAI integration. The application uses Replit Auth for authentication and PostgreSQL for data persistence.
 
 ## User Preferences
 

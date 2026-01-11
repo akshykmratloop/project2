@@ -12,8 +12,8 @@ export default function LandingPage() {
       <nav className="fixed top-0 w-full z-50 bg-background/80 backdrop-blur-md border-b border-border/50">
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2 font-display font-bold text-xl text-primary">
-            <Bot className="w-6 h-6 fill-primary/20" />
-            <span>BotFlow</span>
+            <MessageSquare className="w-6 h-6 fill-primary/20" />
+            <span>Chatter-Box<span className="text-muted-foreground">.ai</span></span>
           </div>
           <div className="flex items-center gap-4">
             {isLoading ? null : user ? (
@@ -159,7 +159,7 @@ export default function LandingPage() {
       {/* Footer */}
       <footer className="py-12 border-t border-border/50">
         <div className="max-w-7xl mx-auto px-6 text-center text-muted-foreground text-sm">
-          <p>© 2024 BotFlow Platform. All rights reserved.</p>
+          <p>© 2024 Chatter-Box.ai. All rights reserved.</p>
         </div>
       </footer>
     </div>

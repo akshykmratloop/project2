@@ -91,9 +91,9 @@ export function AppLayout({ children }: AppLayoutProps) {
   const SidebarContent = () => (
     <div className="flex flex-col h-full bg-card border-r border-border">
       <div className="p-6">
-        <div className="flex items-center gap-2 font-display font-bold text-2xl text-primary">
-          <Bot className="w-8 h-8 fill-primary/20" />
-          <span>BotFlow</span>
+        <div className="flex items-center gap-2 font-display font-bold text-xl text-primary">
+          <MessageSquare className="w-7 h-7 fill-primary/20" />
+          <span>Chatter-Box<span className="text-muted-foreground">.ai</span></span>
         </div>
       </div>
 
@@ -188,9 +188,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       </div>
 
       <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-border z-40 flex items-center px-4 justify-between">
-        <div className="flex items-center gap-2 font-display font-bold text-xl text-primary">
-          <Bot className="w-6 h-6 fill-primary/20" />
-          <span>BotFlow</span>
+        <div className="flex items-center gap-2 font-display font-bold text-lg text-primary">
+          <MessageSquare className="w-6 h-6 fill-primary/20" />
+          <span>Chatter-Box<span className="text-muted-foreground">.ai</span></span>
         </div>
         <Sheet>
           <SheetTrigger asChild>

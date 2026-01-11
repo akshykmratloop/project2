@@ -151,9 +151,9 @@ const categories: IntegrationCategory[] = [
 const integrations: Integration[] = [
   // AI & Language Models
   {
-    id: 'botflow-api',
-    name: 'BotFlow API',
-    description: 'Access token for BotFlow API integration',
+    id: 'chatterbox-api',
+    name: 'Chatter-Box API',
+    description: 'Access token for Chatter-Box.ai API integration',
     icon: Code,
     category: 'ai',
     connected: false,

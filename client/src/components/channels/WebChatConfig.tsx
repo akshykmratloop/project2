@@ -517,7 +517,7 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
                 <Input
                   value={footerText}
                   onChange={(e) => setFooterText(e.target.value)}
-                  placeholder="Powered by BotFlow"
+                  placeholder="Powered by Chatter-Box.ai"
                   data-testid="webchat-input-footer"
                 />
               </CardContent>
