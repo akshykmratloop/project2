@@ -196,8 +196,73 @@ export async function registerRoutes(
     }
     try {
       const input = api.flows.create.input.parse(req.body);
+      
+      // Check for duplicate names in the same folder
+      const flowName = input.name || 'Untitled Flow';
+      const existingFlows = await storage.getFlowsByBot(botId);
+      const duplicate = existingFlows.find(f => 
+        f.name.toLowerCase() === flowName.toLowerCase() && 
+        f.folderId === (input.folderId ?? null)
+      );
+      if (duplicate) {
+        return res.status(409).json({ 
+          message: 'A flow with this name already exists in this folder',
+          field: 'name'
+        });
+      }
+      
       const flow = await storage.createFlow({ ...input, botId });
       res.status(201).json(flow);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  // Get specific flow by ID
+  app.get('/api/bots/:botId/flows/:flowId', isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const flowId = Number(req.params.flowId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const flow = await storage.getFlowById(flowId);
+    if (!flow || flow.botId !== botId) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    res.json(flow);
+  });
+
+  // Update specific flow by ID
+  app.put('/api/bots/:botId/flows/:flowId', isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const flowId = Number(req.params.flowId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const flow = await storage.getFlowById(flowId);
+    if (!flow || flow.botId !== botId) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    try {
+      const input = api.flows.update.input.parse(req.body);
+      const updated = await storage.updateFlowById(flowId, input);
+      res.json(updated);
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({
@@ -212,7 +277,7 @@ export async function registerRoutes(
   // Update flow status (enable/disable)
   app.patch(api.flows.updateStatus.path, isAuthenticated, async (req, res) => {
     const flowId = Number(req.params.id);
-    const flow = await storage.getFlow(flowId);
+    const flow = await storage.getFlowById(flowId);
     if (!flow) {
       return res.status(404).json({ message: 'Flow not found' });
     }
@@ -232,7 +297,7 @@ export async function registerRoutes(
   // Move flow to folder
   app.patch(api.flows.moveToFolder.path, isAuthenticated, async (req, res) => {
     const flowId = Number(req.params.id);
-    const flow = await storage.getFlow(flowId);
+    const flow = await storage.getFlowById(flowId);
     if (!flow) {
       return res.status(404).json({ message: 'Flow not found' });
     }
@@ -252,7 +317,7 @@ export async function registerRoutes(
   // Duplicate flow
   app.post(api.flows.duplicate.path, isAuthenticated, async (req, res) => {
     const flowId = Number(req.params.id);
-    const flow = await storage.getFlow(flowId);
+    const flow = await storage.getFlowById(flowId);
     if (!flow) {
       return res.status(404).json({ message: 'Flow not found' });
     }
@@ -271,7 +336,7 @@ export async function registerRoutes(
   // Rename flow
   app.patch(api.flows.rename.path, isAuthenticated, async (req, res) => {
     const flowId = Number(req.params.id);
-    const flow = await storage.getFlow(flowId);
+    const flow = await storage.getFlowById(flowId);
     if (!flow) {
       return res.status(404).json({ message: 'Flow not found' });
     }
@@ -291,7 +356,7 @@ export async function registerRoutes(
   // Delete flow
   app.delete(api.flows.delete.path, isAuthenticated, async (req, res) => {
     const flowId = Number(req.params.id);
-    const flow = await storage.getFlow(flowId);
+    const flow = await storage.getFlowById(flowId);
     if (!flow) {
       return res.status(404).json({ message: 'Flow not found' });
     }
@@ -306,6 +371,25 @@ export async function registerRoutes(
     // For now, we don't actually delete - just disable
     await storage.updateFlowStatus(flowId, false);
     res.status(204).send();
+  });
+
+  // Reorder flows
+  app.patch('/api/bots/:botId/flows/reorder', isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const { flowIds } = req.body as { flowIds: number[] };
+    if (!Array.isArray(flowIds)) {
+      return res.status(400).json({ message: 'flowIds must be an array' });
+    }
+    await storage.reorderFlows(flowIds);
+    res.json({ success: true });
   });
 
   // ==========================================
@@ -390,6 +474,25 @@ export async function registerRoutes(
     }
     await storage.deleteFlowFolder(folderId);
     res.status(204).send();
+  });
+
+  // Reorder folders
+  app.patch('/api/bots/:botId/folders/reorder', isAuthenticated, async (req, res) => {
+    const botId = Number(req.params.botId);
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user as any;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const { folderIds } = req.body as { folderIds: number[] };
+    if (!Array.isArray(folderIds)) {
+      return res.status(400).json({ message: 'folderIds must be an array' });
+    }
+    await storage.reorderFolders(folderIds);
+    res.json({ success: true });
   });
 
   // ==========================================
@@ -1022,7 +1125,7 @@ export async function registerRoutes(
         return res.status(401).json({ message: 'Unauthorized' });
       }
     } else if (entityType === 'flow') {
-      const flow = await storage.getFlow(Number(entityId));
+      const flow = await storage.getFlowById(Number(entityId));
       if (!flow) {
         return res.status(404).json({ message: 'Flow not found' });
       }

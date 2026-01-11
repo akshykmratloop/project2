@@ -52,7 +52,7 @@ function Router() {
       <Route path="/flows" component={Flows} />
       <Route path="/tools" component={Tools} />
       <Route path="/settings" component={Settings} />
-      <Route path="/bot/:id/flow" component={BotBuilder} />
+      <Route path="/bot/:id/flow/:flowId" component={BotBuilder} />
       <Route path="/bot/:id/settings" component={BotSettings} />
       <Route component={NotFound} />
     </Switch>

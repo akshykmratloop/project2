@@ -107,10 +107,14 @@ export interface IStorage {
 
   // Flows (extended)
   createFlow(flow: InsertFlow): Promise<Flow>;
+  getFlowById(flowId: number): Promise<Flow | undefined>;
   getFlowsByBot(botId: number): Promise<Flow[]>;
+  updateFlowById(flowId: number, update: UpdateFlowRequest): Promise<Flow>;
   updateFlowStatus(flowId: number, isEnabled: boolean): Promise<Flow>;
   moveFlowToFolder(flowId: number, folderId: number | null): Promise<Flow>;
   duplicateFlow(flowId: number): Promise<Flow>;
+  reorderFlows(flowIds: number[]): Promise<void>;
+  reorderFolders(folderIds: number[]): Promise<void>;
 
   // Error Logs
   createErrorLog(log: InsertErrorLog): Promise<ErrorLog>;
@@ -879,6 +883,20 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(flows).where(eq(flows.botId, botId)).orderBy(desc(flows.updatedAt));
   }
 
+  async getFlowById(flowId: number): Promise<Flow | undefined> {
+    const [flow] = await db.select().from(flows).where(eq(flows.id, flowId));
+    return flow;
+  }
+
+  async updateFlowById(flowId: number, update: UpdateFlowRequest): Promise<Flow> {
+    const [updated] = await db
+      .update(flows)
+      .set({ ...update, updatedAt: new Date() })
+      .where(eq(flows.id, flowId))
+      .returning();
+    return updated;
+  }
+
   async updateFlowStatus(flowId: number, isEnabled: boolean): Promise<Flow> {
     const [updated] = await db.update(flows)
       .set({ isEnabled, updatedAt: new Date() })
@@ -908,6 +926,22 @@ export class DatabaseStorage implements IStorage {
       edges: original.edges,
     }).returning();
     return duplicated;
+  }
+
+  async reorderFlows(flowIds: number[]): Promise<void> {
+    for (let i = 0; i < flowIds.length; i++) {
+      await db.update(flows)
+        .set({ position: i })
+        .where(eq(flows.id, flowIds[i]));
+    }
+  }
+
+  async reorderFolders(folderIds: number[]): Promise<void> {
+    for (let i = 0; i < folderIds.length; i++) {
+      await db.update(flowFolders)
+        .set({ position: i })
+        .where(eq(flowFolders.id, folderIds[i]));
+    }
   }
 
   // ==========================================

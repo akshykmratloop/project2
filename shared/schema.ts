@@ -217,6 +217,7 @@ export const flowFolders = pgTable("flow_folders", {
   name: text("name").notNull(),
   color: text("color").default("#6366f1"),
   parentId: integer("parent_id"),
+  position: integer("position").default(0),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -227,6 +228,7 @@ export const flows = pgTable("flows", {
   name: text("name").notNull().default("Main Flow"),
   folderId: integer("folder_id").references(() => flowFolders.id),
   isEnabled: boolean("is_enabled").default(true),
+  position: integer("position").default(0),
   nodes: jsonb("nodes").default([]).notNull(), // React Flow nodes
   edges: jsonb("edges").default([]).notNull(), // React Flow edges
   updatedAt: timestamp("updated_at").defaultNow(),

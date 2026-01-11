@@ -22,6 +22,9 @@ import { useBots } from '@/hooks/use-bots';
 import { Link, useLocation } from 'wouter';
 import { format, formatDistanceToNow } from 'date-fns';
 import { DataTab } from '@/components/data/DataTab';
+import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors, DragEndEvent } from '@dnd-kit/core';
+import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import {
   Workflow,
   Plus,
@@ -44,7 +47,8 @@ import {
   LayoutList,
   ChevronRight,
   Edit,
-  FolderOpen
+  FolderOpen,
+  GripVertical
 } from 'lucide-react';
 import { 
   SiFacebook, 
@@ -116,12 +120,17 @@ function FlowsTab({ botId }: { botId: number }) {
 
   const createFlowMutation = useMutation({
     mutationFn: async ({ name, folderId }: { name: string; folderId: number | null }) => {
-      return apiRequest('POST', `/api/bots/${botId}/flows`, { 
-        name, 
-        folderId,
-        nodes: [],
-        edges: []
+      const res = await fetch(`/api/bots/${botId}/flows`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, folderId, nodes: [], edges: [] }),
+        credentials: 'include',
       });
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || 'Failed to create flow');
+      }
+      return res.json();
     },
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'flows'] });
@@ -130,6 +139,9 @@ function FlowsTab({ botId }: { botId: number }) {
       setNewFlowName('');
       setNewFlowFolder('');
       navigate(`/bot/${botId}/flow/${data.id}`);
+    },
+    onError: (error: Error) => {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
     },
   });
 
@@ -183,6 +195,50 @@ function FlowsTab({ botId }: { botId: number }) {
       toast({ title: 'Flow deleted' });
     },
   });
+
+  const reorderFlowsMutation = useMutation({
+    mutationFn: async (flowIds: number[]) => {
+      return apiRequest('PATCH', `/api/bots/${botId}/flows/reorder`, { flowIds });
+    },
+    onMutate: async (flowIds: number[]) => {
+      await queryClient.cancelQueries({ queryKey: ['/api/bots', botId, 'flows'] });
+      const previousFlows = queryClient.getQueryData<Flow[]>(['/api/bots', botId, 'flows']);
+      if (previousFlows) {
+        const reorderedFlows = flowIds
+          .map(id => previousFlows.find(f => f.id === id))
+          .filter((f): f is Flow => f !== undefined);
+        const otherFlows = previousFlows.filter(f => !flowIds.includes(f.id));
+        queryClient.setQueryData(['/api/bots', botId, 'flows'], [...reorderedFlows, ...otherFlows]);
+      }
+      return { previousFlows };
+    },
+    onError: (_err, _flowIds, context) => {
+      if (context?.previousFlows) {
+        queryClient.setQueryData(['/api/bots', botId, 'flows'], context.previousFlows);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'flows'] });
+    },
+  });
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = filteredFlows.findIndex(f => f.id === active.id);
+    const newIndex = filteredFlows.findIndex(f => f.id === over.id);
+    
+    if (oldIndex !== -1 && newIndex !== -1) {
+      const newOrder = arrayMove(filteredFlows, oldIndex, newIndex);
+      reorderFlowsMutation.mutate(newOrder.map(f => f.id));
+    }
+  };
 
   const createFolderMutation = useMutation({
     mutationFn: async ({ name, parentId }: { name: string; parentId: number | null }) => {
@@ -327,73 +383,87 @@ function FlowsTab({ botId }: { botId: number }) {
     );
   };
 
+  const SortableFlowRow = ({ flow }: { flow: Flow }) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: flow.id });
+    const style = {
+      transform: CSS.Transform.toString(transform),
+      transition,
+      opacity: isDragging ? 0.5 : 1,
+    };
+
+    return (
+      <div
+        ref={setNodeRef}
+        style={style}
+        className="flex items-center gap-2 border-t py-3 px-3 hover-elevate"
+        data-testid={`flow-row-${flow.id}`}
+      >
+        <div {...attributes} {...listeners} className="cursor-grab text-muted-foreground hover:text-foreground">
+          <GripVertical className="w-4 h-4" />
+        </div>
+        <Checkbox 
+          checked={selectedFlows.includes(flow.id)}
+          onCheckedChange={(checked) => {
+            if (checked) setSelectedFlows([...selectedFlows, flow.id]);
+            else setSelectedFlows(selectedFlows.filter(id => id !== flow.id));
+          }}
+        />
+        <Link href={`/bot/${botId}/flow/${flow.id}`} className="flex-1">
+          <div className="flex items-center gap-2">
+            <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center">
+              <Play className="w-3 h-3 text-white" />
+            </div>
+            <span className="font-medium hover:text-primary cursor-pointer">{flow.name}</span>
+          </div>
+        </Link>
+        <div className="w-24 flex justify-center">
+          <Switch
+            checked={flow.isEnabled ?? true}
+            onCheckedChange={(checked) => updateStatusMutation.mutate({ flowId: flow.id, isEnabled: checked })}
+            data-testid={`toggle-flow-${flow.id}`}
+          />
+        </div>
+        <div className="w-40 text-sm text-muted-foreground">
+          {flow.updatedAt ? format(new Date(flow.updatedAt), 'yyyy-MM-dd') : '-'}
+        </div>
+        <div className="w-10">
+          {renderFlowMenu(flow)}
+        </div>
+      </div>
+    );
+  };
+
   const renderListView = () => (
     <div className="border rounded-lg overflow-hidden">
-      <table className="w-full">
-        <thead className="bg-muted/50">
-          <tr>
-            <th className="w-8 px-3 py-3">
-              <Checkbox 
-                checked={selectedFlows.length === filteredFlows.length && filteredFlows.length > 0}
-                onCheckedChange={(checked) => {
-                  if (checked) setSelectedFlows(filteredFlows.map(f => f.id));
-                  else setSelectedFlows([]);
-                }}
-              />
-            </th>
-            <th className="text-left px-3 py-3 font-medium text-sm">Name</th>
-            <th className="text-center px-3 py-3 font-medium text-sm w-24">Status</th>
-            <th className="text-left px-3 py-3 font-medium text-sm w-40">Modified</th>
-            <th className="w-10 px-3 py-3"></th>
-          </tr>
-        </thead>
-        <tbody>
-          {filteredFlows.length === 0 ? (
-            <tr>
-              <td colSpan={5} className="text-center py-12 text-muted-foreground">
-                No flows found. Create your first flow to get started.
-              </td>
-            </tr>
-          ) : (
-            filteredFlows.map(flow => (
-              <tr key={flow.id} className="border-t hover-elevate" data-testid={`flow-row-${flow.id}`}>
-                <td className="px-3 py-3">
-                  <Checkbox 
-                    checked={selectedFlows.includes(flow.id)}
-                    onCheckedChange={(checked) => {
-                      if (checked) setSelectedFlows([...selectedFlows, flow.id]);
-                      else setSelectedFlows(selectedFlows.filter(id => id !== flow.id));
-                    }}
-                  />
-                </td>
-                <td className="px-3 py-3">
-                  <Link href={`/bot/${botId}/flow/${flow.id}`}>
-                    <div className="flex items-center gap-2">
-                      <div className="w-6 h-6 rounded-full bg-amber-500 flex items-center justify-center">
-                        <Play className="w-3 h-3 text-white" />
-                      </div>
-                      <span className="font-medium hover:text-primary cursor-pointer">{flow.name}</span>
-                    </div>
-                  </Link>
-                </td>
-                <td className="px-3 py-3 text-center">
-                  <Switch
-                    checked={flow.isEnabled ?? true}
-                    onCheckedChange={(checked) => updateStatusMutation.mutate({ flowId: flow.id, isEnabled: checked })}
-                    data-testid={`toggle-flow-${flow.id}`}
-                  />
-                </td>
-                <td className="px-3 py-3 text-sm text-muted-foreground">
-                  {flow.updatedAt ? format(new Date(flow.updatedAt), 'yyyy-MM-dd') : '-'}
-                </td>
-                <td className="px-3 py-3">
-                  {renderFlowMenu(flow)}
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+      <div className="flex items-center gap-2 bg-muted/50 py-3 px-3">
+        <div className="w-4"></div>
+        <div className="w-5">
+          <Checkbox 
+            checked={selectedFlows.length === filteredFlows.length && filteredFlows.length > 0}
+            onCheckedChange={(checked) => {
+              if (checked) setSelectedFlows(filteredFlows.map(f => f.id));
+              else setSelectedFlows([]);
+            }}
+          />
+        </div>
+        <div className="flex-1 font-medium text-sm">Name</div>
+        <div className="w-24 text-center font-medium text-sm">Status</div>
+        <div className="w-40 font-medium text-sm">Modified</div>
+        <div className="w-10"></div>
+      </div>
+      {filteredFlows.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground">
+          No flows found. Create your first flow to get started.
+        </div>
+      ) : (
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <SortableContext items={filteredFlows.map(f => f.id)} strategy={verticalListSortingStrategy}>
+            {filteredFlows.map(flow => (
+              <SortableFlowRow key={flow.id} flow={flow} />
+            ))}
+          </SortableContext>
+        </DndContext>
+      )}
     </div>
   );
 

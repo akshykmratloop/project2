@@ -1,28 +1,31 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl, type UpdateFlowRequest } from "@shared/routes";
 
-export function useFlow(botId: number) {
+type UpdateFlowData = {
+  nodes?: any[];
+  edges?: any[];
+  name?: string;
+};
+
+export function useFlow(botId: number, flowId: number) {
   return useQuery({
-    queryKey: [api.flows.get.path, botId],
+    queryKey: ['/api/bots', botId, 'flows', flowId],
     queryFn: async () => {
-      const url = buildUrl(api.flows.get.path, { botId });
-      const res = await fetch(url, { credentials: "include" });
+      const res = await fetch(`/api/bots/${botId}/flows/${flowId}`, { credentials: "include" });
       if (res.status === 404) return null;
       if (res.status === 401) throw new Error("Unauthorized");
       if (!res.ok) throw new Error("Failed to fetch flow");
-      return api.flows.get.responses[200].parse(await res.json());
+      return res.json();
     },
-    enabled: !!botId && !isNaN(botId),
+    enabled: !!botId && !isNaN(botId) && !!flowId && !isNaN(flowId),
   });
 }
 
-export function useUpdateFlow(botId: number) {
+export function useUpdateFlow(botId: number, flowId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: UpdateFlowRequest) => {
-      const url = buildUrl(api.flows.update.path, { botId });
-      const res = await fetch(url, {
-        method: api.flows.update.method,
+    mutationFn: async (data: UpdateFlowData) => {
+      const res = await fetch(`/api/bots/${botId}/flows/${flowId}`, {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data),
         credentials: "include",
@@ -31,15 +34,15 @@ export function useUpdateFlow(botId: number) {
       if (!res.ok) {
         if (res.status === 401) throw new Error("Unauthorized");
         if (res.status === 400) {
-          const error = api.flows.update.responses[400].parse(await res.json());
+          const error = await res.json();
           throw new Error(error.message);
         }
         throw new Error("Failed to update flow");
       }
-      return api.flows.update.responses[200].parse(await res.json());
+      return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.flows.get.path, botId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'flows', flowId] });
     },
   });
 }

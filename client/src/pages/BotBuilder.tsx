@@ -79,7 +79,7 @@ function getLayoutedElements(nodes: Node[], edges: Edge[], direction = 'TB') {
   return { nodes: newNodes, edges };
 }
 
-function BuilderContent({ botId }: { botId: number }) {
+function BuilderContent({ botId, flowId }: { botId: number; flowId: number }) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
@@ -87,9 +87,9 @@ function BuilderContent({ botId }: { botId: number }) {
   const [showChatPreview, setShowChatPreview] = useState(false);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
-  const { data: flow, isLoading: isFlowLoading } = useFlow(botId);
+  const { data: flow, isLoading: isFlowLoading } = useFlow(botId, flowId);
   const { data: bot, isLoading: isBotLoading } = useBot(botId);
-  const { mutate: updateFlow, isPending: isSaving } = useUpdateFlow(botId);
+  const { mutate: updateFlow, isPending: isSaving } = useUpdateFlow(botId, flowId);
   const { toast } = useToast();
   
   const selectedNode = nodes.find(n => n.id === selectedNodeId) || null;
@@ -315,14 +315,15 @@ function BuilderContent({ botId }: { botId: number }) {
 }
 
 export default function BotBuilder() {
-  const [, params] = useRoute('/bot/:id/flow');
+  const [, params] = useRoute('/bot/:id/flow/:flowId');
   const botId = params ? parseInt(params.id) : 0;
+  const flowId = params ? parseInt(params.flowId) : 0;
 
   return (
     <ReactFlowProvider>
       <div className="h-screen w-screen bg-background flex flex-col overflow-hidden">
-        {botId ? (
-          <BuilderContent botId={botId} />
+        {botId && flowId ? (
+          <BuilderContent botId={botId} flowId={flowId} />
         ) : (
           <div className="flex items-center justify-center h-full">
             <Loader2 className="w-8 h-8 animate-spin" />
