@@ -10,6 +10,15 @@ import CustomFieldsManager from '@/components/tools/CustomFieldsManager';
 import TriggersManager from '@/components/tools/TriggersManager';
 import DripCampaignsManager from '@/components/tools/DripCampaignsManager';
 import MagicLinksManager from '@/components/tools/MagicLinksManager';
+import AudienceSegmentsManager from '@/components/tools/AudienceSegmentsManager';
+import PollsManager from '@/components/tools/PollsManager';
+import SurveysManager from '@/components/tools/SurveysManager';
+import ABTestsManager from '@/components/tools/ABTestsManager';
+import BroadcastsManager from '@/components/tools/BroadcastsManager';
+import AppointmentsManager from '@/components/tools/AppointmentsManager';
+import KeywordsManager from '@/components/tools/KeywordsManager';
+import LiveChatManager from '@/components/tools/LiveChatManager';
+import SmartDelaysManager from '@/components/tools/SmartDelaysManager';
 
 const toolComponents: Record<string, React.ComponentType> = {
   'qr-generator': QRCodeGenerator,
@@ -20,6 +29,15 @@ const toolComponents: Record<string, React.ComponentType> = {
   'triggers-actions': TriggersManager,
   'drip-campaigns': DripCampaignsManager,
   'magic-links': MagicLinksManager,
+  'audience-segments': AudienceSegmentsManager,
+  'poll-manager': PollsManager,
+  'questionnaires': SurveysManager,
+  'ab-testing': ABTestsManager,
+  'broadcasts': BroadcastsManager,
+  'appointment-scheduling': AppointmentsManager,
+  'keywords': KeywordsManager,
+  'live-chat-handoff': LiveChatManager,
+  'smart-delays': SmartDelaysManager,
 };
 
 const toolNames: Record<string, string> = {
@@ -31,6 +49,15 @@ const toolNames: Record<string, string> = {
   'triggers-actions': 'Triggers & Actions',
   'drip-campaigns': 'Drip Campaigns',
   'magic-links': 'Magic Links',
+  'audience-segments': 'Audience Segments',
+  'poll-manager': 'Poll Manager',
+  'questionnaires': 'Surveys & Questionnaires',
+  'ab-testing': 'A/B Testing',
+  'broadcasts': 'Broadcasts',
+  'appointment-scheduling': 'Appointment Scheduling',
+  'keywords': 'Keywords',
+  'live-chat-handoff': 'Live Chat Handoff',
+  'smart-delays': 'Smart Delays',
 };
 
 export default function ToolConfiguration() {

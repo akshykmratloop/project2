@@ -372,6 +372,22 @@ const tools: Tool[] = [
     category: 'integrations',
   },
   {
+    id: 'broadcasts',
+    name: 'Broadcasts',
+    description: 'Send messages to all or segmented contacts. Schedule campaigns and track delivery rates.',
+    icon: <Megaphone className="w-6 h-6" />,
+    color: '#F97316',
+    category: 'engagement',
+  },
+  {
+    id: 'keywords',
+    name: 'Keyword Triggers',
+    description: 'Set up automatic responses based on user keywords. Route conversations to the right flows.',
+    icon: <MessageSquarePlus className="w-6 h-6" />,
+    color: '#3B82F6',
+    category: 'automation',
+  },
+  {
     id: 'email-sequences',
     name: 'Email Sequences',
     description: 'Create email automation sequences that work alongside your chat flows. Omnichannel engagement.',
