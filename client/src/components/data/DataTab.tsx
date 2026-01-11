@@ -19,6 +19,7 @@ import type { Tag as TagType, CustomFieldDefinition } from '@shared/schema';
 
 interface DataTabProps {
   botId: number;
+  defaultTab?: 'tags' | 'fields';
 }
 
 const TAG_COLORS = [
@@ -42,7 +43,7 @@ const FIELD_TYPES = [
   { value: 'select', label: 'Dropdown', icon: List },
 ];
 
-export function DataTab({ botId }: DataTabProps) {
+export function DataTab({ botId, defaultTab = 'tags' }: DataTabProps) {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [isTagDialogOpen, setIsTagDialogOpen] = useState(false);
@@ -210,7 +211,7 @@ export function DataTab({ botId }: DataTabProps) {
   const customFields = fields?.filter(f => !f.isSystem) || [];
 
   return (
-    <Tabs defaultValue="tags" className="w-full">
+    <Tabs defaultValue={defaultTab} className="w-full">
       <TabsList className="grid w-full grid-cols-2 mb-6">
         <TabsTrigger value="tags" className="gap-2" data-testid="tab-tags">
           <Tag className="w-4 h-4" />

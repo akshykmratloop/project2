@@ -1,6 +1,7 @@
 import { 
   bots, flows, contacts, contactIdentities, contactFootprints, contactMergeEvents,
   tags, tagAssignments, customFieldDefinitions, customFieldValues, behaviorRules,
+  flowFolders, errorLogs,
   type Bot, type InsertBot, 
   type Flow, type InsertFlow, 
   type UpdateFlowRequest,
@@ -14,7 +15,9 @@ import {
   type CustomFieldDefinition, type InsertCustomFieldDefinition,
   type CustomFieldValue, type InsertCustomFieldValue,
   type BehaviorRule, type InsertBehaviorRule,
-  type EntityType, type TagSource
+  type EntityType, type TagSource,
+  type FlowFolder, type InsertFlowFolder,
+  type ErrorLog, type InsertErrorLog
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, inArray, sql, desc } from "drizzle-orm";
@@ -94,6 +97,24 @@ export interface IStorage {
 
   // Seed system tags and fields
   seedSystemTagsAndFields(botId: number): Promise<void>;
+
+  // Flow Folders
+  createFlowFolder(folder: InsertFlowFolder): Promise<FlowFolder>;
+  getFlowFolders(botId: number): Promise<FlowFolder[]>;
+  getFlowFolder(id: number): Promise<FlowFolder | undefined>;
+  updateFlowFolder(id: number, data: Partial<InsertFlowFolder>): Promise<FlowFolder>;
+  deleteFlowFolder(id: number): Promise<void>;
+
+  // Flows (extended)
+  getFlowsByBot(botId: number): Promise<Flow[]>;
+  updateFlowStatus(flowId: number, isEnabled: boolean): Promise<Flow>;
+  moveFlowToFolder(flowId: number, folderId: number | null): Promise<Flow>;
+  duplicateFlow(flowId: number): Promise<Flow>;
+
+  // Error Logs
+  createErrorLog(log: InsertErrorLog): Promise<ErrorLog>;
+  getErrorLogs(botId: number, params?: { channel?: string; flowId?: number; limit?: number; offset?: number }): Promise<{ logs: ErrorLog[]; total: number }>;
+  getErrorLog(id: number): Promise<ErrorLog | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -810,6 +831,118 @@ export class DatabaseStorage implements IStorage {
     ];
     
     await db.insert(customFieldDefinitions).values(systemFields);
+  }
+
+  // ==========================================
+  // FLOW FOLDERS IMPLEMENTATION
+  // ==========================================
+
+  async createFlowFolder(folder: InsertFlowFolder): Promise<FlowFolder> {
+    const [created] = await db.insert(flowFolders).values(folder).returning();
+    return created;
+  }
+
+  async getFlowFolders(botId: number): Promise<FlowFolder[]> {
+    return db.select().from(flowFolders).where(eq(flowFolders.botId, botId));
+  }
+
+  async getFlowFolder(id: number): Promise<FlowFolder | undefined> {
+    const [folder] = await db.select().from(flowFolders).where(eq(flowFolders.id, id));
+    return folder;
+  }
+
+  async updateFlowFolder(id: number, data: Partial<InsertFlowFolder>): Promise<FlowFolder> {
+    const [updated] = await db.update(flowFolders)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(flowFolders.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteFlowFolder(id: number): Promise<void> {
+    // Move all flows in this folder to unfiled
+    await db.update(flows).set({ folderId: null }).where(eq(flows.folderId, id));
+    await db.delete(flowFolders).where(eq(flowFolders.id, id));
+  }
+
+  // ==========================================
+  // EXTENDED FLOWS IMPLEMENTATION
+  // ==========================================
+
+  async getFlowsByBot(botId: number): Promise<Flow[]> {
+    return db.select().from(flows).where(eq(flows.botId, botId)).orderBy(desc(flows.updatedAt));
+  }
+
+  async updateFlowStatus(flowId: number, isEnabled: boolean): Promise<Flow> {
+    const [updated] = await db.update(flows)
+      .set({ isEnabled, updatedAt: new Date() })
+      .where(eq(flows.id, flowId))
+      .returning();
+    return updated;
+  }
+
+  async moveFlowToFolder(flowId: number, folderId: number | null): Promise<Flow> {
+    const [updated] = await db.update(flows)
+      .set({ folderId, updatedAt: new Date() })
+      .where(eq(flows.id, flowId))
+      .returning();
+    return updated;
+  }
+
+  async duplicateFlow(flowId: number): Promise<Flow> {
+    const [original] = await db.select().from(flows).where(eq(flows.id, flowId));
+    if (!original) throw new Error('Flow not found');
+    
+    const [duplicated] = await db.insert(flows).values({
+      botId: original.botId,
+      name: `${original.name} (Copy)`,
+      folderId: original.folderId,
+      isEnabled: false,
+      nodes: original.nodes,
+      edges: original.edges,
+    }).returning();
+    return duplicated;
+  }
+
+  // ==========================================
+  // ERROR LOGS IMPLEMENTATION
+  // ==========================================
+
+  async createErrorLog(log: InsertErrorLog): Promise<ErrorLog> {
+    const [created] = await db.insert(errorLogs).values(log).returning();
+    return created;
+  }
+
+  async getErrorLogs(botId: number, params?: { channel?: string; flowId?: number; limit?: number; offset?: number }): Promise<{ logs: ErrorLog[]; total: number }> {
+    const conditions = [eq(errorLogs.botId, botId)];
+    
+    if (params?.channel) {
+      conditions.push(eq(errorLogs.channel, params.channel));
+    }
+    if (params?.flowId) {
+      conditions.push(eq(errorLogs.flowId, params.flowId));
+    }
+
+    const limit = params?.limit || 50;
+    const offset = params?.offset || 0;
+
+    const [{ count }] = await db.select({ count: sql<number>`count(*)` })
+      .from(errorLogs)
+      .where(and(...conditions));
+
+    const logs = await db.select()
+      .from(errorLogs)
+      .where(and(...conditions))
+      .orderBy(desc(errorLogs.createdAt))
+      .limit(limit)
+      .offset(offset);
+
+    return { logs, total: Number(count) };
+  }
+
+  async getErrorLog(id: number): Promise<ErrorLog | undefined> {
+    const [log] = await db.select().from(errorLogs).where(eq(errorLogs.id, id));
+    return log;
   }
 }
 

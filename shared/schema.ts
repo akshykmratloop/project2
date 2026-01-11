@@ -210,13 +210,41 @@ export const bots = pgTable("bots", {
 });
 
 // Flow versions for the bots (nodes and edges)
+// Flow folders for organizing flows
+export const flowFolders = pgTable("flow_folders", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id),
+  name: text("name").notNull(),
+  color: text("color").default("#6366f1"),
+  parentId: integer("parent_id"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const flows = pgTable("flows", {
   id: serial("id").primaryKey(),
   botId: integer("bot_id").notNull().references(() => bots.id),
   name: text("name").notNull().default("Main Flow"),
+  folderId: integer("folder_id").references(() => flowFolders.id),
+  isEnabled: boolean("is_enabled").default(true),
   nodes: jsonb("nodes").default([]).notNull(), // React Flow nodes
   edges: jsonb("edges").default([]).notNull(), // React Flow edges
   updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Error logs for tracking outbound message delivery failures
+export const errorLogs = pgTable("error_logs", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id),
+  flowId: integer("flow_id").references(() => flows.id),
+  channel: text("channel").notNull(), // whatsapp, messenger, etc.
+  contactId: text("contact_id"),
+  errorType: text("error_type").notNull(), // delivery_failed, api_error, rate_limited, invalid_recipient, etc.
+  errorCode: text("error_code"),
+  errorMessage: text("error_message").notNull(),
+  payload: jsonb("payload").default({}), // Original message payload
+  metadata: jsonb("metadata").default({}), // Additional context
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 // Relations
@@ -234,12 +262,18 @@ export const flowsRelations = relations(flows, ({ one }) => ({
 // Schemas
 export const insertBotSchema = createInsertSchema(bots).omit({ id: true, createdAt: true });
 export const insertFlowSchema = createInsertSchema(flows).omit({ id: true, updatedAt: true });
+export const insertFlowFolderSchema = createInsertSchema(flowFolders).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertErrorLogSchema = createInsertSchema(errorLogs).omit({ id: true, createdAt: true });
 
 // Types
 export type Bot = typeof bots.$inferSelect;
 export type InsertBot = z.infer<typeof insertBotSchema>;
 export type Flow = typeof flows.$inferSelect;
 export type InsertFlow = z.infer<typeof insertFlowSchema>;
+export type FlowFolder = typeof flowFolders.$inferSelect;
+export type InsertFlowFolder = z.infer<typeof insertFlowFolderSchema>;
+export type ErrorLog = typeof errorLogs.$inferSelect;
+export type InsertErrorLog = z.infer<typeof insertErrorLogSchema>;
 
 // API Types
 export type CreateBotRequest = InsertBot;

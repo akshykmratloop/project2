@@ -5,7 +5,9 @@ import {
   contacts, contactIdentities, contactFootprints,
   contactSearchSchema, mergeContactsSchema,
   insertTagSchema, insertCustomFieldDefinitionSchema, insertBehaviorRuleSchema,
-  tags, customFieldDefinitions, behaviorRules, tagAssignments, customFieldValues
+  insertFlowFolderSchema, insertErrorLogSchema,
+  tags, customFieldDefinitions, behaviorRules, tagAssignments, customFieldValues,
+  flowFolders, errorLogs
 } from './schema';
 
 export const errorSchemas = {
@@ -84,6 +86,14 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/flows',
+      responses: {
+        200: z.array(z.custom<typeof flows.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
     update: {
       method: 'PUT' as const,
       path: '/api/bots/:botId/flow',
@@ -91,6 +101,115 @@ export const api = {
       responses: {
         200: z.custom<typeof flows.$inferSelect>(),
         400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    updateStatus: {
+      method: 'PATCH' as const,
+      path: '/api/flows/:id/status',
+      input: z.object({ isEnabled: z.boolean() }),
+      responses: {
+        200: z.custom<typeof flows.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    moveToFolder: {
+      method: 'PATCH' as const,
+      path: '/api/flows/:id/folder',
+      input: z.object({ folderId: z.number().nullable() }),
+      responses: {
+        200: z.custom<typeof flows.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    duplicate: {
+      method: 'POST' as const,
+      path: '/api/flows/:id/duplicate',
+      responses: {
+        201: z.custom<typeof flows.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    rename: {
+      method: 'PATCH' as const,
+      path: '/api/flows/:id/rename',
+      input: z.object({ name: z.string().min(1) }),
+      responses: {
+        200: z.custom<typeof flows.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/flows/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  flowFolders: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/folders',
+      responses: {
+        200: z.array(z.custom<typeof flowFolders.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/folders',
+      input: insertFlowFolderSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof flowFolders.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/folders/:id',
+      input: insertFlowFolderSchema.partial(),
+      responses: {
+        200: z.custom<typeof flowFolders.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/folders/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  errorLogs: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/error-logs',
+      responses: {
+        200: z.object({
+          logs: z.array(z.custom<typeof errorLogs.$inferSelect>()),
+          total: z.number(),
+        }),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/error-logs/:id',
+      responses: {
+        200: z.custom<typeof errorLogs.$inferSelect>(),
+        404: errorSchemas.notFound,
         401: errorSchemas.unauthorized,
       },
     },
