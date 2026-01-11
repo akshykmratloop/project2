@@ -6,6 +6,7 @@ import { z } from "zod";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { registerImageRoutes } from "./replit_integrations/image";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import type { Bot, ChannelType, ContactStatus, EntityType, TagSource } from "@shared/schema";
 
 // Helper to sanitize bot data - remove all credential fields and add status flags
@@ -38,6 +39,9 @@ export async function registerRoutes(
   // Register AI Integrations
   registerChatRoutes(app);
   registerImageRoutes(app);
+  
+  // Register Object Storage Routes
+  registerObjectStorageRoutes(app);
 
   // Bot Routes - Protected by Auth
   app.get(api.bots.list.path, isAuthenticated, async (req, res) => {
@@ -261,6 +265,24 @@ export async function registerRoutes(
     }
     try {
       const input = api.flows.update.input.parse(req.body);
+      
+      // Check for duplicate names if name is being changed
+      if (input.name && input.name !== flow.name) {
+        const existingFlows = await storage.getFlowsByBot(botId);
+        const targetFolderId = input.folderId !== undefined ? input.folderId : flow.folderId;
+        const duplicate = existingFlows.find(f => 
+          f.id !== flowId &&
+          f.name.toLowerCase() === input.name!.toLowerCase() && 
+          f.folderId === targetFolderId
+        );
+        if (duplicate) {
+          return res.status(409).json({ 
+            message: 'A flow with this name already exists in this folder',
+            field: 'name'
+          });
+        }
+      }
+      
       const updated = await storage.updateFlowById(flowId, input);
       res.json(updated);
     } catch (err) {
@@ -310,6 +332,21 @@ export async function registerRoutes(
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const input = api.flows.moveToFolder.input.parse(req.body);
+    
+    // Check for duplicate names in target folder
+    const existingFlows = await storage.getFlowsByBot(flow.botId);
+    const duplicate = existingFlows.find(f => 
+      f.id !== flowId &&
+      f.name.toLowerCase() === flow.name.toLowerCase() && 
+      f.folderId === input.folderId
+    );
+    if (duplicate) {
+      return res.status(409).json({ 
+        message: 'A flow with this name already exists in the target folder',
+        field: 'folderId'
+      });
+    }
+    
     const updated = await storage.moveFlowToFolder(flowId, input.folderId);
     res.json(updated);
   });
@@ -349,6 +386,23 @@ export async function registerRoutes(
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const input = api.flows.rename.input.parse(req.body);
+    
+    // Check for duplicate names in the same folder
+    if (input.name !== flow.name) {
+      const existingFlows = await storage.getFlowsByBot(flow.botId);
+      const duplicate = existingFlows.find(f => 
+        f.id !== flowId &&
+        f.name.toLowerCase() === input.name.toLowerCase() && 
+        f.folderId === flow.folderId
+      );
+      if (duplicate) {
+        return res.status(409).json({ 
+          message: 'A flow with this name already exists in this folder',
+          field: 'name'
+        });
+      }
+    }
+    
     const updated = await storage.updateFlow(flow.botId, { name: input.name });
     res.json(updated);
   });
@@ -424,6 +478,19 @@ export async function registerRoutes(
     }
     try {
       const input = api.flowFolders.create.input.parse(req.body);
+      
+      // Check for duplicate folder names
+      const existingFolders = await storage.getFlowFolders(botId);
+      const duplicate = existingFolders.find(f => 
+        f.name.toLowerCase() === input.name.toLowerCase()
+      );
+      if (duplicate) {
+        return res.status(409).json({ 
+          message: 'A folder with this name already exists',
+          field: 'name'
+        });
+      }
+      
       const folder = await storage.createFlowFolder({ ...input, botId });
       res.status(201).json(folder);
     } catch (err) {
@@ -453,6 +520,22 @@ export async function registerRoutes(
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const input = api.flowFolders.update.input.parse(req.body);
+    
+    // Check for duplicate folder names if name is being changed
+    if (input.name && input.name !== folder.name) {
+      const existingFolders = await storage.getFlowFolders(folder.botId);
+      const duplicate = existingFolders.find(f => 
+        f.id !== folderId &&
+        f.name.toLowerCase() === input.name!.toLowerCase()
+      );
+      if (duplicate) {
+        return res.status(409).json({ 
+          message: 'A folder with this name already exists',
+          field: 'name'
+        });
+      }
+    }
+    
     const updated = await storage.updateFlowFolder(folderId, input);
     res.json(updated);
   });

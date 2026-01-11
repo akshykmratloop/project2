@@ -290,6 +290,46 @@ function FlowsTab({ botId }: { botId: number }) {
     },
   });
 
+  const reorderFoldersMutation = useMutation({
+    mutationFn: async (folderIds: number[]) => {
+      return apiRequest('PATCH', `/api/bots/${botId}/folders/reorder`, { folderIds });
+    },
+    onMutate: async (folderIds: number[]) => {
+      await queryClient.cancelQueries({ queryKey: ['/api/bots', botId, 'folders'] });
+      const previousFolders = queryClient.getQueryData<FlowFolder[]>(['/api/bots', botId, 'folders']);
+      if (previousFolders) {
+        const reorderedFolders = folderIds
+          .map(id => previousFolders.find(f => f.id === id))
+          .filter((f): f is FlowFolder => f !== undefined);
+        const otherFolders = previousFolders.filter(f => !folderIds.includes(f.id));
+        queryClient.setQueryData(['/api/bots', botId, 'folders'], [...reorderedFolders, ...otherFolders]);
+      }
+      return { previousFolders };
+    },
+    onError: (_err, _folderIds, context) => {
+      if (context?.previousFolders) {
+        queryClient.setQueryData(['/api/bots', botId, 'folders'], context.previousFolders);
+      }
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'folders'] });
+    },
+  });
+
+  const handleFolderDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const rootFolders = buildFolderTree(null);
+    const oldIndex = rootFolders.findIndex(f => f.id === active.id);
+    const newIndex = rootFolders.findIndex(f => f.id === over.id);
+    
+    if (oldIndex !== -1 && newIndex !== -1) {
+      const newOrder = arrayMove(rootFolders, oldIndex, newIndex);
+      reorderFoldersMutation.mutate(newOrder.map(f => f.id));
+    }
+  };
+
   const filteredFlows = flowsList?.filter(flow => {
     const matchesSearch = flow.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesFolder = 
@@ -324,14 +364,14 @@ function FlowsTab({ botId }: { botId: number }) {
     setFolderDeleteDialog({ open: true, folderId: folder.id, name: folder.name, flowCount });
   };
 
-  const renderFolderItem = (folder: FlowFolder, level: number = 0) => {
+  const renderFolderItem = (folder: FlowFolder, level: number) => {
     const folderFlows = flowsList?.filter(f => f.folderId === folder.id) || [];
     const childFolders = buildFolderTree(folder.id);
     
     return (
       <div key={folder.id}>
         <div 
-          className={`w-full flex items-center gap-2 px-2 py-1.5 rounded text-sm text-left hover-elevate group ${selectedFolder === folder.id ? 'bg-accent' : ''}`}
+          className={`w-full flex items-center gap-1 px-2 py-1.5 rounded text-sm text-left hover-elevate group ${selectedFolder === folder.id ? 'bg-accent' : ''}`}
           style={{ paddingLeft: `${8 + level * 16}px` }}
         >
           <button
@@ -379,6 +419,74 @@ function FlowsTab({ botId }: { botId: number }) {
           </DropdownMenu>
         </div>
         {childFolders.map(child => renderFolderItem(child, level + 1))}
+      </div>
+    );
+  };
+
+  const SortableFolderItem = ({ folder }: { folder: FlowFolder }) => {
+    const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: folder.id });
+    const style = {
+      transform: CSS.Transform.toString(transform),
+      transition,
+      opacity: isDragging ? 0.5 : 1,
+    };
+    
+    const folderFlows = flowsList?.filter(f => f.folderId === folder.id) || [];
+    const childFolders = buildFolderTree(folder.id);
+    
+    return (
+      <div ref={setNodeRef} style={style}>
+        <div 
+          className={`w-full flex items-center gap-1 px-2 py-1.5 rounded text-sm text-left hover-elevate group ${selectedFolder === folder.id ? 'bg-accent' : ''}`}
+        >
+          <div {...attributes} {...listeners} className="cursor-grab text-muted-foreground hover:text-foreground">
+            <GripVertical className="w-3 h-3" />
+          </div>
+          <button
+            onClick={() => setSelectedFolder(folder.id)}
+            className="flex-1 flex items-center gap-2 text-left"
+            data-testid={`folder-${folder.id}`}
+          >
+            {childFolders.length > 0 ? (
+              <FolderOpen className="w-4 h-4" style={{ color: folder.color || '#6366f1' }} />
+            ) : (
+              <Folder className="w-4 h-4" style={{ color: folder.color || '#6366f1' }} />
+            )}
+            <span className="truncate flex-1">{folder.name}</span>
+            <Badge variant="secondary" className="text-xs">{folderFlows.length}</Badge>
+          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-6 w-6 opacity-0 group-hover:opacity-100"
+                data-testid={`folder-menu-${folder.id}`}
+              >
+                <MoreVertical className="w-3 h-3" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => setFolderRenameDialog({ open: true, folderId: folder.id, name: folder.name })}>
+                <Edit className="w-4 h-4 mr-2" />
+                Rename Folder
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setFolderMoveDialog({ open: true, folderId: folder.id })}>
+                <FolderInput className="w-4 h-4 mr-2" />
+                Move Folder
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem 
+                className="text-destructive"
+                onClick={() => openDeleteFolderDialog(folder)}
+              >
+                <Trash2 className="w-4 h-4 mr-2" />
+                Delete Folder
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+        {childFolders.map(child => renderFolderItem(child, 1))}
       </div>
     );
   };
@@ -644,7 +752,13 @@ function FlowsTab({ botId }: { botId: number }) {
 
         <Separator className="my-2" />
 
-        {buildFolderTree(null).map(folder => renderFolderItem(folder))}
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleFolderDragEnd}>
+          <SortableContext items={buildFolderTree(null).map(f => f.id)} strategy={verticalListSortingStrategy}>
+            {buildFolderTree(null).map(folder => (
+              <SortableFolderItem key={folder.id} folder={folder} />
+            ))}
+          </SortableContext>
+        </DndContext>
       </div>
 
       <div className="flex-1 pl-4 space-y-4">

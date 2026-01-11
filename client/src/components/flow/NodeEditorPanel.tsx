@@ -6,6 +6,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { useUpload } from '@/hooks/use-upload';
 import { 
   X, 
   Plus,
@@ -44,7 +45,9 @@ import {
   Webhook,
   MoreHorizontal,
   Wrench,
-  GripVertical
+  GripVertical,
+  Upload,
+  Loader2
 } from 'lucide-react';
 import { SiWhatsapp, SiMessenger, SiInstagram, SiTelegram } from 'react-icons/si';
 
@@ -143,19 +146,61 @@ type MenuLevel = 'main' | 'file' | 'actions' | 'inbox' | 'trigger' | 'tools';
 function ImageBlockEditor({ block, onUpdate }: { block: ContentBlock; onUpdate: (payload: Record<string, any>) => void }) {
   const [imageError, setImageError] = useState(false);
   const url = block.payload.url || '';
+  const { uploadFile, isUploading, error } = useUpload({
+    onSuccess: (response) => {
+      onUpdate({ ...block.payload, url: response.objectPath });
+    },
+  });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setImageError(false);
+      const result = await uploadFile(file);
+      if (!result) {
+        setImageError(true);
+      }
+    }
+  };
   
   return (
     <div className="space-y-2">
-      <Input
-        value={url}
-        onChange={(e) => {
-          setImageError(false);
-          onUpdate({ ...block.payload, url: e.target.value });
-        }}
-        placeholder="Image URL (https://...)"
-        className="text-sm"
-        data-testid="input-image-url"
-      />
+      <div className="flex gap-2">
+        <Input
+          value={url}
+          onChange={(e) => {
+            setImageError(false);
+            onUpdate({ ...block.payload, url: e.target.value });
+          }}
+          placeholder="Image URL (https://...)"
+          className="text-sm flex-1"
+          data-testid="input-image-url"
+        />
+        <label>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleFileChange}
+            className="hidden"
+            data-testid="input-image-file"
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            disabled={isUploading}
+            asChild
+          >
+            <span>
+              {isUploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+            </span>
+          </Button>
+        </label>
+      </div>
       <Input
         value={block.payload.caption || ''}
         onChange={(e) => onUpdate({ ...block.payload, caption: e.target.value })}
@@ -176,6 +221,238 @@ function ImageBlockEditor({ block, onUpdate }: { block: ContentBlock; onUpdate: 
       {imageError && url && (
         <div className="mt-2 p-2 text-xs text-muted-foreground bg-muted rounded">
           Unable to load image preview
+        </div>
+      )}
+      {error && (
+        <div className="mt-2 p-2 text-xs text-destructive bg-destructive/10 rounded">
+          Upload failed: {error.message}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function VideoBlockEditor({ block, onUpdate }: { block: ContentBlock; onUpdate: (payload: Record<string, any>) => void }) {
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const url = block.payload.url || '';
+  const { uploadFile, isUploading } = useUpload({
+    onSuccess: (response) => {
+      setUploadError(null);
+      onUpdate({ ...block.payload, url: response.objectPath });
+    },
+    onError: (error) => {
+      setUploadError(error.message);
+    },
+  });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setUploadError(null);
+      await uploadFile(file);
+    }
+  };
+  
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <Input
+          value={url}
+          onChange={(e) => onUpdate({ ...block.payload, url: e.target.value })}
+          placeholder="Video URL (https://...)"
+          className="text-sm flex-1"
+          data-testid="input-video-url"
+        />
+        <label>
+          <input
+            type="file"
+            accept="video/*"
+            onChange={handleFileChange}
+            className="hidden"
+            data-testid="input-video-file"
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            disabled={isUploading}
+            asChild
+          >
+            <span>
+              {isUploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+            </span>
+          </Button>
+        </label>
+      </div>
+      <Input
+        value={block.payload.caption || ''}
+        onChange={(e) => onUpdate({ ...block.payload, caption: e.target.value })}
+        placeholder="Caption (optional)"
+        className="text-sm"
+        data-testid="input-video-caption"
+      />
+      {url && (
+        <div className="mt-2 p-2 text-xs text-muted-foreground bg-muted rounded flex items-center gap-2">
+          <Video className="w-4 h-4" />
+          <span className="truncate">{url.split('/').pop() || 'Video file'}</span>
+        </div>
+      )}
+      {uploadError && (
+        <div className="mt-2 p-2 text-xs text-destructive bg-destructive/10 rounded">
+          Upload failed: {uploadError}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AudioBlockEditor({ block, onUpdate }: { block: ContentBlock; onUpdate: (payload: Record<string, any>) => void }) {
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const url = block.payload.url || '';
+  const { uploadFile, isUploading } = useUpload({
+    onSuccess: (response) => {
+      setUploadError(null);
+      onUpdate({ ...block.payload, url: response.objectPath });
+    },
+    onError: (error) => {
+      setUploadError(error.message);
+    },
+  });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setUploadError(null);
+      await uploadFile(file);
+    }
+  };
+  
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <Input
+          value={url}
+          onChange={(e) => onUpdate({ ...block.payload, url: e.target.value })}
+          placeholder="Audio URL (https://...)"
+          className="text-sm flex-1"
+          data-testid="input-audio-url"
+        />
+        <label>
+          <input
+            type="file"
+            accept="audio/*"
+            onChange={handleFileChange}
+            className="hidden"
+            data-testid="input-audio-file"
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            disabled={isUploading}
+            asChild
+          >
+            <span>
+              {isUploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+            </span>
+          </Button>
+        </label>
+      </div>
+      {url && (
+        <div className="mt-2 p-2 text-xs text-muted-foreground bg-muted rounded flex items-center gap-2">
+          <Volume2 className="w-4 h-4" />
+          <span className="truncate">{url.split('/').pop() || 'Audio file'}</span>
+        </div>
+      )}
+      {uploadError && (
+        <div className="mt-2 p-2 text-xs text-destructive bg-destructive/10 rounded">
+          Upload failed: {uploadError}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DocumentBlockEditor({ block, onUpdate }: { block: ContentBlock; onUpdate: (payload: Record<string, any>) => void }) {
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const url = block.payload.url || '';
+  const { uploadFile, isUploading } = useUpload({
+    onSuccess: (response) => {
+      setUploadError(null);
+      onUpdate({ ...block.payload, url: response.objectPath, filename: response.metadata.name });
+    },
+    onError: (error) => {
+      setUploadError(error.message);
+    },
+  });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setUploadError(null);
+      await uploadFile(file);
+    }
+  };
+  
+  return (
+    <div className="space-y-2">
+      <div className="flex gap-2">
+        <Input
+          value={url}
+          onChange={(e) => onUpdate({ ...block.payload, url: e.target.value })}
+          placeholder="Document URL (https://...)"
+          className="text-sm flex-1"
+          data-testid="input-document-url"
+        />
+        <label>
+          <input
+            type="file"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt"
+            onChange={handleFileChange}
+            className="hidden"
+            data-testid="input-document-file"
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            disabled={isUploading}
+            asChild
+          >
+            <span>
+              {isUploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4" />
+              )}
+            </span>
+          </Button>
+        </label>
+      </div>
+      <Input
+        value={block.payload.filename || ''}
+        onChange={(e) => onUpdate({ ...block.payload, filename: e.target.value })}
+        placeholder="Filename (optional)"
+        className="text-sm"
+        data-testid="input-document-filename"
+      />
+      {url && (
+        <div className="mt-2 p-2 text-xs text-muted-foreground bg-muted rounded flex items-center gap-2">
+          <FileText className="w-4 h-4" />
+          <span className="truncate">{block.payload.filename || url.split('/').pop() || 'Document'}</span>
+        </div>
+      )}
+      {uploadError && (
+        <div className="mt-2 p-2 text-xs text-destructive bg-destructive/10 rounded">
+          Upload failed: {uploadError}
         </div>
       )}
     </div>
@@ -523,49 +800,20 @@ export function NodeEditorPanel({ node, onClose, onUpdateNode }: NodeEditorPanel
                                 onUpdate={(payload) => handleUpdateBlock(block.id, payload)} 
                               />
                             ) : block.type === 'video' ? (
-                              <div className="space-y-2">
-                                <Input
-                                  value={block.payload.url || ''}
-                                  onChange={(e) => handleUpdateBlock(block.id, { ...block.payload, url: e.target.value })}
-                                  placeholder="Video URL (https://...)"
-                                  className="text-sm"
-                                  data-testid="input-video-url"
-                                />
-                                <Input
-                                  value={block.payload.caption || ''}
-                                  onChange={(e) => handleUpdateBlock(block.id, { ...block.payload, caption: e.target.value })}
-                                  placeholder="Caption (optional)"
-                                  className="text-sm"
-                                  data-testid="input-video-caption"
-                                />
-                              </div>
+                              <VideoBlockEditor 
+                                block={block} 
+                                onUpdate={(payload) => handleUpdateBlock(block.id, payload)} 
+                              />
                             ) : block.type === 'audio' ? (
-                              <div className="space-y-2">
-                                <Input
-                                  value={block.payload.url || ''}
-                                  onChange={(e) => handleUpdateBlock(block.id, { ...block.payload, url: e.target.value })}
-                                  placeholder="Audio URL (https://...)"
-                                  className="text-sm"
-                                  data-testid="input-audio-url"
-                                />
-                              </div>
+                              <AudioBlockEditor 
+                                block={block} 
+                                onUpdate={(payload) => handleUpdateBlock(block.id, payload)} 
+                              />
                             ) : block.type === 'document' || block.type === 'file' ? (
-                              <div className="space-y-2">
-                                <Input
-                                  value={block.payload.url || ''}
-                                  onChange={(e) => handleUpdateBlock(block.id, { ...block.payload, url: e.target.value })}
-                                  placeholder="File URL (https://...)"
-                                  className="text-sm"
-                                  data-testid="input-file-url"
-                                />
-                                <Input
-                                  value={block.payload.filename || ''}
-                                  onChange={(e) => handleUpdateBlock(block.id, { ...block.payload, filename: e.target.value })}
-                                  placeholder="Filename (e.g., document.pdf)"
-                                  className="text-sm"
-                                  data-testid="input-file-name"
-                                />
-                              </div>
+                              <DocumentBlockEditor 
+                                block={block} 
+                                onUpdate={(payload) => handleUpdateBlock(block.id, payload)} 
+                              />
                             ) : block.type === 'options_list' ? (
                               <div className="space-y-2">
                                 <Input
