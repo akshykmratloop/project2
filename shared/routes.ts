@@ -7,8 +7,16 @@ import {
   insertTagSchema, insertCustomFieldDefinitionSchema, insertBehaviorRuleSchema,
   insertFlowFolderSchema, insertErrorLogSchema, insertWebhookSchema, insertEntryPointSchema,
   insertTriggerSchema, insertDripCampaignSchema, insertMagicLinkSchema,
+  insertAudienceSegmentSchema, insertPollSchema, insertSurveySchema, insertAbTestSchema,
+  insertBroadcastSchema, insertAppointmentSchema, insertKeywordSchema, insertLiveChatSessionSchema,
+  insertCommentAutomationSchema, insertJsonApiConfigSchema, insertBotNoteSchema,
+  insertFlowVersionSchema, insertFlowTemplateSchema, insertNotificationSchema,
+  insertSmartDelaySchema, insertRandomGeneratorSchema,
   tags, customFieldDefinitions, behaviorRules, tagAssignments, customFieldValues,
-  flowFolders, errorLogs, webhooks, entryPoints, triggers, dripCampaigns, magicLinks
+  flowFolders, errorLogs, webhooks, entryPoints, triggers, dripCampaigns, magicLinks,
+  audienceSegments, polls, surveys, abTests, broadcasts, appointments, keywords,
+  liveChatSessions, commentAutomation, jsonApiConfigs, botNotes, flowVersions,
+  flowTemplates, notifications, smartDelays, randomGenerators
 } from './schema';
 
 export const errorSchemas = {
@@ -800,6 +808,634 @@ export const api = {
     delete: {
       method: 'DELETE' as const,
       path: '/api/magic-links/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  audienceSegments: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/segments',
+      responses: {
+        200: z.array(z.custom<typeof audienceSegments.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/segments',
+      input: insertAudienceSegmentSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof audienceSegments.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/segments/:id',
+      responses: {
+        200: z.custom<typeof audienceSegments.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/segments/:id',
+      input: insertAudienceSegmentSchema.partial(),
+      responses: {
+        200: z.custom<typeof audienceSegments.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/segments/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  polls: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/polls',
+      responses: {
+        200: z.array(z.custom<typeof polls.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/polls',
+      input: insertPollSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof polls.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/polls/:id',
+      responses: {
+        200: z.custom<typeof polls.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/polls/:id',
+      input: insertPollSchema.partial(),
+      responses: {
+        200: z.custom<typeof polls.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/polls/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  surveys: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/surveys',
+      responses: {
+        200: z.array(z.custom<typeof surveys.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/surveys',
+      input: insertSurveySchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof surveys.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/surveys/:id',
+      responses: {
+        200: z.custom<typeof surveys.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/surveys/:id',
+      input: insertSurveySchema.partial(),
+      responses: {
+        200: z.custom<typeof surveys.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/surveys/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  abTests: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/ab-tests',
+      responses: {
+        200: z.array(z.custom<typeof abTests.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/ab-tests',
+      input: insertAbTestSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof abTests.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/ab-tests/:id',
+      responses: {
+        200: z.custom<typeof abTests.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/ab-tests/:id',
+      input: insertAbTestSchema.partial(),
+      responses: {
+        200: z.custom<typeof abTests.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/ab-tests/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  broadcasts: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/broadcasts',
+      responses: {
+        200: z.array(z.custom<typeof broadcasts.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/broadcasts',
+      input: insertBroadcastSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof broadcasts.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/broadcasts/:id',
+      responses: {
+        200: z.custom<typeof broadcasts.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/broadcasts/:id',
+      input: insertBroadcastSchema.partial(),
+      responses: {
+        200: z.custom<typeof broadcasts.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/broadcasts/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  appointments: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/appointments',
+      responses: {
+        200: z.array(z.custom<typeof appointments.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/appointments',
+      input: insertAppointmentSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof appointments.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/appointments/:id',
+      responses: {
+        200: z.custom<typeof appointments.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/appointments/:id',
+      input: insertAppointmentSchema.partial(),
+      responses: {
+        200: z.custom<typeof appointments.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/appointments/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  keywords: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/keywords',
+      responses: {
+        200: z.array(z.custom<typeof keywords.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/keywords',
+      input: insertKeywordSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof keywords.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/keywords/:id',
+      responses: {
+        200: z.custom<typeof keywords.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/keywords/:id',
+      input: insertKeywordSchema.partial(),
+      responses: {
+        200: z.custom<typeof keywords.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/keywords/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  liveChatSessions: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/live-chat',
+      responses: {
+        200: z.array(z.custom<typeof liveChatSessions.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/live-chat',
+      input: insertLiveChatSessionSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof liveChatSessions.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/live-chat/:id',
+      input: insertLiveChatSessionSchema.partial(),
+      responses: {
+        200: z.custom<typeof liveChatSessions.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  commentAutomation: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/comment-automation',
+      responses: {
+        200: z.array(z.custom<typeof commentAutomation.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/comment-automation',
+      input: insertCommentAutomationSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof commentAutomation.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/comment-automation/:id',
+      responses: {
+        200: z.custom<typeof commentAutomation.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/comment-automation/:id',
+      input: insertCommentAutomationSchema.partial(),
+      responses: {
+        200: z.custom<typeof commentAutomation.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/comment-automation/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  jsonApiConfigs: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/json-api',
+      responses: {
+        200: z.array(z.custom<typeof jsonApiConfigs.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/json-api',
+      input: insertJsonApiConfigSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof jsonApiConfigs.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/json-api/:id',
+      responses: {
+        200: z.custom<typeof jsonApiConfigs.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/json-api/:id',
+      input: insertJsonApiConfigSchema.partial(),
+      responses: {
+        200: z.custom<typeof jsonApiConfigs.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/json-api/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  botNotes: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/notes',
+      responses: {
+        200: z.array(z.custom<typeof botNotes.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/notes',
+      input: insertBotNoteSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof botNotes.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/notes/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  flowVersions: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/flows/:flowId/versions',
+      responses: {
+        200: z.array(z.custom<typeof flowVersions.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/flows/:flowId/versions',
+      input: insertFlowVersionSchema.omit({ flowId: true }),
+      responses: {
+        201: z.custom<typeof flowVersions.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  flowTemplates: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/flow-templates',
+      responses: {
+        200: z.array(z.custom<typeof flowTemplates.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/flow-templates',
+      input: insertFlowTemplateSchema,
+      responses: {
+        201: z.custom<typeof flowTemplates.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    use: {
+      method: 'POST' as const,
+      path: '/api/flow-templates/:id/use',
+      input: z.object({ botId: z.number(), name: z.string().optional() }),
+      responses: {
+        201: z.custom<typeof flows.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  notifications: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/notifications',
+      responses: {
+        200: z.array(z.custom<typeof notifications.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    markRead: {
+      method: 'PATCH' as const,
+      path: '/api/notifications/:id/read',
+      responses: {
+        200: z.custom<typeof notifications.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  smartDelays: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/smart-delays',
+      responses: {
+        200: z.array(z.custom<typeof smartDelays.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/smart-delays',
+      input: insertSmartDelaySchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof smartDelays.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/smart-delays/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  randomGenerators: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/random-generators',
+      responses: {
+        200: z.array(z.custom<typeof randomGenerators.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/random-generators',
+      input: insertRandomGeneratorSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof randomGenerators.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/random-generators/:id',
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,

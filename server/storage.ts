@@ -186,65 +186,76 @@ export interface IStorage {
 
   // Audience Segments
   getSegments(botId: number): Promise<AudienceSegment[]>;
+  getSegment(id: number): Promise<AudienceSegment | undefined>;
   createSegment(segment: InsertAudienceSegment): Promise<AudienceSegment>;
   updateSegment(id: number, data: Partial<InsertAudienceSegment>): Promise<AudienceSegment>;
   deleteSegment(id: number): Promise<void>;
 
   // Polls
   getPolls(botId: number): Promise<Poll[]>;
+  getPoll(id: number): Promise<Poll | undefined>;
   createPoll(poll: InsertPoll): Promise<Poll>;
   updatePoll(id: number, data: Partial<InsertPoll>): Promise<Poll>;
   deletePoll(id: number): Promise<void>;
 
   // Surveys
   getSurveys(botId: number): Promise<Survey[]>;
+  getSurvey(id: number): Promise<Survey | undefined>;
   createSurvey(survey: InsertSurvey): Promise<Survey>;
   updateSurvey(id: number, data: Partial<InsertSurvey>): Promise<Survey>;
   deleteSurvey(id: number): Promise<void>;
 
   // A/B Tests
   getAbTests(botId: number): Promise<AbTest[]>;
+  getAbTest(id: number): Promise<AbTest | undefined>;
   createAbTest(abTest: InsertAbTest): Promise<AbTest>;
   updateAbTest(id: number, data: Partial<InsertAbTest>): Promise<AbTest>;
   deleteAbTest(id: number): Promise<void>;
 
   // Broadcasts
   getBroadcasts(botId: number): Promise<Broadcast[]>;
+  getBroadcast(id: number): Promise<Broadcast | undefined>;
   createBroadcast(broadcast: InsertBroadcast): Promise<Broadcast>;
   updateBroadcast(id: number, data: Partial<InsertBroadcast>): Promise<Broadcast>;
   deleteBroadcast(id: number): Promise<void>;
 
   // Appointments
   getAppointments(botId: number): Promise<Appointment[]>;
+  getAppointment(id: number): Promise<Appointment | undefined>;
   createAppointment(appointment: InsertAppointment): Promise<Appointment>;
   updateAppointment(id: number, data: Partial<InsertAppointment>): Promise<Appointment>;
   deleteAppointment(id: number): Promise<void>;
 
   // Keywords
   getKeywords(botId: number): Promise<Keyword[]>;
+  getKeyword(id: number): Promise<Keyword | undefined>;
   createKeyword(keyword: InsertKeyword): Promise<Keyword>;
   updateKeyword(id: number, data: Partial<InsertKeyword>): Promise<Keyword>;
   deleteKeyword(id: number): Promise<void>;
 
   // Live Chat Sessions
   getLiveChatSessions(botId: number): Promise<LiveChatSession[]>;
+  getLiveChatSession(id: number): Promise<LiveChatSession | undefined>;
   createLiveChatSession(session: InsertLiveChatSession): Promise<LiveChatSession>;
   updateLiveChatSession(id: number, data: Partial<InsertLiveChatSession>): Promise<LiveChatSession>;
 
   // Comment Automation
   getCommentAutomations(botId: number): Promise<CommentAutomation[]>;
+  getCommentAutomation(id: number): Promise<CommentAutomation | undefined>;
   createCommentAutomation(automation: InsertCommentAutomation): Promise<CommentAutomation>;
   updateCommentAutomation(id: number, data: Partial<InsertCommentAutomation>): Promise<CommentAutomation>;
   deleteCommentAutomation(id: number): Promise<void>;
 
   // JSON API Configs
   getJsonApiConfigs(botId: number): Promise<JsonApiConfig[]>;
+  getJsonApiConfig(id: number): Promise<JsonApiConfig | undefined>;
   createJsonApiConfig(config: InsertJsonApiConfig): Promise<JsonApiConfig>;
   updateJsonApiConfig(id: number, data: Partial<InsertJsonApiConfig>): Promise<JsonApiConfig>;
   deleteJsonApiConfig(id: number): Promise<void>;
 
   // Bot Notes
   getBotNotes(botId: number): Promise<BotNote[]>;
+  getBotNote(id: number): Promise<BotNote | undefined>;
   createBotNote(note: InsertBotNote): Promise<BotNote>;
   deleteBotNote(id: number): Promise<void>;
 
@@ -254,18 +265,24 @@ export interface IStorage {
 
   // Flow Templates
   getFlowTemplates(): Promise<FlowTemplate[]>;
+  getFlowTemplate(id: number): Promise<FlowTemplate | undefined>;
   createFlowTemplate(template: InsertFlowTemplate): Promise<FlowTemplate>;
   useFlowTemplate(templateId: number, botId: number, name: string): Promise<Flow>;
 
   // Notifications
   getNotifications(userId: string): Promise<Notification[]>;
+  getNotification(id: number): Promise<Notification | undefined>;
   createNotification(notification: InsertNotification): Promise<Notification>;
   markNotificationRead(id: number): Promise<Notification>;
 
   // Smart Delays
   getSmartDelays(botId: number): Promise<SmartDelay[]>;
+  getSmartDelay(id: number): Promise<SmartDelay | undefined>;
   createSmartDelay(delay: InsertSmartDelay): Promise<SmartDelay>;
   deleteSmartDelay(id: number): Promise<void>;
+
+  // Random Generators
+  getRandomGenerator(id: number): Promise<RandomGenerator | undefined>;
 
   // Random Generators
   getRandomGenerators(botId: number): Promise<RandomGenerator[]>;
@@ -1315,6 +1332,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(audienceSegments).where(eq(audienceSegments.botId, botId)).orderBy(desc(audienceSegments.createdAt));
   }
 
+  async getSegment(id: number): Promise<AudienceSegment | undefined> {
+    const [segment] = await db.select().from(audienceSegments).where(eq(audienceSegments.id, id));
+    return segment;
+  }
+
   async createSegment(segment: InsertAudienceSegment): Promise<AudienceSegment> {
     const [created] = await db.insert(audienceSegments).values(segment).returning();
     return created;
@@ -1338,6 +1360,11 @@ export class DatabaseStorage implements IStorage {
 
   async getPolls(botId: number): Promise<Poll[]> {
     return db.select().from(polls).where(eq(polls.botId, botId)).orderBy(desc(polls.createdAt));
+  }
+
+  async getPoll(id: number): Promise<Poll | undefined> {
+    const [poll] = await db.select().from(polls).where(eq(polls.id, id));
+    return poll;
   }
 
   async createPoll(poll: InsertPoll): Promise<Poll> {
@@ -1365,6 +1392,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(surveys).where(eq(surveys.botId, botId)).orderBy(desc(surveys.createdAt));
   }
 
+  async getSurvey(id: number): Promise<Survey | undefined> {
+    const [survey] = await db.select().from(surveys).where(eq(surveys.id, id));
+    return survey;
+  }
+
   async createSurvey(survey: InsertSurvey): Promise<Survey> {
     const [created] = await db.insert(surveys).values(survey).returning();
     return created;
@@ -1388,6 +1420,11 @@ export class DatabaseStorage implements IStorage {
 
   async getAbTests(botId: number): Promise<AbTest[]> {
     return db.select().from(abTests).where(eq(abTests.botId, botId)).orderBy(desc(abTests.createdAt));
+  }
+
+  async getAbTest(id: number): Promise<AbTest | undefined> {
+    const [abTest] = await db.select().from(abTests).where(eq(abTests.id, id));
+    return abTest;
   }
 
   async createAbTest(abTest: InsertAbTest): Promise<AbTest> {
@@ -1415,6 +1452,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(broadcasts).where(eq(broadcasts.botId, botId)).orderBy(desc(broadcasts.createdAt));
   }
 
+  async getBroadcast(id: number): Promise<Broadcast | undefined> {
+    const [broadcast] = await db.select().from(broadcasts).where(eq(broadcasts.id, id));
+    return broadcast;
+  }
+
   async createBroadcast(broadcast: InsertBroadcast): Promise<Broadcast> {
     const [created] = await db.insert(broadcasts).values(broadcast).returning();
     return created;
@@ -1438,6 +1480,11 @@ export class DatabaseStorage implements IStorage {
 
   async getAppointments(botId: number): Promise<Appointment[]> {
     return db.select().from(appointments).where(eq(appointments.botId, botId)).orderBy(desc(appointments.startsAt));
+  }
+
+  async getAppointment(id: number): Promise<Appointment | undefined> {
+    const [appointment] = await db.select().from(appointments).where(eq(appointments.id, id));
+    return appointment;
   }
 
   async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
@@ -1465,6 +1512,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(keywords).where(eq(keywords.botId, botId)).orderBy(desc(keywords.createdAt));
   }
 
+  async getKeyword(id: number): Promise<Keyword | undefined> {
+    const [keyword] = await db.select().from(keywords).where(eq(keywords.id, id));
+    return keyword;
+  }
+
   async createKeyword(keyword: InsertKeyword): Promise<Keyword> {
     const [created] = await db.insert(keywords).values(keyword).returning();
     return created;
@@ -1490,6 +1542,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(liveChatSessions).where(eq(liveChatSessions.botId, botId)).orderBy(desc(liveChatSessions.startedAt));
   }
 
+  async getLiveChatSession(id: number): Promise<LiveChatSession | undefined> {
+    const [session] = await db.select().from(liveChatSessions).where(eq(liveChatSessions.id, id));
+    return session;
+  }
+
   async createLiveChatSession(session: InsertLiveChatSession): Promise<LiveChatSession> {
     const [created] = await db.insert(liveChatSessions).values(session).returning();
     return created;
@@ -1509,6 +1566,11 @@ export class DatabaseStorage implements IStorage {
 
   async getCommentAutomations(botId: number): Promise<CommentAutomation[]> {
     return db.select().from(commentAutomation).where(eq(commentAutomation.botId, botId)).orderBy(desc(commentAutomation.createdAt));
+  }
+
+  async getCommentAutomation(id: number): Promise<CommentAutomation | undefined> {
+    const [automation] = await db.select().from(commentAutomation).where(eq(commentAutomation.id, id));
+    return automation;
   }
 
   async createCommentAutomation(automation: InsertCommentAutomation): Promise<CommentAutomation> {
@@ -1536,6 +1598,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(jsonApiConfigs).where(eq(jsonApiConfigs.botId, botId)).orderBy(desc(jsonApiConfigs.createdAt));
   }
 
+  async getJsonApiConfig(id: number): Promise<JsonApiConfig | undefined> {
+    const [config] = await db.select().from(jsonApiConfigs).where(eq(jsonApiConfigs.id, id));
+    return config;
+  }
+
   async createJsonApiConfig(config: InsertJsonApiConfig): Promise<JsonApiConfig> {
     const [created] = await db.insert(jsonApiConfigs).values(config).returning();
     return created;
@@ -1559,6 +1626,11 @@ export class DatabaseStorage implements IStorage {
 
   async getBotNotes(botId: number): Promise<BotNote[]> {
     return db.select().from(botNotes).where(eq(botNotes.botId, botId)).orderBy(desc(botNotes.createdAt));
+  }
+
+  async getBotNote(id: number): Promise<BotNote | undefined> {
+    const [note] = await db.select().from(botNotes).where(eq(botNotes.id, id));
+    return note;
   }
 
   async createBotNote(note: InsertBotNote): Promise<BotNote> {
@@ -1589,6 +1661,11 @@ export class DatabaseStorage implements IStorage {
 
   async getFlowTemplates(): Promise<FlowTemplate[]> {
     return db.select().from(flowTemplates).orderBy(desc(flowTemplates.createdAt));
+  }
+
+  async getFlowTemplate(id: number): Promise<FlowTemplate | undefined> {
+    const [template] = await db.select().from(flowTemplates).where(eq(flowTemplates.id, id));
+    return template;
   }
 
   async createFlowTemplate(template: InsertFlowTemplate): Promise<FlowTemplate> {
@@ -1622,6 +1699,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt));
   }
 
+  async getNotification(id: number): Promise<Notification | undefined> {
+    const [notification] = await db.select().from(notifications).where(eq(notifications.id, id));
+    return notification;
+  }
+
   async createNotification(notification: InsertNotification): Promise<Notification> {
     const [created] = await db.insert(notifications).values(notification).returning();
     return created;
@@ -1643,6 +1725,11 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(smartDelays).where(eq(smartDelays.botId, botId)).orderBy(desc(smartDelays.createdAt));
   }
 
+  async getSmartDelay(id: number): Promise<SmartDelay | undefined> {
+    const [delay] = await db.select().from(smartDelays).where(eq(smartDelays.id, id));
+    return delay;
+  }
+
   async createSmartDelay(delay: InsertSmartDelay): Promise<SmartDelay> {
     const [created] = await db.insert(smartDelays).values(delay).returning();
     return created;
@@ -1658,6 +1745,11 @@ export class DatabaseStorage implements IStorage {
 
   async getRandomGenerators(botId: number): Promise<RandomGenerator[]> {
     return db.select().from(randomGenerators).where(eq(randomGenerators.botId, botId)).orderBy(desc(randomGenerators.createdAt));
+  }
+
+  async getRandomGenerator(id: number): Promise<RandomGenerator | undefined> {
+    const [generator] = await db.select().from(randomGenerators).where(eq(randomGenerators.id, id));
+    return generator;
   }
 
   async createRandomGenerator(generator: InsertRandomGenerator): Promise<RandomGenerator> {
