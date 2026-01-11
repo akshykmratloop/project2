@@ -489,7 +489,14 @@ const tools: Tool[] = [
   },
 ];
 
-const configurableTools = ['qr-generator', 'entry-points', 'webhooks', 'tags-manager', 'custom-fields', 'triggers-actions', 'drip-campaigns', 'magic-links'];
+const configurableTools = [
+  'qr-generator', 'entry-points', 'webhooks', 'tags-manager', 'custom-fields', 
+  'triggers-actions', 'drip-campaigns', 'magic-links', 'audience-segments',
+  'poll-manager', 'questionnaires', 'ab-testing', 'broadcasts', 
+  'appointment-scheduling', 'keywords', 'live-chat-handoff', 'smart-delays',
+  'random-content', 'notification-center', 'fb-comment-automation', 
+  'ig-comment-automation', 'api-access', 'knowledge-base', 'templates'
+];
 
 export default function Tools() {
   const [, navigate] = useLocation();

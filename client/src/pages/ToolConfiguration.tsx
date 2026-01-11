@@ -19,6 +19,12 @@ import AppointmentsManager from '@/components/tools/AppointmentsManager';
 import KeywordsManager from '@/components/tools/KeywordsManager';
 import LiveChatManager from '@/components/tools/LiveChatManager';
 import SmartDelaysManager from '@/components/tools/SmartDelaysManager';
+import RandomGeneratorsManager from '@/components/tools/RandomGeneratorsManager';
+import NotificationsManager from '@/components/tools/NotificationsManager';
+import CommentAutomationManager from '@/components/tools/CommentAutomationManager';
+import JsonApiManager from '@/components/tools/JsonApiManager';
+import NotesManager from '@/components/tools/NotesManager';
+import FlowTemplatesManager from '@/components/tools/FlowTemplatesManager';
 
 const toolComponents: Record<string, React.ComponentType> = {
   'qr-generator': QRCodeGenerator,
@@ -38,6 +44,13 @@ const toolComponents: Record<string, React.ComponentType> = {
   'keywords': KeywordsManager,
   'live-chat-handoff': LiveChatManager,
   'smart-delays': SmartDelaysManager,
+  'random-content': RandomGeneratorsManager,
+  'notification-center': NotificationsManager,
+  'fb-comment-automation': CommentAutomationManager,
+  'ig-comment-automation': CommentAutomationManager,
+  'api-access': JsonApiManager,
+  'knowledge-base': NotesManager,
+  'templates': FlowTemplatesManager,
 };
 
 const toolNames: Record<string, string> = {
@@ -58,6 +71,13 @@ const toolNames: Record<string, string> = {
   'keywords': 'Keywords',
   'live-chat-handoff': 'Live Chat Handoff',
   'smart-delays': 'Smart Delays',
+  'random-content': 'Dynamic Content Randomizer',
+  'notification-center': 'Notification Center',
+  'fb-comment-automation': 'Facebook Comment Automation',
+  'ig-comment-automation': 'Instagram Comment Automation',
+  'api-access': 'API Access',
+  'knowledge-base': 'Knowledge Base',
+  'templates': 'Flow Templates',
 };
 
 export default function ToolConfiguration() {
