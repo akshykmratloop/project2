@@ -15,6 +15,7 @@ import Broadcasts from "@/pages/Broadcasts";
 import AICenter from "@/pages/AICenter";
 import Flows from "@/pages/Flows";
 import Tools from "@/pages/Tools";
+import ToolConfiguration from "@/pages/ToolConfiguration";
 import LandingPage from "@/pages/LandingPage";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -51,6 +52,7 @@ function Router() {
       <Route path="/ai-center" component={AICenter} />
       <Route path="/flows" component={Flows} />
       <Route path="/tools" component={Tools} />
+      <Route path="/tools/:toolId" component={ToolConfiguration} />
       <Route path="/settings" component={Settings} />
       <Route path="/bot/:id/flow/:flowId" component={BotBuilder} />
       <Route path="/bot/:id/settings" component={BotSettings} />

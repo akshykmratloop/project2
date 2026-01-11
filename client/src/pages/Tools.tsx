@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation } from 'wouter';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -472,10 +473,20 @@ const tools: Tool[] = [
   },
 ];
 
+const configurableTools = ['qr-generator', 'entry-points', 'webhooks', 'tags-manager', 'custom-fields'];
+
 export default function Tools() {
+  const [, navigate] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTool, setSelectedTool] = useState<Tool | null>(null);
+
+  const handleConfigureTool = (toolId: string) => {
+    setSelectedTool(null);
+    if (configurableTools.includes(toolId)) {
+      navigate(`/tools/${toolId}`);
+    }
+  };
 
   const filteredTools = tools.filter(tool => {
     const matchesSearch = tool.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -648,9 +659,19 @@ export default function Tools() {
               <Button variant="outline" onClick={() => setSelectedTool(null)}>
                 Close
               </Button>
-              <Button data-testid="button-configure-tool">
-                Configure Tool
-                <ArrowRight className="w-4 h-4 ml-2" />
+              <Button 
+                onClick={() => handleConfigureTool(selectedTool.id)}
+                disabled={!configurableTools.includes(selectedTool.id)}
+                data-testid="button-configure-tool"
+              >
+                {configurableTools.includes(selectedTool.id) ? (
+                  <>
+                    Configure Tool
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </>
+                ) : (
+                  'Coming Soon'
+                )}
               </Button>
             </DialogFooter>
           </DialogContent>
