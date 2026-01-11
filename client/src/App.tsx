@@ -17,6 +17,7 @@ import Flows from "@/pages/Flows";
 import Tools from "@/pages/Tools";
 import ToolConfiguration from "@/pages/ToolConfiguration";
 import LandingPage from "@/pages/LandingPage";
+import LogoShowcase from "@/pages/LogoShowcase";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 
@@ -36,6 +37,7 @@ function Router() {
     return (
       <Switch>
         <Route path="/" component={LandingPage} />
+        <Route path="/logo" component={LogoShowcase} />
         <Route component={NotFound} />
       </Switch>
     );
