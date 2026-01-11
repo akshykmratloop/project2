@@ -638,12 +638,12 @@ function FlowsTab({ botId }: { botId: number }) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="flow-folder">Save to Folder</Label>
-              <Select value={newFlowFolder} onValueChange={setNewFlowFolder}>
+              <Select value={newFlowFolder || "__none__"} onValueChange={(v) => setNewFlowFolder(v === "__none__" ? "" : v)}>
                 <SelectTrigger data-testid="select-flow-folder">
                   <SelectValue placeholder="No folder (Unfiled)" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No folder (Unfiled)</SelectItem>
+                  <SelectItem value="__none__">No folder (Unfiled)</SelectItem>
                   {folders?.map(folder => (
                     <SelectItem key={folder.id} value={folder.id.toString()}>
                       {folder.name}
@@ -692,12 +692,12 @@ function FlowsTab({ botId }: { botId: number }) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="parent-folder">Parent Folder (Optional)</Label>
-              <Select value={newFolderParent} onValueChange={setNewFolderParent}>
+              <Select value={newFolderParent || "__none__"} onValueChange={(v) => setNewFolderParent(v === "__none__" ? "" : v)}>
                 <SelectTrigger data-testid="select-parent-folder">
                   <SelectValue placeholder="No parent (Root level)" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">No parent (Root level)</SelectItem>
+                  <SelectItem value="__none__">No parent (Root level)</SelectItem>
                   {folders?.map(folder => (
                     <SelectItem key={folder.id} value={folder.id.toString()}>
                       {folder.name}
