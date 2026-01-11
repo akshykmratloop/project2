@@ -16,6 +16,7 @@ import { useFlow, useUpdateFlow } from '@/hooks/use-flows';
 import { useBot } from '@/hooks/use-bots';
 import { nodeTypes } from '@/components/flow/CleanNodes';
 import { CanvasToolbar } from '@/components/flow/CanvasToolbar';
+import { NodeEditorPanel } from '@/components/flow/NodeEditorPanel';
 import { Button } from '@/components/ui/button';
 import { Loader2, Save, ChevronLeft } from 'lucide-react';
 import { ChatPreview } from '@/components/ChatPreview';
@@ -84,11 +85,14 @@ function BuilderContent({ botId }: { botId: number }) {
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
   const [reactFlowInstance, setReactFlowInstance] = useState<any>(null);
   const [showChatPreview, setShowChatPreview] = useState(false);
+  const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
 
   const { data: flow, isLoading: isFlowLoading } = useFlow(botId);
   const { data: bot, isLoading: isBotLoading } = useBot(botId);
   const { mutate: updateFlow, isPending: isSaving } = useUpdateFlow(botId);
   const { toast } = useToast();
+  
+  const selectedNode = nodes.find(n => n.id === selectedNodeId) || null;
 
   useEffect(() => {
     if (flow) {
@@ -203,6 +207,27 @@ function BuilderContent({ botId }: { botId: number }) {
     setShowChatPreview(!showChatPreview);
   };
 
+  const handleNodeClick = useCallback((_: any, node: Node) => {
+    if (node.type !== 'start') {
+      setSelectedNodeId(node.id);
+    }
+  }, []);
+
+  const handlePaneClick = useCallback(() => {
+    setSelectedNodeId(null);
+  }, []);
+
+  const handleUpdateNode = useCallback((nodeId: string, data: any) => {
+    setNodes((nds) =>
+      nds.map((node) => {
+        if (node.id === nodeId) {
+          return { ...node, data };
+        }
+        return node;
+      })
+    );
+  }, [setNodes]);
+
   if (isFlowLoading || isBotLoading) {
     return (
       <div className="h-full flex items-center justify-center bg-background/50 backdrop-blur-sm z-50 fixed inset-0">
@@ -239,6 +264,12 @@ function BuilderContent({ botId }: { botId: number }) {
       </div>
 
       <div className="flex-1 flex overflow-hidden relative">
+        <NodeEditorPanel
+          node={selectedNode}
+          onClose={() => setSelectedNodeId(null)}
+          onUpdateNode={handleUpdateNode}
+        />
+        
         <div className="flex-1 bg-slate-100 dark:bg-slate-950" ref={reactFlowWrapper}>
           <ReactFlow
             nodes={nodes}
@@ -247,6 +278,8 @@ function BuilderContent({ botId }: { botId: number }) {
             onEdgesChange={onEdgesChange}
             onConnect={onConnect}
             onInit={setReactFlowInstance}
+            onNodeClick={handleNodeClick}
+            onPaneClick={handlePaneClick}
             nodeTypes={nodeTypes}
             fitView
             className="bg-slate-100 dark:bg-slate-950"
