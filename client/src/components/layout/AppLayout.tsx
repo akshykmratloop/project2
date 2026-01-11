@@ -54,13 +54,13 @@ export function AppLayout({ children }: AppLayoutProps) {
   const navigation: NavSection[] = [
     {
       items: [
+        { name: "Analytics", href: "/analytics", icon: BarChart3 },
         { name: "Dashboard", href: "/", icon: LayoutDashboard },
       ],
     },
     {
       title: "Engage",
       items: [
-        { name: "Analytics", href: "/analytics", icon: BarChart3 },
         { name: "Inbox", href: "/inbox", icon: MessageSquare, badge: 3 },
         { name: "Contacts", href: "/contacts", icon: Users },
       ],
