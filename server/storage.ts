@@ -1,5 +1,6 @@
 import { 
   bots, flows, contacts, contactIdentities, contactFootprints, contactMergeEvents,
+  tags, tagAssignments, customFieldDefinitions, customFieldValues, behaviorRules,
   type Bot, type InsertBot, 
   type Flow, type InsertFlow, 
   type UpdateFlowRequest,
@@ -7,7 +8,13 @@ import {
   type ContactIdentity, type InsertContactIdentity,
   type ContactFootprint, type InsertContactFootprint,
   type ContactMergeEvent, type InsertContactMergeEvent,
-  type ContactSearchParams, type ChannelType
+  type ContactSearchParams, type ChannelType,
+  type Tag, type InsertTag, type TagWithCount,
+  type TagAssignment, type InsertTagAssignment,
+  type CustomFieldDefinition, type InsertCustomFieldDefinition,
+  type CustomFieldValue, type InsertCustomFieldValue,
+  type BehaviorRule, type InsertBehaviorRule,
+  type EntityType, type TagSource
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, ilike, inArray, sql, desc } from "drizzle-orm";
@@ -52,6 +59,41 @@ export interface IStorage {
 
   // Find or create contact by channel identity
   findOrCreateContactByChannel(botId: number, channel: ChannelType, channelContactId: string, profileData?: Partial<InsertContactIdentity>): Promise<ContactWithIdentities>;
+
+  // Tags
+  createTag(tag: InsertTag): Promise<Tag>;
+  getTags(botId: number): Promise<TagWithCount[]>;
+  getTag(id: number): Promise<Tag | undefined>;
+  updateTag(id: number, data: Partial<InsertTag>): Promise<Tag>;
+  deleteTag(id: number): Promise<void>;
+  
+  // Tag Assignments
+  assignTag(tagId: number, entityType: EntityType, entityId: string, source?: TagSource, assignedBy?: string): Promise<TagAssignment>;
+  removeTagAssignment(tagId: number, entityType: EntityType, entityId: string): Promise<void>;
+  getTagAssignments(entityType: EntityType, entityId: string): Promise<(TagAssignment & { tag: Tag })[]>;
+  getEntitiesByTag(tagId: number, entityType: EntityType): Promise<string[]>;
+  
+  // Custom Field Definitions
+  createFieldDefinition(field: InsertCustomFieldDefinition): Promise<CustomFieldDefinition>;
+  getFieldDefinitions(botId: number): Promise<CustomFieldDefinition[]>;
+  getFieldDefinition(id: number): Promise<CustomFieldDefinition | undefined>;
+  updateFieldDefinition(id: number, data: Partial<InsertCustomFieldDefinition>): Promise<CustomFieldDefinition>;
+  deleteFieldDefinition(id: number): Promise<void>;
+  
+  // Custom Field Values
+  setFieldValue(definitionId: number, contactId: string, value: any, source?: TagSource, updatedBy?: string): Promise<CustomFieldValue>;
+  getFieldValues(contactId: string): Promise<(CustomFieldValue & { definition: CustomFieldDefinition })[]>;
+  clearFieldValue(definitionId: number, contactId: string): Promise<void>;
+  
+  // Behavior Rules
+  createBehaviorRule(rule: InsertBehaviorRule): Promise<BehaviorRule>;
+  getBehaviorRules(botId: number): Promise<BehaviorRule[]>;
+  getBehaviorRule(id: number): Promise<BehaviorRule | undefined>;
+  updateBehaviorRule(id: number, data: Partial<InsertBehaviorRule>): Promise<BehaviorRule>;
+  deleteBehaviorRule(id: number): Promise<void>;
+
+  // Seed system tags and fields
+  seedSystemTagsAndFields(botId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -466,6 +508,308 @@ export class DatabaseStorage implements IStorage {
     });
 
     return { ...newContact, identities: [newIdentity] };
+  }
+
+  // ==========================================
+  // TAGS IMPLEMENTATION
+  // ==========================================
+
+  async createTag(tag: InsertTag): Promise<Tag> {
+    const [created] = await db.insert(tags).values(tag).returning();
+    return created;
+  }
+
+  async getTags(botId: number): Promise<TagWithCount[]> {
+    const tagList = await db.select().from(tags).where(eq(tags.botId, botId));
+    
+    // Get assignment counts for each tag
+    const tagsWithCounts = await Promise.all(tagList.map(async (tag) => {
+      const [result] = await db.select({ count: sql<number>`count(*)` })
+        .from(tagAssignments)
+        .where(eq(tagAssignments.tagId, tag.id));
+      return { ...tag, assignmentCount: Number(result?.count || 0) };
+    }));
+    
+    return tagsWithCounts;
+  }
+
+  async getTag(id: number): Promise<Tag | undefined> {
+    const [tag] = await db.select().from(tags).where(eq(tags.id, id));
+    return tag;
+  }
+
+  async updateTag(id: number, data: Partial<InsertTag>): Promise<Tag> {
+    const [updated] = await db.update(tags)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(tags.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteTag(id: number): Promise<void> {
+    // Assignments will cascade delete
+    await db.delete(tags).where(eq(tags.id, id));
+  }
+
+  async assignTag(
+    tagId: number, 
+    entityType: EntityType, 
+    entityId: string, 
+    source: TagSource = "manual", 
+    assignedBy?: string
+  ): Promise<TagAssignment> {
+    // Check if assignment already exists
+    const [existing] = await db.select()
+      .from(tagAssignments)
+      .where(and(
+        eq(tagAssignments.tagId, tagId),
+        eq(tagAssignments.entityType, entityType),
+        eq(tagAssignments.entityId, entityId)
+      ));
+    
+    if (existing) return existing;
+    
+    const [assignment] = await db.insert(tagAssignments)
+      .values({ tagId, entityType, entityId, source, assignedBy })
+      .returning();
+    
+    // Increment usage count
+    await db.update(tags)
+      .set({ usageCount: sql`${tags.usageCount} + 1` })
+      .where(eq(tags.id, tagId));
+    
+    return assignment;
+  }
+
+  async removeTagAssignment(tagId: number, entityType: EntityType, entityId: string): Promise<void> {
+    const result = await db.delete(tagAssignments)
+      .where(and(
+        eq(tagAssignments.tagId, tagId),
+        eq(tagAssignments.entityType, entityType),
+        eq(tagAssignments.entityId, entityId)
+      ));
+    
+    // Decrement usage count
+    await db.update(tags)
+      .set({ usageCount: sql`GREATEST(${tags.usageCount} - 1, 0)` })
+      .where(eq(tags.id, tagId));
+  }
+
+  async getTagAssignments(entityType: EntityType, entityId: string): Promise<(TagAssignment & { tag: Tag })[]> {
+    const assignments = await db.select()
+      .from(tagAssignments)
+      .where(and(
+        eq(tagAssignments.entityType, entityType),
+        eq(tagAssignments.entityId, entityId)
+      ));
+    
+    // Get tag details for each assignment
+    const results = await Promise.all(assignments.map(async (assignment) => {
+      const [tag] = await db.select().from(tags).where(eq(tags.id, assignment.tagId));
+      return { ...assignment, tag };
+    }));
+    
+    return results.filter(r => r.tag);
+  }
+
+  async getEntitiesByTag(tagId: number, entityType: EntityType): Promise<string[]> {
+    const assignments = await db.select({ entityId: tagAssignments.entityId })
+      .from(tagAssignments)
+      .where(and(
+        eq(tagAssignments.tagId, tagId),
+        eq(tagAssignments.entityType, entityType)
+      ));
+    return assignments.map(a => a.entityId);
+  }
+
+  // ==========================================
+  // CUSTOM FIELDS IMPLEMENTATION
+  // ==========================================
+
+  async createFieldDefinition(field: InsertCustomFieldDefinition): Promise<CustomFieldDefinition> {
+    const [created] = await db.insert(customFieldDefinitions).values(field).returning();
+    return created;
+  }
+
+  async getFieldDefinitions(botId: number): Promise<CustomFieldDefinition[]> {
+    return db.select()
+      .from(customFieldDefinitions)
+      .where(eq(customFieldDefinitions.botId, botId))
+      .orderBy(customFieldDefinitions.displayOrder);
+  }
+
+  async getFieldDefinition(id: number): Promise<CustomFieldDefinition | undefined> {
+    const [field] = await db.select().from(customFieldDefinitions).where(eq(customFieldDefinitions.id, id));
+    return field;
+  }
+
+  async updateFieldDefinition(id: number, data: Partial<InsertCustomFieldDefinition>): Promise<CustomFieldDefinition> {
+    const [updated] = await db.update(customFieldDefinitions)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(customFieldDefinitions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteFieldDefinition(id: number): Promise<void> {
+    // Values will cascade delete
+    await db.delete(customFieldDefinitions).where(eq(customFieldDefinitions.id, id));
+  }
+
+  async setFieldValue(
+    definitionId: number, 
+    contactId: string, 
+    value: any, 
+    source: TagSource = "manual", 
+    updatedBy?: string
+  ): Promise<CustomFieldValue> {
+    // Get field definition to determine type
+    const definition = await this.getFieldDefinition(definitionId);
+    if (!definition) throw new Error("Field definition not found");
+    
+    // Prepare typed values
+    const valueData: Partial<InsertCustomFieldValue> = {
+      definitionId,
+      contactId,
+      source,
+      lastUpdatedBy: updatedBy,
+    };
+    
+    switch (definition.fieldType) {
+      case "text":
+        valueData.valueText = String(value);
+        break;
+      case "number":
+        valueData.valueNumber = Number(value);
+        break;
+      case "date":
+        valueData.valueDate = new Date(value);
+        break;
+      case "boolean":
+        valueData.valueBoolean = Boolean(value);
+        break;
+      case "select":
+        valueData.valueText = String(value);
+        break;
+      case "multiselect":
+        valueData.valueJson = value;
+        break;
+    }
+    
+    // Upsert value
+    const [existing] = await db.select()
+      .from(customFieldValues)
+      .where(and(
+        eq(customFieldValues.definitionId, definitionId),
+        eq(customFieldValues.contactId, contactId)
+      ));
+    
+    if (existing) {
+      const [updated] = await db.update(customFieldValues)
+        .set({ ...valueData, updatedAt: new Date() })
+        .where(eq(customFieldValues.id, existing.id))
+        .returning();
+      return updated;
+    }
+    
+    const [created] = await db.insert(customFieldValues)
+      .values(valueData as InsertCustomFieldValue)
+      .returning();
+    return created;
+  }
+
+  async getFieldValues(contactId: string): Promise<(CustomFieldValue & { definition: CustomFieldDefinition })[]> {
+    const values = await db.select()
+      .from(customFieldValues)
+      .where(eq(customFieldValues.contactId, contactId));
+    
+    const results = await Promise.all(values.map(async (value) => {
+      const [definition] = await db.select()
+        .from(customFieldDefinitions)
+        .where(eq(customFieldDefinitions.id, value.definitionId));
+      return { ...value, definition };
+    }));
+    
+    return results.filter(r => r.definition);
+  }
+
+  async clearFieldValue(definitionId: number, contactId: string): Promise<void> {
+    await db.delete(customFieldValues)
+      .where(and(
+        eq(customFieldValues.definitionId, definitionId),
+        eq(customFieldValues.contactId, contactId)
+      ));
+  }
+
+  // ==========================================
+  // BEHAVIOR RULES IMPLEMENTATION
+  // ==========================================
+
+  async createBehaviorRule(rule: InsertBehaviorRule): Promise<BehaviorRule> {
+    const [created] = await db.insert(behaviorRules).values(rule).returning();
+    return created;
+  }
+
+  async getBehaviorRules(botId: number): Promise<BehaviorRule[]> {
+    return db.select().from(behaviorRules).where(eq(behaviorRules.botId, botId));
+  }
+
+  async getBehaviorRule(id: number): Promise<BehaviorRule | undefined> {
+    const [rule] = await db.select().from(behaviorRules).where(eq(behaviorRules.id, id));
+    return rule;
+  }
+
+  async updateBehaviorRule(id: number, data: Partial<InsertBehaviorRule>): Promise<BehaviorRule> {
+    const [updated] = await db.update(behaviorRules)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(behaviorRules.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteBehaviorRule(id: number): Promise<void> {
+    await db.delete(behaviorRules).where(eq(behaviorRules.id, id));
+  }
+
+  // ==========================================
+  // SEED SYSTEM TAGS AND FIELDS
+  // ==========================================
+
+  async seedSystemTagsAndFields(botId: number): Promise<void> {
+    // Check if already seeded
+    const existingTags = await db.select()
+      .from(tags)
+      .where(and(eq(tags.botId, botId), eq(tags.isSystem, true)));
+    
+    if (existingTags.length > 0) return;
+
+    // System tags for behavior tracking
+    const systemTags: InsertTag[] = [
+      { botId, name: "New Subscriber", category: "behavior", color: "#22c55e", isSystem: true, description: "Newly subscribed contacts" },
+      { botId, name: "Active", category: "engagement", color: "#3b82f6", isSystem: true, description: "Recently engaged contacts" },
+      { botId, name: "Inactive", category: "engagement", color: "#6b7280", isSystem: true, description: "No recent activity" },
+      { botId, name: "High Engagement", category: "engagement", color: "#f59e0b", isSystem: true, description: "Highly engaged contacts" },
+      { botId, name: "Unsubscribed", category: "behavior", color: "#ef4444", isSystem: true, description: "Opted out contacts" },
+      { botId, name: "Flow Completed", category: "flow", color: "#8b5cf6", isSystem: true, description: "Completed a flow" },
+      { botId, name: "Flow Abandoned", category: "flow", color: "#ec4899", isSystem: true, description: "Abandoned a flow" },
+      { botId, name: "VIP", category: "custom", color: "#fbbf24", isSystem: true, description: "High-value contacts" },
+    ];
+    
+    await db.insert(tags).values(systemTags);
+
+    // System custom fields
+    const systemFields: InsertCustomFieldDefinition[] = [
+      { botId, key: "first_name", label: "First Name", fieldType: "text", isSystem: true, displayOrder: 1 },
+      { botId, key: "last_name", label: "Last Name", fieldType: "text", isSystem: true, displayOrder: 2 },
+      { botId, key: "email", label: "Email", fieldType: "text", isSystem: true, displayOrder: 3 },
+      { botId, key: "phone", label: "Phone", fieldType: "text", isSystem: true, displayOrder: 4 },
+      { botId, key: "language", label: "Language", fieldType: "text", isSystem: true, displayOrder: 5 },
+      { botId, key: "timezone", label: "Timezone", fieldType: "text", isSystem: true, displayOrder: 6 },
+      { botId, key: "total_messages", label: "Total Messages", fieldType: "number", isSystem: true, isCalculated: true, displayOrder: 7 },
+      { botId, key: "last_interaction", label: "Last Interaction", fieldType: "date", isSystem: true, isCalculated: true, displayOrder: 8 },
+    ];
+    
+    await db.insert(customFieldDefinitions).values(systemFields);
   }
 }
 

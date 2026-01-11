@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import { buildUrl, api } from '@shared/routes';
-import type { ContactWithIdentities, ContactIdentity, ChannelType } from '@shared/schema';
+import type { ContactWithIdentities, ContactIdentity, ChannelType, Tag as TagType } from '@shared/schema';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,8 +15,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Textarea } from '@/components/ui/textarea';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useToast } from '@/hooks/use-toast';
 import { format, formatDistanceToNow } from 'date-fns';
+import { FilterDrawer, FilterBadges, type FilterState } from '@/components/filters/FilterDrawer';
 import {
   Search,
   Filter,
@@ -32,7 +34,8 @@ import {
   X,
   User,
   Globe,
-  Hash
+  Hash,
+  Plus
 } from 'lucide-react';
 import { 
   SiFacebook, 
@@ -475,6 +478,7 @@ export default function Contacts() {
   const [searchQuery, setSearchQuery] = useState('');
   const [channelFilter, setChannelFilter] = useState<string>('all');
   const [selectedContact, setSelectedContact] = useState<ContactWithIdentities | null>(null);
+  const [filters, setFilters] = useState<FilterState>({ tags: [], fields: [] });
 
   const { data: bots } = useQuery<any[]>({
     queryKey: ['/api/bots'],
@@ -543,7 +547,21 @@ export default function Contacts() {
                   ))}
                 </SelectContent>
               </Select>
+              {botId && (
+                <FilterDrawer
+                  botId={botId}
+                  filters={filters}
+                  onFiltersChange={setFilters}
+                />
+              )}
             </div>
+            {(filters.tags.length > 0 || filters.fields.length > 0) && (
+              <FilterBadges
+                filters={filters}
+                onRemoveTag={(tagId) => setFilters(f => ({ ...f, tags: f.tags.filter(t => t.tagId !== tagId) }))}
+                onRemoveField={(fieldId) => setFilters(f => ({ ...f, fields: f.fields.filter(ff => ff.fieldId !== fieldId) }))}
+              />
+            )}
           </div>
 
           <ScrollArea className="flex-1 p-4">

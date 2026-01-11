@@ -26,6 +26,7 @@ import { TikTokConfig } from '@/components/channels/TikTokConfig';
 import IntegrationsTab from '@/components/integrations/IntegrationsTab';
 import AdminsTab from '@/components/admin/AdminsTab';
 import CustomizationsTab from '@/components/customizations/CustomizationsTab';
+import { DataTab } from '@/components/data/DataTab';
 
 interface Channel {
   id: string;
@@ -301,6 +302,13 @@ export default function SettingsPage() {
                     data-testid="tab-customizations"
                   >
                     Customizations
+                  </TabsTrigger>
+                  <TabsTrigger 
+                    value="data" 
+                    className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3"
+                    data-testid="tab-data"
+                  >
+                    Data
                   </TabsTrigger>
                 </TabsList>
 
@@ -879,6 +887,10 @@ export default function SettingsPage() {
 
                 <TabsContent value="customizations" className="mt-6">
                   <CustomizationsTab />
+                </TabsContent>
+
+                <TabsContent value="data" className="mt-6">
+                  <DataTab botId={selectedBotId || 0} />
                 </TabsContent>
               </Tabs>
             </div>

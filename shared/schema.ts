@@ -456,3 +456,283 @@ export const mergeContactsSchema = z.object({
   mergeReason: z.string().optional(),
 });
 export type MergeContactsRequest = z.infer<typeof mergeContactsSchema>;
+
+// ==========================================
+// TAGS & CUSTOM FIELDS SYSTEM
+// ==========================================
+
+// Tag category enum
+export const tagCategoryEnum = pgEnum("tag_category", [
+  "behavior",      // Auto-tagged based on user behavior
+  "engagement",    // Engagement-related tags
+  "flow",          // Flow/journey-related tags
+  "channel",       // Channel-specific tags
+  "custom"         // User-defined tags
+]);
+
+// Entity type enum for polymorphic assignments
+export const entityTypeEnum = pgEnum("entity_type", [
+  "contact",
+  "conversation", 
+  "flow",
+  "message"
+]);
+
+// Tag source enum
+export const tagSourceEnum = pgEnum("tag_source", [
+  "system",     // Auto-tagged by system
+  "flow",       // Tagged via flow action
+  "manual",     // Manually tagged by user
+  "rule"        // Tagged by behavior rule
+]);
+
+// Custom field type enum
+export const fieldTypeEnum = pgEnum("field_type", [
+  "text",
+  "number",
+  "date",
+  "boolean",
+  "select",     // Dropdown with options
+  "multiselect" // Multiple selection
+]);
+
+// Behavior rule trigger enum
+export const ruleTriggerEnum = pgEnum("rule_trigger", [
+  "message_received",
+  "message_sent",
+  "flow_started",
+  "flow_completed",
+  "flow_abandoned",
+  "link_clicked",
+  "button_clicked",
+  "subscription_changed",
+  "first_contact",
+  "response_time",
+  "inactivity",
+  "custom_event"
+]);
+
+// Tags definition table
+export const tags = pgTable("tags", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  description: text("description"),
+  color: text("color").default("#6366f1"), // Hex color for UI display
+  category: tagCategoryEnum("category").default("custom"),
+  
+  // System vs custom
+  isSystem: boolean("is_system").default(false), // System tags cannot be deleted
+  
+  // Auto-tagging rule (JSON: { trigger, conditions, ... })
+  autoRule: jsonb("auto_rule").default(null),
+  
+  // Metadata
+  usageCount: integer("usage_count").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Tag assignments (polymorphic - can tag any entity)
+export const tagAssignments = pgTable("tag_assignments", {
+  id: serial("id").primaryKey(),
+  tagId: integer("tag_id").notNull().references(() => tags.id, { onDelete: "cascade" }),
+  
+  // Polymorphic reference
+  entityType: entityTypeEnum("entity_type").notNull(),
+  entityId: text("entity_id").notNull(), // UUID or integer ID as string
+  
+  // Assignment metadata
+  source: tagSourceEnum("source").default("manual"),
+  assignedBy: text("assigned_by"), // User ID or "system"
+  
+  // Context (optional)
+  flowId: integer("flow_id"),
+  ruleId: integer("rule_id"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Custom field definitions
+export const customFieldDefinitions = pgTable("custom_field_definitions", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  key: text("key").notNull(), // Internal key (e.g., "customer_tier")
+  label: text("label").notNull(), // Display label (e.g., "Customer Tier")
+  description: text("description"),
+  
+  fieldType: fieldTypeEnum("field_type").default("text"),
+  
+  // Type-specific options
+  options: jsonb("options").default([]), // For select/multiselect: [{ value, label }]
+  defaultValue: text("default_value"),
+  
+  // Validation
+  isRequired: boolean("is_required").default(false),
+  validationRegex: text("validation_regex"),
+  minValue: integer("min_value"), // For number type
+  maxValue: integer("max_value"), // For number type
+  
+  // System vs custom
+  isSystem: boolean("is_system").default(false),
+  isCalculated: boolean("is_calculated").default(false), // System-calculated fields
+  
+  // Display order
+  displayOrder: integer("display_order").default(0),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Custom field values (per contact)
+export const customFieldValues = pgTable("custom_field_values", {
+  id: serial("id").primaryKey(),
+  definitionId: integer("definition_id").notNull().references(() => customFieldDefinitions.id, { onDelete: "cascade" }),
+  contactId: uuid("contact_id").notNull().references(() => contacts.id, { onDelete: "cascade" }),
+  
+  // Typed values (only one will be set based on field type)
+  valueText: text("value_text"),
+  valueNumber: integer("value_number"),
+  valueDate: timestamp("value_date"),
+  valueBoolean: boolean("value_boolean"),
+  valueJson: jsonb("value_json").default(null), // For multiselect or complex values
+  
+  // Update tracking
+  source: tagSourceEnum("source").default("manual"),
+  lastUpdatedBy: text("last_updated_by"),
+  
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Behavior rules for auto-tagging and field updates
+export const behaviorRules = pgTable("behavior_rules", {
+  id: serial("id").primaryKey(),
+  botId: integer("bot_id").notNull().references(() => bots.id, { onDelete: "cascade" }),
+  
+  name: text("name").notNull(),
+  description: text("description"),
+  
+  // Trigger
+  trigger: ruleTriggerEnum("trigger").notNull(),
+  
+  // Conditions (JSON: { field, operator, value }[])
+  conditions: jsonb("conditions").default([]),
+  
+  // Actions (JSON: [{ type: "add_tag" | "remove_tag" | "set_field", ... }])
+  actions: jsonb("actions").default([]),
+  
+  // Status
+  isActive: boolean("is_active").default(true),
+  
+  // Stats
+  timesTriggered: integer("times_triggered").default(0),
+  lastTriggeredAt: timestamp("last_triggered_at"),
+  
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Relations for tags system
+export const tagsRelations = relations(tags, ({ one, many }) => ({
+  bot: one(bots, {
+    fields: [tags.botId],
+    references: [bots.id],
+  }),
+  assignments: many(tagAssignments),
+}));
+
+export const tagAssignmentsRelations = relations(tagAssignments, ({ one }) => ({
+  tag: one(tags, {
+    fields: [tagAssignments.tagId],
+    references: [tags.id],
+  }),
+}));
+
+export const customFieldDefinitionsRelations = relations(customFieldDefinitions, ({ one, many }) => ({
+  bot: one(bots, {
+    fields: [customFieldDefinitions.botId],
+    references: [bots.id],
+  }),
+  values: many(customFieldValues),
+}));
+
+export const customFieldValuesRelations = relations(customFieldValues, ({ one }) => ({
+  definition: one(customFieldDefinitions, {
+    fields: [customFieldValues.definitionId],
+    references: [customFieldDefinitions.id],
+  }),
+  contact: one(contacts, {
+    fields: [customFieldValues.contactId],
+    references: [contacts.id],
+  }),
+}));
+
+export const behaviorRulesRelations = relations(behaviorRules, ({ one }) => ({
+  bot: one(bots, {
+    fields: [behaviorRules.botId],
+    references: [bots.id],
+  }),
+}));
+
+// Insert schemas for tags system
+export const insertTagSchema = createInsertSchema(tags).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  usageCount: true,
+});
+
+export const insertTagAssignmentSchema = createInsertSchema(tagAssignments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export const insertCustomFieldDefinitionSchema = createInsertSchema(customFieldDefinitions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertCustomFieldValueSchema = createInsertSchema(customFieldValues).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const insertBehaviorRuleSchema = createInsertSchema(behaviorRules).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+  timesTriggered: true,
+  lastTriggeredAt: true,
+});
+
+// Types for tags system
+export type Tag = typeof tags.$inferSelect;
+export type InsertTag = z.infer<typeof insertTagSchema>;
+export type TagAssignment = typeof tagAssignments.$inferSelect;
+export type InsertTagAssignment = z.infer<typeof insertTagAssignmentSchema>;
+export type CustomFieldDefinition = typeof customFieldDefinitions.$inferSelect;
+export type InsertCustomFieldDefinition = z.infer<typeof insertCustomFieldDefinitionSchema>;
+export type CustomFieldValue = typeof customFieldValues.$inferSelect;
+export type InsertCustomFieldValue = z.infer<typeof insertCustomFieldValueSchema>;
+export type BehaviorRule = typeof behaviorRules.$inferSelect;
+export type InsertBehaviorRule = z.infer<typeof insertBehaviorRuleSchema>;
+
+// Helper types
+export type TagCategory = "behavior" | "engagement" | "flow" | "channel" | "custom";
+export type EntityType = "contact" | "conversation" | "flow" | "message";
+export type TagSource = "system" | "flow" | "manual" | "rule";
+export type FieldType = "text" | "number" | "date" | "boolean" | "select" | "multiselect";
+export type RuleTrigger = "message_received" | "message_sent" | "flow_started" | "flow_completed" | "flow_abandoned" | "link_clicked" | "button_clicked" | "subscription_changed" | "first_contact" | "response_time" | "inactivity" | "custom_event";
+
+// Tag with assignment count for UI
+export type TagWithCount = Tag & {
+  assignmentCount: number;
+};
+
+// Custom field with value for contact display
+export type CustomFieldWithValue = CustomFieldDefinition & {
+  value?: CustomFieldValue;
+};

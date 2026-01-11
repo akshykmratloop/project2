@@ -3,7 +3,9 @@ import {
   insertBotSchema, insertFlowSchema, bots, flows,
   insertContactSchema, insertContactIdentitySchema, insertContactFootprintSchema,
   contacts, contactIdentities, contactFootprints,
-  contactSearchSchema, mergeContactsSchema
+  contactSearchSchema, mergeContactsSchema,
+  insertTagSchema, insertCustomFieldDefinitionSchema, insertBehaviorRuleSchema,
+  tags, customFieldDefinitions, behaviorRules, tagAssignments, customFieldValues
 } from './schema';
 
 export const errorSchemas = {
@@ -213,6 +215,218 @@ export const api = {
       responses: {
         200: z.custom<typeof contactIdentities.$inferSelect>(),
         400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  tags: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/tags',
+      responses: {
+        200: z.array(z.custom<typeof tags.$inferSelect & { assignmentCount: number }>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/tags',
+      input: insertTagSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof tags.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/tags/:id',
+      responses: {
+        200: z.custom<typeof tags.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/tags/:id',
+      input: insertTagSchema.partial(),
+      responses: {
+        200: z.custom<typeof tags.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/tags/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    assign: {
+      method: 'POST' as const,
+      path: '/api/tags/:id/assign',
+      input: z.object({
+        entityType: z.enum(['contact', 'conversation', 'flow', 'message']),
+        entityId: z.string(),
+        source: z.enum(['system', 'flow', 'manual', 'rule']).optional(),
+      }),
+      responses: {
+        200: z.custom<typeof tagAssignments.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    unassign: {
+      method: 'DELETE' as const,
+      path: '/api/tags/:id/assign',
+      input: z.object({
+        entityType: z.enum(['contact', 'conversation', 'flow', 'message']),
+        entityId: z.string(),
+      }),
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    getAssignments: {
+      method: 'GET' as const,
+      path: '/api/entities/:entityType/:entityId/tags',
+      responses: {
+        200: z.array(z.custom<typeof tagAssignments.$inferSelect & { tag: typeof tags.$inferSelect }>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  customFields: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/fields',
+      responses: {
+        200: z.array(z.custom<typeof customFieldDefinitions.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/fields',
+      input: insertCustomFieldDefinitionSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof customFieldDefinitions.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/fields/:id',
+      responses: {
+        200: z.custom<typeof customFieldDefinitions.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/fields/:id',
+      input: insertCustomFieldDefinitionSchema.partial(),
+      responses: {
+        200: z.custom<typeof customFieldDefinitions.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/fields/:id',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    getContactValues: {
+      method: 'GET' as const,
+      path: '/api/contacts/:contactId/fields',
+      responses: {
+        200: z.array(z.custom<typeof customFieldValues.$inferSelect & { definition: typeof customFieldDefinitions.$inferSelect }>()),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    setContactValue: {
+      method: 'PUT' as const,
+      path: '/api/contacts/:contactId/fields/:fieldId',
+      input: z.object({ value: z.any() }),
+      responses: {
+        200: z.custom<typeof customFieldValues.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    clearContactValue: {
+      method: 'DELETE' as const,
+      path: '/api/contacts/:contactId/fields/:fieldId',
+      responses: {
+        204: z.void(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  behaviorRules: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/bots/:botId/rules',
+      responses: {
+        200: z.array(z.custom<typeof behaviorRules.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/bots/:botId/rules',
+      input: insertBehaviorRuleSchema.omit({ botId: true }),
+      responses: {
+        201: z.custom<typeof behaviorRules.$inferSelect>(),
+        400: errorSchemas.validation,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/rules/:id',
+      responses: {
+        200: z.custom<typeof behaviorRules.$inferSelect>(),
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/rules/:id',
+      input: insertBehaviorRuleSchema.partial(),
+      responses: {
+        200: z.custom<typeof behaviorRules.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+        401: errorSchemas.unauthorized,
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/rules/:id',
+      responses: {
+        204: z.void(),
         404: errorSchemas.notFound,
         401: errorSchemas.unauthorized,
       },
