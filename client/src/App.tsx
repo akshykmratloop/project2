@@ -46,8 +46,8 @@ function Router() {
   // Logged in routes
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
-      <Route path="/analytics" component={Analytics} />
+      <Route path="/" component={Analytics} />
+      <Route path="/dashboard" component={Dashboard} />
       <Route path="/inbox" component={Inbox} />
       <Route path="/contacts" component={Contacts} />
       <Route path="/broadcasts" component={Broadcasts} />

@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -15,6 +15,8 @@ import {
   Workflow,
   Send,
   Wrench,
+  PanelLeftClose,
+  PanelLeft,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -51,11 +53,20 @@ export function AppLayout({ children }: AppLayoutProps) {
   const [location] = useLocation();
   const { user, logout } = useAuth();
 
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    const saved = localStorage.getItem('sidebar-collapsed');
+    return saved === 'true';
+  });
+
+  useEffect(() => {
+    localStorage.setItem('sidebar-collapsed', String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
+
   const navigation: NavSection[] = [
     {
       items: [
-        { name: "Analytics", href: "/analytics", icon: BarChart3 },
-        { name: "Dashboard", href: "/", icon: LayoutDashboard },
+        { name: "Analytics", href: "/", icon: BarChart3 },
+        { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
       ],
     },
     {
@@ -76,7 +87,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     {
       title: "Configure",
       items: [
-        { name: "My Bots", href: "/", icon: Bot },
+        { name: "My Bots", href: "/dashboard", icon: Bot },
         { name: "Tools", href: "/tools", icon: Wrench },
         { name: "Settings", href: "/settings", icon: Settings },
       ],
@@ -88,23 +99,37 @@ export function AppLayout({ children }: AppLayoutProps) {
     return location.startsWith(href);
   };
 
-  const SidebarContent = () => (
+  const SidebarContent = ({ collapsed = false, showToggle = true }: { collapsed?: boolean; showToggle?: boolean }) => (
     <div className="flex flex-col h-full bg-card border-r border-border">
-      <div className="p-6">
-        <div className="flex items-center gap-2 font-display font-bold text-xl text-primary">
-          <MessageSquare className="w-7 h-7 fill-primary/20" />
-          <span>Chatter-Box<span className="text-muted-foreground">.ai</span></span>
+      <div className={cn("p-4 flex items-center", collapsed ? "justify-center" : "justify-between")}>
+        <div className={cn("flex items-center gap-2 font-display font-bold text-xl text-primary", collapsed && "justify-center")}>
+          <MessageSquare className="w-7 h-7 fill-primary/20 shrink-0" />
+          {!collapsed && <span>Chatter-Box<span className="text-muted-foreground">.ai</span></span>}
         </div>
+        {showToggle && !collapsed && (
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setSidebarCollapsed(true)}
+            className="shrink-0"
+            data-testid="button-collapse-sidebar"
+          >
+            <PanelLeftClose className="w-5 h-5" />
+          </Button>
+        )}
       </div>
 
-      <ScrollArea className="flex-1 px-3">
+      <ScrollArea className={cn("flex-1", collapsed ? "px-2" : "px-3")}>
         <nav className="space-y-6 py-2">
           {navigation.map((section, sectionIndex) => (
             <div key={sectionIndex}>
-              {section.title && (
+              {section.title && !collapsed && (
                 <p className="px-4 text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
                   {section.title}
                 </p>
+              )}
+              {section.title && collapsed && (
+                <div className="h-px bg-border mx-2 mb-2" />
               )}
               <div className="space-y-1">
                 {section.items.map((item) => {
@@ -113,19 +138,21 @@ export function AppLayout({ children }: AppLayoutProps) {
                     <Link key={item.name} href={item.href}>
                       <div
                         className={cn(
-                          "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 cursor-pointer group",
+                          "flex items-center rounded-lg transition-all duration-200 cursor-pointer group",
+                          collapsed ? "justify-center p-2.5" : "gap-3 px-4 py-2.5",
                           active
                             ? "bg-primary text-primary-foreground font-medium"
                             : "text-muted-foreground hover:bg-muted hover:text-foreground"
                         )}
                         data-testid={`nav-${item.name.toLowerCase().replace(' ', '-')}`}
+                        title={collapsed ? item.name : undefined}
                       >
                         <item.icon className={cn(
                           "w-5 h-5 shrink-0",
                           !active && "group-hover:text-primary transition-colors"
                         )} />
-                        <span className="flex-1">{item.name}</span>
-                        {item.badge && item.badge > 0 && (
+                        {!collapsed && <span className="flex-1">{item.name}</span>}
+                        {!collapsed && item.badge && item.badge > 0 && (
                           <Badge 
                             variant={active ? "secondary" : "default"} 
                             className={cn(
@@ -135,6 +162,9 @@ export function AppLayout({ children }: AppLayoutProps) {
                           >
                             {item.badge}
                           </Badge>
+                        )}
+                        {collapsed && item.badge && item.badge > 0 && (
+                          <span className="absolute top-1 right-1 w-2 h-2 bg-primary rounded-full" />
                         )}
                       </div>
                     </Link>
@@ -146,22 +176,30 @@ export function AppLayout({ children }: AppLayoutProps) {
         </nav>
       </ScrollArea>
 
-      <div className="p-4 mt-auto border-t border-border">
+      <div className={cn("p-3 mt-auto border-t border-border", collapsed && "p-2")}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="w-full justify-start gap-3 h-auto py-3 px-3 hover:bg-muted rounded-xl">
-              <Avatar className="w-8 h-8 border border-border">
+            <Button 
+              variant="ghost" 
+              className={cn(
+                "w-full h-auto rounded-xl",
+                collapsed ? "justify-center p-2" : "justify-start gap-3 py-3 px-3"
+              )}
+            >
+              <Avatar className="w-8 h-8 border border-border shrink-0">
                 {user?.profileImageUrl && <AvatarImage src={user.profileImageUrl} />}
                 <AvatarFallback className="bg-primary/10 text-primary font-bold">
                   {user?.firstName?.[0] || user?.email?.[0] || "U"}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex flex-col items-start text-left overflow-hidden">
-                <span className="text-sm font-medium truncate w-full">
-                  {user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.email}
-                </span>
-                <span className="text-xs text-muted-foreground truncate w-full">Free Plan</span>
-              </div>
+              {!collapsed && (
+                <div className="flex flex-col items-start text-left overflow-hidden">
+                  <span className="text-sm font-medium truncate w-full">
+                    {user?.firstName ? `${user.firstName} ${user.lastName || ''}` : user?.email}
+                  </span>
+                  <span className="text-xs text-muted-foreground truncate w-full">Free Plan</span>
+                </div>
+              )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56" sideOffset={8}>
@@ -183,9 +221,26 @@ export function AppLayout({ children }: AppLayoutProps) {
 
   return (
     <div className="min-h-screen bg-background flex">
-      <div className="hidden md:block w-64 fixed inset-y-0 z-50">
-        <SidebarContent />
+      <div 
+        className={cn(
+          "hidden md:block fixed inset-y-0 z-50 transition-all duration-300",
+          sidebarCollapsed ? "w-16" : "w-64"
+        )}
+      >
+        <SidebarContent collapsed={sidebarCollapsed} />
       </div>
+
+      {sidebarCollapsed && (
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => setSidebarCollapsed(false)}
+          className="hidden md:flex fixed top-3 left-20 z-50 bg-card border border-border shadow-sm"
+          data-testid="button-expand-sidebar"
+        >
+          <PanelLeft className="w-5 h-5" />
+        </Button>
+      )}
 
       <div className="md:hidden fixed top-0 left-0 right-0 h-16 bg-card border-b border-border z-40 flex items-center px-4 justify-between">
         <div className="flex items-center gap-2 font-display font-bold text-lg text-primary">
@@ -194,17 +249,22 @@ export function AppLayout({ children }: AppLayoutProps) {
         </div>
         <Sheet>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon">
+            <Button variant="ghost" size="icon" data-testid="button-mobile-menu">
               <Menu className="w-6 h-6" />
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="p-0 w-64 border-r border-border">
-            <SidebarContent />
+            <SidebarContent showToggle={false} />
           </SheetContent>
         </Sheet>
       </div>
 
-      <main className="flex-1 md:ml-64 p-4 md:p-8 pt-20 md:pt-8 min-h-screen">
+      <main 
+        className={cn(
+          "flex-1 p-4 md:p-8 pt-20 md:pt-8 min-h-screen transition-all duration-300",
+          sidebarCollapsed ? "md:ml-16" : "md:ml-64"
+        )}
+      >
         <div className="max-w-7xl mx-auto h-full">
           {children}
         </div>
