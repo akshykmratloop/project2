@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { MessengerConfig } from '@/components/channels/MessengerConfig';
+import CustomizationsTab from '@/components/customizations/CustomizationsTab';
 
 interface Channel {
   id: string;
@@ -454,22 +455,7 @@ export default function BotSettings() {
           </TabsContent>
 
           <TabsContent value="customizations" className="mt-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Palette className="w-5 h-5" />
-                  Customizations
-                </CardTitle>
-                <CardDescription>Personalize the look and feel of your bot</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="text-center py-8 text-muted-foreground">
-                  <Palette className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                  <p>Customization options coming soon</p>
-                  <p className="text-sm mt-1">Customize colors, branding, and conversation styles</p>
-                </div>
-              </CardContent>
-            </Card>
+            <CustomizationsTab />
           </TabsContent>
         </Tabs>
       </div>
