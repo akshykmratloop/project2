@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { MessengerConfig } from '@/components/channels/MessengerConfig';
+import { WebChatConfig } from '@/components/channels/WebChatConfig';
 import CustomizationsTab from '@/components/customizations/CustomizationsTab';
 
 interface Channel {
@@ -372,23 +373,53 @@ export default function BotSettings() {
 
             {selectedChannel === 'webchat' && (
               <Card className="mt-6">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <MessageCircle className="w-5 h-5" />
-                    Web Chatbot Configuration
-                  </CardTitle>
-                  <CardDescription>Embed your bot on any website using the chat widget</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="p-4 bg-muted rounded-lg">
-                    <p className="text-sm font-medium mb-2">Embed Code</p>
-                    <pre className="text-xs bg-background p-3 rounded border overflow-x-auto">
-                      {`<script src="${window.location.origin}/widget.js" data-bot-id="${botId}"></script>`}
-                    </pre>
+                <CardContent className="pt-6">
+                  <div className="flex items-center gap-2 mb-6">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setSelectedChannel(null)}
+                      data-testid="button-back-webchat"
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                    </Button>
+                    <span className="text-sm text-muted-foreground">Back to Channels</span>
                   </div>
-                  <p className="text-sm text-muted-foreground">
-                    Copy this code and paste it before the closing &lt;/body&gt; tag on your website.
-                  </p>
+
+                  <WebChatConfig
+                    bot={bot}
+                    flows={flows as any[] || []}
+                    onSave={(data) => {
+                      updateBot(
+                        { id: botId, data },
+                        {
+                          onSuccess: () => {
+                            toast({ title: 'Saved', description: 'Web chat settings updated successfully.' });
+                          },
+                          onError: () => {
+                            toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                          },
+                        }
+                      );
+                    }}
+                    isSaving={isSaving}
+                  />
+
+                  <Card className="mt-6">
+                    <CardHeader>
+                      <CardTitle className="text-sm">Embed Code</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="p-4 bg-muted rounded-lg">
+                        <pre className="text-xs bg-background p-3 rounded border overflow-x-auto">
+                          {`<script src="${window.location.origin}/widget.js" data-bot-id="${botId}"></script>`}
+                        </pre>
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-3">
+                        Copy this code and paste it before the closing &lt;/body&gt; tag on your website.
+                      </p>
+                    </CardContent>
+                  </Card>
                 </CardContent>
               </Card>
             )}
