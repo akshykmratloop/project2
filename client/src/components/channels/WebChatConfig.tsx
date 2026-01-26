@@ -30,7 +30,7 @@ import {
   Clock,
   Link2,
   Type,
-  Image,
+  Image as ImageIcon,
   Settings2,
   ChevronRight,
   Check,
@@ -38,7 +38,13 @@ import {
   Eye,
   Code,
   Sparkles,
+  Upload,
 } from 'lucide-react';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
 import { SiFacebook, SiInstagram, SiX, SiYoutube, SiWhatsapp, SiLinkedin, SiTiktok } from 'react-icons/si';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -100,6 +106,10 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
   const [welcomeTagline, setWelcomeTagline] = useState("We're here to help");
   const [replyTime, setReplyTime] = useState('In a few minutes');
   const [brandColor, setBrandColor] = useState('#6366f1');
+  const [brandType, setBrandType] = useState<'color' | 'gradient' | 'image'>('color');
+  const [brandGradient, setBrandGradient] = useState('linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)');
+  const [brandImageUrl, setBrandImageUrl] = useState('');
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
   const [bubblePosition, setBubblePosition] = useState('right');
   const [bubbleType, setBubbleType] = useState('standard');
   const [bubbleTitle, setBubbleTitle] = useState('Chat with us');
@@ -125,6 +135,9 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
       setWelcomeTagline(bot.webchatWelcomeTagline || "We're here to help");
       setReplyTime(bot.webchatReplyTime || 'In a few minutes');
       setBrandColor(bot.webchatBrandColor || '#6366f1');
+      setBrandType(bot.webchatBrandType || 'color');
+      setBrandGradient(bot.webchatBrandGradient || 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)');
+      setBrandImageUrl(bot.webchatBrandImageUrl || '');
       setBubblePosition(bot.webchatBubblePosition || 'right');
       setBubbleType(bot.webchatBubbleType || 'standard');
       setBubbleTitle(bot.webchatBubbleTitle || 'Chat with us');
@@ -151,6 +164,9 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
       webchatWelcomeTagline: welcomeTagline,
       webchatReplyTime: replyTime,
       webchatBrandColor: brandColor,
+      webchatBrandType: brandType,
+      webchatBrandGradient: brandGradient,
+      webchatBrandImageUrl: brandImageUrl,
       webchatBubblePosition: bubblePosition,
       webchatBubbleType: bubbleType,
       webchatBubbleTitle: bubbleTitle,
@@ -259,28 +275,131 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
                     <p className="text-xs text-muted-foreground text-right">{widgetName.length}/40</p>
                   </div>
                   <div className="space-y-2">
-                    <Label>Brand Color</Label>
-                    <div className="flex gap-2">
-                      <div
-                        className="w-10 h-10 rounded-lg border cursor-pointer"
-                        style={{ backgroundColor: brandColor }}
-                        onClick={() => document.getElementById('color-picker')?.click()}
-                      />
-                      <Input
-                        id="color-picker"
-                        type="color"
-                        value={brandColor}
-                        onChange={(e) => setBrandColor(e.target.value)}
-                        className="w-0 h-0 opacity-0 absolute"
-                      />
-                      <Input
-                        value={brandColor}
-                        onChange={(e) => setBrandColor(e.target.value)}
-                        placeholder="#6366f1"
-                        className="flex-1"
-                        data-testid="webchat-input-color"
-                      />
-                    </div>
+                    <Label>Brand Style</Label>
+                    <Popover open={colorPickerOpen} onOpenChange={setColorPickerOpen}>
+                      <PopoverTrigger asChild>
+                        <button
+                          className="w-full h-10 rounded-lg border border-input flex items-center gap-2 px-3 hover:bg-accent/50 transition-colors"
+                          data-testid="webchat-brand-picker-trigger"
+                        >
+                          <div
+                            className="w-6 h-6 rounded-md border flex-shrink-0"
+                            style={{
+                              background: brandType === 'color' 
+                                ? brandColor 
+                                : brandType === 'gradient' 
+                                  ? brandGradient 
+                                  : `url(${brandImageUrl}) center/cover`,
+                            }}
+                          />
+                          <span className="text-sm text-muted-foreground flex-1 text-left truncate">
+                            {brandType === 'color' ? brandColor : brandType === 'gradient' ? 'Gradient' : 'Image'}
+                          </span>
+                        </button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-80 p-0" align="start">
+                        <Tabs defaultValue={brandType} onValueChange={(v) => setBrandType(v as any)}>
+                          <TabsList className="w-full grid grid-cols-3 rounded-none border-b">
+                            <TabsTrigger value="color" className="text-xs rounded-none">
+                              <Palette className="w-3 h-3 mr-1" /> Color
+                            </TabsTrigger>
+                            <TabsTrigger value="gradient" className="text-xs rounded-none">
+                              <Sparkles className="w-3 h-3 mr-1" /> Gradient
+                            </TabsTrigger>
+                            <TabsTrigger value="image" className="text-xs rounded-none">
+                              <ImageIcon className="w-3 h-3 mr-1" /> Image
+                            </TabsTrigger>
+                          </TabsList>
+                          
+                          <TabsContent value="color" className="p-4 space-y-3">
+                            <div className="flex gap-2">
+                              <input
+                                type="color"
+                                value={brandColor}
+                                onChange={(e) => setBrandColor(e.target.value)}
+                                className="w-12 h-10 rounded-lg border cursor-pointer p-1"
+                                data-testid="webchat-input-color"
+                              />
+                              <Input
+                                value={brandColor}
+                                onChange={(e) => setBrandColor(e.target.value)}
+                                placeholder="#6366f1"
+                                className="flex-1"
+                              />
+                            </div>
+                            <div className="grid grid-cols-8 gap-1.5">
+                              {['#6366f1', '#8b5cf6', '#ec4899', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#3b82f6', '#1e293b', '#64748b', '#9333ea', '#c026d3', '#db2777', '#f43f5e'].map((color) => (
+                                <button
+                                  key={color}
+                                  className={cn(
+                                    "w-7 h-7 rounded-md border-2 transition-transform hover:scale-110",
+                                    brandColor === color ? "border-foreground" : "border-transparent"
+                                  )}
+                                  style={{ backgroundColor: color }}
+                                  onClick={() => setBrandColor(color)}
+                                />
+                              ))}
+                            </div>
+                          </TabsContent>
+                          
+                          <TabsContent value="gradient" className="p-4 space-y-3">
+                            <div className="grid grid-cols-3 gap-2">
+                              {[
+                                'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+                                'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
+                                'linear-gradient(135deg, #f97316 0%, #eab308 100%)',
+                                'linear-gradient(135deg, #22c55e 0%, #14b8a6 100%)',
+                                'linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%)',
+                                'linear-gradient(135deg, #1e293b 0%, #475569 100%)',
+                                'linear-gradient(135deg, #f43f5e 0%, #f97316 100%)',
+                                'linear-gradient(135deg, #9333ea 0%, #ec4899 100%)',
+                                'linear-gradient(135deg, #14b8a6 0%, #0ea5e9 100%)',
+                              ].map((gradient) => (
+                                <button
+                                  key={gradient}
+                                  className={cn(
+                                    "h-12 rounded-lg border-2 transition-transform hover:scale-105",
+                                    brandGradient === gradient ? "border-foreground" : "border-transparent"
+                                  )}
+                                  style={{ background: gradient }}
+                                  onClick={() => setBrandGradient(gradient)}
+                                />
+                              ))}
+                            </div>
+                            <div className="space-y-2">
+                              <Label className="text-xs">Custom Gradient CSS</Label>
+                              <Input
+                                value={brandGradient}
+                                onChange={(e) => setBrandGradient(e.target.value)}
+                                placeholder="linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)"
+                                className="text-xs"
+                              />
+                            </div>
+                          </TabsContent>
+                          
+                          <TabsContent value="image" className="p-4 space-y-3">
+                            <div className="space-y-2">
+                              <Label className="text-xs">Image URL</Label>
+                              <Input
+                                value={brandImageUrl}
+                                onChange={(e) => setBrandImageUrl(e.target.value)}
+                                placeholder="https://example.com/image.jpg"
+                                data-testid="webchat-input-brand-image"
+                              />
+                            </div>
+                            {brandImageUrl && (
+                              <div 
+                                className="h-20 rounded-lg border bg-cover bg-center"
+                                style={{ backgroundImage: `url(${brandImageUrl})` }}
+                              />
+                            )}
+                            <p className="text-xs text-muted-foreground">
+                              Enter a URL to an image for the widget header background.
+                            </p>
+                          </TabsContent>
+                        </Tabs>
+                      </PopoverContent>
+                    </Popover>
                   </div>
                 </div>
 
