@@ -1,7 +1,7 @@
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import * as schema from "@shared/schema";
-
+// Ujjwal's fix
 const { Pool } = pg;
 
 if (!process.env.DATABASE_URL) {
