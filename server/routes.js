@@ -1,0 +1,1716 @@
+import { storage } from "./storage.js";
+import { api } from "@shared/routes.js";
+import { z } from "zod";
+import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth/index.js";
+import { registerChatRoutes } from "./replit_integrations/chat/index.js";
+import { registerImageRoutes } from "./replit_integrations/image/index.js";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage/index.js";
+
+function sanitizeBot(bot) {
+  if (!bot) return null;
+  const { 
+    metaPageToken, 
+    metaVerifyToken, 
+    xApiKey, 
+    xApiSecret, 
+    xAccessToken, 
+    xAccessSecret, 
+    ...safeBotData 
+  } = bot;
+  
+  return {
+    ...safeBotData,
+    hasMetaIntegration: !!metaPageToken,
+    hasXIntegration: !!xApiKey,
+  };
+}
+
+export async function registerRoutes(httpServer, app) {
+  await setupAuth(app);
+  registerAuthRoutes(app);
+  registerChatRoutes(app);
+  registerImageRoutes(app);
+  registerObjectStorageRoutes(app);
+
+  // Bot Routes
+  app.get(api.bots.list.path, isAuthenticated, async (req, res) => {
+    const user = req.user;
+    const userId = user.claims.sub;
+    const bots = await storage.getBots(userId);
+    res.json(bots.map(sanitizeBot));
+  });
+
+  app.post(api.bots.create.path, isAuthenticated, async (req, res) => {
+    try {
+      const user = req.user;
+      const userId = user.claims.sub;
+      const input = api.bots.create.input.parse(req.body);
+      const bot = await storage.createBot(userId, input);
+      res.status(201).json(sanitizeBot(bot));
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.bots.get.path, isAuthenticated, async (req, res) => {
+    const bot = await storage.getBot(req.params.id);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+    res.json(sanitizeBot(bot));
+  });
+
+  app.delete(api.bots.delete.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.id;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+    
+    await storage.deleteBot(botId);
+    res.status(204).send();
+  });
+
+  app.patch(api.bots.update.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.id;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    try {
+      const updatedBot = await storage.updateBot(botId, req.body);
+      res.json(sanitizeBot(updatedBot));
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  // Flow Routes
+  app.get(api.flows.get.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const flow = await storage.getFlow(botId);
+    if (!flow) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    res.json(flow);
+  });
+
+  app.put(api.flows.update.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+       return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    try {
+      const input = api.flows.update.input.parse(req.body);
+      const flow = await storage.updateFlow(botId, input);
+      res.json(flow);
+    } catch (err) {
+       if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.flows.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const flowsList = await storage.getFlowsByBot(botId);
+    res.json(flowsList);
+  });
+
+  app.post(api.flows.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    try {
+      const input = api.flows.create.input.parse(req.body);
+      const flow = await storage.createFlow({ ...input, botId });
+      res.status(201).json(flow);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.get('/api/bots/:botId/flows/:flowId', isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const flowId = req.params.flowId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const flow = await storage.getFlowById(flowId);
+    if (!flow || flow.botId !== botId) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    res.json(flow);
+  });
+
+  app.put('/api/bots/:botId/flows/:flowId', isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const flowId = req.params.flowId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const flow = await storage.getFlowById(flowId);
+    if (!flow || flow.botId !== botId) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    try {
+      const input = api.flows.update.input.parse(req.body);
+      const updated = await storage.updateFlowById(flowId, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.flows.updateStatus.path, isAuthenticated, async (req, res) => {
+    const flowId = req.params.id;
+    const flow = await storage.getFlowById(flowId);
+    if (!flow) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    const bot = await storage.getBot(flow.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const input = api.flows.updateStatus.input.parse(req.body);
+    const updated = await storage.updateFlowStatus(flowId, input.isEnabled);
+    res.json(updated);
+  });
+
+  app.patch(api.flows.moveToFolder.path, isAuthenticated, async (req, res) => {
+    const flowId = req.params.id;
+    const flow = await storage.getFlowById(flowId);
+    if (!flow) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    const bot = await storage.getBot(flow.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const input = api.flows.moveToFolder.input.parse(req.body);
+    const updated = await storage.moveFlowToFolder(flowId, input.folderId);
+    res.json(updated);
+  });
+
+  app.post(api.flows.duplicate.path, isAuthenticated, async (req, res) => {
+    const flowId = req.params.id;
+    const flow = await storage.getFlowById(flowId);
+    if (!flow) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    const bot = await storage.getBot(flow.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const duplicated = await storage.duplicateFlow(flowId);
+    res.status(201).json(duplicated);
+  });
+
+  app.patch(api.flows.rename.path, isAuthenticated, async (req, res) => {
+    const flowId = req.params.id;
+    const flow = await storage.getFlowById(flowId);
+    if (!flow) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    const bot = await storage.getBot(flow.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const input = api.flows.rename.input.parse(req.body);
+    const updated = await storage.updateFlow(flow.botId, { name: input.name });
+    res.json(updated);
+  });
+
+  app.delete(api.flows.delete.path, isAuthenticated, async (req, res) => {
+    const flowId = req.params.id;
+    const flow = await storage.getFlowById(flowId);
+    if (!flow) {
+      return res.status(404).json({ message: 'Flow not found' });
+    }
+    const bot = await storage.getBot(flow.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    await storage.updateFlowStatus(flowId, false);
+    res.status(204).send();
+  });
+
+  app.patch('/api/bots/:botId/flows/reorder', isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const { flowIds } = req.body;
+    if (!Array.isArray(flowIds)) {
+      return res.status(400).json({ message: 'flowIds must be an array' });
+    }
+    await storage.reorderFlows(flowIds);
+    res.json({ success: true });
+  });
+
+  // Flow Folders
+  app.get(api.flowFolders.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const folders = await storage.getFlowFolders(botId);
+    res.json(folders);
+  });
+
+  app.post(api.flowFolders.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    try {
+      const input = api.flowFolders.create.input.parse(req.body);
+      const folder = await storage.createFlowFolder({ ...input, botId });
+      res.status(201).json(folder);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.flowFolders.update.path, isAuthenticated, async (req, res) => {
+    const folderId = req.params.id;
+    const folder = await storage.getFlowFolder(folderId);
+    if (!folder) {
+      return res.status(404).json({ message: 'Folder not found' });
+    }
+    const bot = await storage.getBot(folder.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const updated = await storage.updateFlowFolder(folderId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.flowFolders.delete.path, isAuthenticated, async (req, res) => {
+    const folderId = req.params.id;
+    const folder = await storage.getFlowFolder(folderId);
+    if (!folder) {
+      return res.status(404).json({ message: 'Folder not found' });
+    }
+    const bot = await storage.getBot(folder.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    await storage.deleteFlowFolder(folderId);
+    res.status(204).send();
+  });
+
+  app.patch('/api/bots/:botId/folders/reorder', isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const { folderIds } = req.body;
+    if (!Array.isArray(folderIds)) {
+      return res.status(400).json({ message: 'folderIds must be an array' });
+    }
+    await storage.reorderFolders(folderIds);
+    res.json({ success: true });
+  });
+
+  // Error Logs
+  app.get(api.errorLogs.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const channel = req.query.channel;
+    const flowId = req.query.flowId;
+    const limit = req.query.limit ? Number(req.query.limit) : 50;
+    const offset = req.query.offset ? Number(req.query.offset) : 0;
+    
+    const result = await storage.getErrorLogs(botId, { channel, flowId, limit, offset });
+    res.json(result);
+  });
+
+  app.get(api.errorLogs.get.path, isAuthenticated, async (req, res) => {
+    const logId = req.params.id;
+    const log = await storage.getErrorLog(logId);
+    if (!log) {
+      return res.status(404).json({ message: 'Error log not found' });
+    }
+    const bot = await storage.getBot(log.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    res.json(log);
+  });
+
+  // Meta Webhooks
+  app.get("/api/webhooks/meta", (req, res) => {
+    const mode = req.query['hub.mode'];
+    const token = req.query['hub.verify_token'];
+    const challenge = req.query['hub.challenge'];
+
+    if (mode && token) {
+      if (mode === 'subscribe' && token === 'MY_VERIFY_TOKEN') {
+        res.status(200).send(challenge);
+      } else {
+        res.sendStatus(403);
+      }
+    }
+  });
+
+  app.post("/api/webhooks/meta", (req, res) => {
+    const body = req.body;
+    if (body.object === 'page') {
+      res.status(200).send('EVENT_RECEIVED');
+    } else {
+      res.sendStatus(404);
+    }
+  });
+
+  // Contacts
+  app.get(api.contacts.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const { query, channel, status, tags, subscribed, limit, offset } = req.query;
+    
+    const result = await storage.getContacts({
+      botId,
+      query,
+      channel,
+      status,
+      tags: tags ? tags.split(',') : undefined,
+      subscribed: subscribed !== undefined ? subscribed === 'true' : undefined,
+      limit: limit ? Number(limit) : 50,
+      offset: offset ? Number(offset) : 0
+    });
+    
+    res.json(result);
+  });
+
+  app.get(api.contacts.get.path, isAuthenticated, async (req, res) => {
+    const contactId = req.params.id;
+    const contact = await storage.getContact(contactId);
+    if (!contact) {
+      return res.status(404).json({ message: 'Contact not found' });
+    }
+    const bot = await storage.getBot(contact.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    res.json(contact);
+  });
+
+  app.post(api.contacts.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    try {
+      const contact = await storage.createContact({ ...req.body, botId });
+      res.status(201).json(contact);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.contacts.update.path, isAuthenticated, async (req, res) => {
+    const contactId = req.params.id;
+    const contact = await storage.getContact(contactId);
+    if (!contact) {
+      return res.status(404).json({ message: 'Contact not found' });
+    }
+    const bot = await storage.getBot(contact.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const updated = await storage.updateContact(contactId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.contacts.delete.path, isAuthenticated, async (req, res) => {
+    const contactId = req.params.id;
+    const contact = await storage.getContact(contactId);
+    if (!contact) {
+      return res.status(404).json({ message: 'Contact not found' });
+    }
+    const bot = await storage.getBot(contact.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    await storage.deleteContact(contactId);
+    res.status(204).send();
+  });
+
+  app.post(api.contacts.merge.path, isAuthenticated, async (req, res) => {
+    try {
+      const input = api.contacts.merge.input.parse(req.body);
+      const user = req.user;
+      const merged = await storage.mergeContacts(
+        input.sourceContactId,
+        input.targetContactId,
+        user.claims.sub,
+        input.mergeReason
+      );
+      res.json(merged);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.contacts.footprints.path, isAuthenticated, async (req, res) => {
+    const contactId = req.params.id;
+    const contact = await storage.getContact(contactId);
+    if (!contact) {
+      return res.status(404).json({ message: 'Contact not found' });
+    }
+    const bot = await storage.getBot(contact.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const footprints = await storage.getFootprints(contactId);
+    res.json(footprints);
+  });
+
+  // Contact Identities
+  app.get(api.contactIdentities.list.path, isAuthenticated, async (req, res) => {
+    const contactId = req.params.contactId;
+    const contact = await storage.getContact(contactId);
+    if (!contact) {
+      return res.status(404).json({ message: 'Contact not found' });
+    }
+    const bot = await storage.getBot(contact.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const identities = await storage.getContactIdentities(contactId);
+    res.json(identities);
+  });
+
+  app.post(api.contactIdentities.create.path, isAuthenticated, async (req, res) => {
+    const contactId = req.params.contactId;
+    const contact = await storage.getContact(contactId);
+    if (!contact) {
+      return res.status(404).json({ message: 'Contact not found' });
+    }
+    const bot = await storage.getBot(contact.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    try {
+      const input = api.contactIdentities.create.input.parse(req.body);
+      const identity = await storage.createContactIdentity({ ...input, contactId });
+      res.status(201).json(identity);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.contactIdentities.update.path, isAuthenticated, async (req, res) => {
+    const identityId = req.params.id;
+    const identity = await storage.getContactIdentityById(identityId);
+    if (!identity) {
+      return res.status(404).json({ message: 'Identity not found' });
+    }
+    const contact = await storage.getContact(identity.contactId);
+    if (!contact) {
+      return res.status(404).json({ message: 'Contact not found' });
+    }
+    const bot = await storage.getBot(contact.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const updated = await storage.updateContactIdentity(identityId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.contactIdentities.delete.path, isAuthenticated, async (req, res) => {
+    const identityId = req.params.id;
+    const identity = await storage.getContactIdentityById(identityId);
+    if (!identity) {
+      return res.status(404).json({ message: 'Identity not found' });
+    }
+    const contact = await storage.getContact(identity.contactId);
+    if (!contact) {
+      return res.status(404).json({ message: 'Contact not found' });
+    }
+    const bot = await storage.getBot(contact.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    await storage.deleteContactIdentity(identityId);
+    res.status(204).send();
+  });
+
+  app.post(api.contactIdentities.link.path, isAuthenticated, async (req, res) => {
+    const identityId = req.params.id;
+    const identity = await storage.getContactIdentityById(identityId);
+    if (!identity) {
+      return res.status(404).json({ message: 'Identity not found' });
+    }
+    const input = api.contactIdentities.link.input.parse(req.body);
+    const updated = await storage.linkIdentityToContact(identityId, input.contactId);
+    res.json(updated);
+  });
+
+  // Tags
+  app.get(api.tags.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const tags = await storage.getTags(botId);
+    res.json(tags);
+  });
+
+  app.post(api.tags.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    try {
+      const input = api.tags.create.input.parse(req.body);
+      const tag = await storage.createTag({ ...input, botId });
+      res.status(201).json(tag);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.tags.get.path, isAuthenticated, async (req, res) => {
+    const tagId = req.params.id;
+    const tag = await storage.getTag(tagId);
+    if (!tag) {
+      return res.status(404).json({ message: 'Tag not found' });
+    }
+    const bot = await storage.getBot(tag.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    res.json(tag);
+  });
+
+  app.patch(api.tags.update.path, isAuthenticated, async (req, res) => {
+    const tagId = req.params.id;
+    const tag = await storage.getTag(tagId);
+    if (!tag) {
+      return res.status(404).json({ message: 'Tag not found' });
+    }
+    const bot = await storage.getBot(tag.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const updated = await storage.updateTag(tagId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.tags.delete.path, isAuthenticated, async (req, res) => {
+    const tagId = req.params.id;
+    const tag = await storage.getTag(tagId);
+    if (!tag) {
+      return res.status(404).json({ message: 'Tag not found' });
+    }
+    const bot = await storage.getBot(tag.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    await storage.deleteTag(tagId);
+    res.status(204).send();
+  });
+
+  app.post(api.tags.assign.path, isAuthenticated, async (req, res) => {
+    const tagId = req.params.id;
+    const tag = await storage.getTag(tagId);
+    if (!tag) {
+      return res.status(404).json({ message: 'Tag not found' });
+    }
+    const bot = await storage.getBot(tag.botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    try {
+      const input = api.tags.assign.input.parse(req.body);
+      const assignment = await storage.assignTag(tagId, input.entityType, input.entityId, input.source, user.claims.sub);
+      res.json(assignment);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.delete(api.tags.unassign.path, isAuthenticated, async (req, res) => {
+    const tagId = req.params.id;
+    const { entityType, entityId } = req.body;
+    await storage.removeTagAssignment(tagId, entityType, entityId);
+    res.status(204).send();
+  });
+
+  app.get(api.tags.getAssignments.path, isAuthenticated, async (req, res) => {
+    const { entityType, entityId } = req.params;
+    const assignments = await storage.getTagAssignments(entityType, entityId);
+    res.json(assignments);
+  });
+
+  // Custom Fields
+  app.get(api.customFields.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    const fields = await storage.getFieldDefinitions(botId);
+    res.json(fields);
+  });
+
+  app.post(api.customFields.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.claims.sub) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+    try {
+      const input = api.customFields.create.input.parse(req.body);
+      const field = await storage.createFieldDefinition({ ...input, botId });
+      res.status(201).json(field);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({
+          message: err.errors[0].message,
+          field: err.errors[0].path.join('.'),
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.get(api.customFields.get.path, isAuthenticated, async (req, res) => {
+    const fieldId = req.params.id;
+    const field = await storage.getFieldDefinition(fieldId);
+    if (!field) {
+      return res.status(404).json({ message: 'Field not found' });
+    }
+    res.json(field);
+  });
+
+  app.patch(api.customFields.update.path, isAuthenticated, async (req, res) => {
+    const fieldId = req.params.id;
+    const field = await storage.getFieldDefinition(fieldId);
+    if (!field) {
+      return res.status(404).json({ message: 'Field not found' });
+    }
+    const updated = await storage.updateFieldDefinition(fieldId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.customFields.delete.path, isAuthenticated, async (req, res) => {
+    const fieldId = req.params.id;
+    await storage.deleteFieldDefinition(fieldId);
+    res.status(204).send();
+  });
+
+  app.get(api.customFields.getContactValues.path, isAuthenticated, async (req, res) => {
+    const contactId = req.params.contactId;
+    const values = await storage.getFieldValues(contactId);
+    res.json(values);
+  });
+
+  app.put(api.customFields.setContactValue.path, isAuthenticated, async (req, res) => {
+    const { contactId, fieldId } = req.params;
+    const user = req.user;
+    const { value } = req.body;
+    const updated = await storage.setFieldValue(fieldId, contactId, value, 'manual', user.claims.sub);
+    res.json(updated);
+  });
+
+  app.delete(api.customFields.clearContactValue.path, isAuthenticated, async (req, res) => {
+    const { contactId, fieldId } = req.params;
+    await storage.clearFieldValue(fieldId, contactId);
+    res.status(204).send();
+  });
+
+  // Behavior Rules
+  app.get(api.behaviorRules.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const rules = await storage.getBehaviorRules(botId);
+    res.json(rules);
+  });
+
+  app.post(api.behaviorRules.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const rule = await storage.createBehaviorRule({ ...req.body, botId });
+    res.status(201).json(rule);
+  });
+
+  app.get(api.behaviorRules.get.path, isAuthenticated, async (req, res) => {
+    const ruleId = req.params.id;
+    const rule = await storage.getBehaviorRule(ruleId);
+    if (!rule) {
+      return res.status(404).json({ message: 'Rule not found' });
+    }
+    res.json(rule);
+  });
+
+  app.patch(api.behaviorRules.update.path, isAuthenticated, async (req, res) => {
+    const ruleId = req.params.id;
+    const updated = await storage.updateBehaviorRule(ruleId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.behaviorRules.delete.path, isAuthenticated, async (req, res) => {
+    const ruleId = req.params.id;
+    await storage.deleteBehaviorRule(ruleId);
+    res.status(204).send();
+  });
+
+  // Webhooks
+  app.get(api.webhooks.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const webhooks = await storage.getWebhooks(botId);
+    res.json(webhooks);
+  });
+
+  app.post(api.webhooks.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const webhook = await storage.createWebhook({ ...req.body, botId });
+    res.status(201).json(webhook);
+  });
+
+  app.get(api.webhooks.get.path, isAuthenticated, async (req, res) => {
+    const webhookId = req.params.id;
+    const webhook = await storage.getWebhook(webhookId);
+    if (!webhook) {
+      return res.status(404).json({ message: 'Webhook not found' });
+    }
+    res.json(webhook);
+  });
+
+  app.patch(api.webhooks.update.path, isAuthenticated, async (req, res) => {
+    const webhookId = req.params.id;
+    const updated = await storage.updateWebhook(webhookId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.webhooks.delete.path, isAuthenticated, async (req, res) => {
+    const webhookId = req.params.id;
+    await storage.deleteWebhook(webhookId);
+    res.status(204).send();
+  });
+
+  // Entry Points
+  app.get(api.entryPoints.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const entryPoints = await storage.getEntryPoints(botId);
+    res.json(entryPoints);
+  });
+
+  app.post(api.entryPoints.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const entryPoint = await storage.createEntryPoint({ ...req.body, botId });
+    res.status(201).json(entryPoint);
+  });
+
+  app.get(api.entryPoints.get.path, isAuthenticated, async (req, res) => {
+    const entryPointId = req.params.id;
+    const entryPoint = await storage.getEntryPoint(entryPointId);
+    if (!entryPoint) {
+      return res.status(404).json({ message: 'Entry point not found' });
+    }
+    res.json(entryPoint);
+  });
+
+  app.patch(api.entryPoints.update.path, isAuthenticated, async (req, res) => {
+    const entryPointId = req.params.id;
+    const updated = await storage.updateEntryPoint(entryPointId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.entryPoints.delete.path, isAuthenticated, async (req, res) => {
+    const entryPointId = req.params.id;
+    await storage.deleteEntryPoint(entryPointId);
+    res.status(204).send();
+  });
+
+  // Triggers
+  app.get(api.triggers.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const triggers = await storage.getTriggers(botId);
+    res.json(triggers);
+  });
+
+  app.post(api.triggers.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const trigger = await storage.createTrigger({ ...req.body, botId });
+    res.status(201).json(trigger);
+  });
+
+  app.get(api.triggers.get.path, isAuthenticated, async (req, res) => {
+    const triggerId = req.params.id;
+    const trigger = await storage.getTrigger(triggerId);
+    if (!trigger) {
+      return res.status(404).json({ message: 'Trigger not found' });
+    }
+    res.json(trigger);
+  });
+
+  app.patch(api.triggers.update.path, isAuthenticated, async (req, res) => {
+    const triggerId = req.params.id;
+    const updated = await storage.updateTrigger(triggerId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.triggers.delete.path, isAuthenticated, async (req, res) => {
+    const triggerId = req.params.id;
+    await storage.deleteTrigger(triggerId);
+    res.status(204).send();
+  });
+
+  // Drip Campaigns
+  app.get(api.dripCampaigns.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const campaigns = await storage.getDripCampaigns(botId);
+    res.json(campaigns);
+  });
+
+  app.post(api.dripCampaigns.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const campaign = await storage.createDripCampaign({ ...req.body, botId });
+    res.status(201).json(campaign);
+  });
+
+  app.get(api.dripCampaigns.get.path, isAuthenticated, async (req, res) => {
+    const campaignId = req.params.id;
+    const campaign = await storage.getDripCampaign(campaignId);
+    if (!campaign) {
+      return res.status(404).json({ message: 'Drip campaign not found' });
+    }
+    res.json(campaign);
+  });
+
+  app.patch(api.dripCampaigns.update.path, isAuthenticated, async (req, res) => {
+    const campaignId = req.params.id;
+    const updated = await storage.updateDripCampaign(campaignId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.dripCampaigns.delete.path, isAuthenticated, async (req, res) => {
+    const campaignId = req.params.id;
+    await storage.deleteDripCampaign(campaignId);
+    res.status(204).send();
+  });
+
+  // Magic Links
+  app.get(api.magicLinks.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const links = await storage.getMagicLinks(botId);
+    res.json(links);
+  });
+
+  app.post(api.magicLinks.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const link = await storage.createMagicLink({ ...req.body, botId });
+    res.status(201).json(link);
+  });
+
+  app.get(api.magicLinks.get.path, isAuthenticated, async (req, res) => {
+    const linkId = req.params.id;
+    const link = await storage.getMagicLink(linkId);
+    if (!link) {
+      return res.status(404).json({ message: 'Magic link not found' });
+    }
+    res.json(link);
+  });
+
+  app.patch(api.magicLinks.update.path, isAuthenticated, async (req, res) => {
+    const linkId = req.params.id;
+    const updated = await storage.updateMagicLink(linkId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.magicLinks.delete.path, isAuthenticated, async (req, res) => {
+    const linkId = req.params.id;
+    await storage.deleteMagicLink(linkId);
+    res.status(204).send();
+  });
+
+  // Segments
+  app.get(api.segments.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const segments = await storage.getSegments(botId);
+    res.json(segments);
+  });
+
+  app.post(api.segments.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const segment = await storage.createSegment({ ...req.body, botId });
+    res.status(201).json(segment);
+  });
+
+  app.get(api.segments.get.path, isAuthenticated, async (req, res) => {
+    const segmentId = req.params.id;
+    const segment = await storage.getSegment(segmentId);
+    if (!segment) {
+      return res.status(404).json({ message: 'Segment not found' });
+    }
+    res.json(segment);
+  });
+
+  app.patch(api.segments.update.path, isAuthenticated, async (req, res) => {
+    const segmentId = req.params.id;
+    const updated = await storage.updateSegment(segmentId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.segments.delete.path, isAuthenticated, async (req, res) => {
+    const segmentId = req.params.id;
+    await storage.deleteSegment(segmentId);
+    res.status(204).send();
+  });
+
+  // Polls
+  app.get(api.polls.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const polls = await storage.getPolls(botId);
+    res.json(polls);
+  });
+
+  app.post(api.polls.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const poll = await storage.createPoll({ ...req.body, botId });
+    res.status(201).json(poll);
+  });
+
+  app.get(api.polls.get.path, isAuthenticated, async (req, res) => {
+    const pollId = req.params.id;
+    const poll = await storage.getPoll(pollId);
+    if (!poll) {
+      return res.status(404).json({ message: 'Poll not found' });
+    }
+    res.json(poll);
+  });
+
+  app.patch(api.polls.update.path, isAuthenticated, async (req, res) => {
+    const pollId = req.params.id;
+    const updated = await storage.updatePoll(pollId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.polls.delete.path, isAuthenticated, async (req, res) => {
+    const pollId = req.params.id;
+    await storage.deletePoll(pollId);
+    res.status(204).send();
+  });
+
+  // Surveys
+  app.get(api.surveys.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const surveys = await storage.getSurveys(botId);
+    res.json(surveys);
+  });
+
+  app.post(api.surveys.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const survey = await storage.createSurvey({ ...req.body, botId });
+    res.status(201).json(survey);
+  });
+
+  app.get(api.surveys.get.path, isAuthenticated, async (req, res) => {
+    const surveyId = req.params.id;
+    const survey = await storage.getSurvey(surveyId);
+    if (!survey) {
+      return res.status(404).json({ message: 'Survey not found' });
+    }
+    res.json(survey);
+  });
+
+  app.patch(api.surveys.update.path, isAuthenticated, async (req, res) => {
+    const surveyId = req.params.id;
+    const updated = await storage.updateSurvey(surveyId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.surveys.delete.path, isAuthenticated, async (req, res) => {
+    const surveyId = req.params.id;
+    await storage.deleteSurvey(surveyId);
+    res.status(204).send();
+  });
+
+  // A/B Tests
+  app.get(api.abTests.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const tests = await storage.getAbTests(botId);
+    res.json(tests);
+  });
+
+  app.post(api.abTests.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const test = await storage.createAbTest({ ...req.body, botId });
+    res.status(201).json(test);
+  });
+
+  app.get(api.abTests.get.path, isAuthenticated, async (req, res) => {
+    const testId = req.params.id;
+    const test = await storage.getAbTest(testId);
+    if (!test) {
+      return res.status(404).json({ message: 'A/B test not found' });
+    }
+    res.json(test);
+  });
+
+  app.patch(api.abTests.update.path, isAuthenticated, async (req, res) => {
+    const testId = req.params.id;
+    const updated = await storage.updateAbTest(testId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.abTests.delete.path, isAuthenticated, async (req, res) => {
+    const testId = req.params.id;
+    await storage.deleteAbTest(testId);
+    res.status(204).send();
+  });
+
+  // Broadcasts
+  app.get(api.broadcasts.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const broadcasts = await storage.getBroadcasts(botId);
+    res.json(broadcasts);
+  });
+
+  app.post(api.broadcasts.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const broadcast = await storage.createBroadcast({ ...req.body, botId });
+    res.status(201).json(broadcast);
+  });
+
+  app.get(api.broadcasts.get.path, isAuthenticated, async (req, res) => {
+    const broadcastId = req.params.id;
+    const broadcast = await storage.getBroadcast(broadcastId);
+    if (!broadcast) {
+      return res.status(404).json({ message: 'Broadcast not found' });
+    }
+    res.json(broadcast);
+  });
+
+  app.patch(api.broadcasts.update.path, isAuthenticated, async (req, res) => {
+    const broadcastId = req.params.id;
+    const updated = await storage.updateBroadcast(broadcastId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.broadcasts.delete.path, isAuthenticated, async (req, res) => {
+    const broadcastId = req.params.id;
+    await storage.deleteBroadcast(broadcastId);
+    res.status(204).send();
+  });
+
+  // Appointments
+  app.get(api.appointments.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const appointments = await storage.getAppointments(botId);
+    res.json(appointments);
+  });
+
+  app.post(api.appointments.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const appointment = await storage.createAppointment({ ...req.body, botId });
+    res.status(201).json(appointment);
+  });
+
+  app.get(api.appointments.get.path, isAuthenticated, async (req, res) => {
+    const appointmentId = req.params.id;
+    const appointment = await storage.getAppointment(appointmentId);
+    if (!appointment) {
+      return res.status(404).json({ message: 'Appointment not found' });
+    }
+    res.json(appointment);
+  });
+
+  app.patch(api.appointments.update.path, isAuthenticated, async (req, res) => {
+    const appointmentId = req.params.id;
+    const updated = await storage.updateAppointment(appointmentId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.appointments.delete.path, isAuthenticated, async (req, res) => {
+    const appointmentId = req.params.id;
+    await storage.deleteAppointment(appointmentId);
+    res.status(204).send();
+  });
+
+  // Keywords
+  app.get(api.keywords.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const keywords = await storage.getKeywords(botId);
+    res.json(keywords);
+  });
+
+  app.post(api.keywords.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const keyword = await storage.createKeyword({ ...req.body, botId });
+    res.status(201).json(keyword);
+  });
+
+  app.get(api.keywords.get.path, isAuthenticated, async (req, res) => {
+    const keywordId = req.params.id;
+    const keyword = await storage.getKeyword(keywordId);
+    if (!keyword) {
+      return res.status(404).json({ message: 'Keyword not found' });
+    }
+    res.json(keyword);
+  });
+
+  app.patch(api.keywords.update.path, isAuthenticated, async (req, res) => {
+    const keywordId = req.params.id;
+    const updated = await storage.updateKeyword(keywordId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.keywords.delete.path, isAuthenticated, async (req, res) => {
+    const keywordId = req.params.id;
+    await storage.deleteKeyword(keywordId);
+    res.status(204).send();
+  });
+
+  // Live Chat Sessions
+  app.get(api.liveChatSessions.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const sessions = await storage.getLiveChatSessions(botId);
+    res.json(sessions);
+  });
+
+  app.get(api.liveChatSessions.get.path, isAuthenticated, async (req, res) => {
+    const sessionId = req.params.id;
+    const session = await storage.getLiveChatSession(sessionId);
+    if (!session) {
+      return res.status(404).json({ message: 'Live chat session not found' });
+    }
+    res.json(session);
+  });
+
+  app.post(api.liveChatSessions.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const session = await storage.createLiveChatSession({ ...req.body, botId });
+    res.status(201).json(session);
+  });
+
+  app.patch(api.liveChatSessions.update.path, isAuthenticated, async (req, res) => {
+    const sessionId = req.params.id;
+    const updated = await storage.updateLiveChatSession(sessionId, req.body);
+    res.json(updated);
+  });
+
+  // Comment Automation
+  app.get(api.commentAutomation.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const automations = await storage.getCommentAutomations(botId);
+    res.json(automations);
+  });
+
+  app.post(api.commentAutomation.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const automation = await storage.createCommentAutomation({ ...req.body, botId });
+    res.status(201).json(automation);
+  });
+
+  app.get(api.commentAutomation.get.path, isAuthenticated, async (req, res) => {
+    const automationId = req.params.id;
+    const automation = await storage.getCommentAutomation(automationId);
+    if (!automation) {
+      return res.status(404).json({ message: 'Comment automation not found' });
+    }
+    res.json(automation);
+  });
+
+  app.patch(api.commentAutomation.update.path, isAuthenticated, async (req, res) => {
+    const automationId = req.params.id;
+    const updated = await storage.updateCommentAutomation(automationId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.commentAutomation.delete.path, isAuthenticated, async (req, res) => {
+    const automationId = req.params.id;
+    await storage.deleteCommentAutomation(automationId);
+    res.status(204).send();
+  });
+
+  // JSON API Configs
+  app.get(api.jsonApiConfigs.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const configs = await storage.getJsonApiConfigs(botId);
+    res.json(configs);
+  });
+
+  app.post(api.jsonApiConfigs.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const config = await storage.createJsonApiConfig({ ...req.body, botId });
+    res.status(201).json(config);
+  });
+
+  app.get(api.jsonApiConfigs.get.path, isAuthenticated, async (req, res) => {
+    const configId = req.params.id;
+    const config = await storage.getJsonApiConfig(configId);
+    if (!config) {
+      return res.status(404).json({ message: 'JSON API config not found' });
+    }
+    res.json(config);
+  });
+
+  app.patch(api.jsonApiConfigs.update.path, isAuthenticated, async (req, res) => {
+    const configId = req.params.id;
+    const updated = await storage.updateJsonApiConfig(configId, req.body);
+    res.json(updated);
+  });
+
+  app.delete(api.jsonApiConfigs.delete.path, isAuthenticated, async (req, res) => {
+    const configId = req.params.id;
+    await storage.deleteJsonApiConfig(configId);
+    res.status(204).send();
+  });
+
+  // Bot Notes
+  app.get(api.botNotes.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const notes = await storage.getBotNotes(botId);
+    res.json(notes);
+  });
+
+  app.post(api.botNotes.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const user = req.user;
+    const note = await storage.createBotNote({ ...req.body, botId, userId: user.claims.sub });
+    res.status(201).json(note);
+  });
+
+  app.delete(api.botNotes.delete.path, isAuthenticated, async (req, res) => {
+    const noteId = req.params.id;
+    await storage.deleteBotNote(noteId);
+    res.status(204).send();
+  });
+
+  // Flow Versions
+  app.get(api.flowVersions.list.path, isAuthenticated, async (req, res) => {
+    const flowId = req.params.flowId;
+    const versions = await storage.getFlowVersions(flowId);
+    res.json(versions);
+  });
+
+  app.post(api.flowVersions.create.path, isAuthenticated, async (req, res) => {
+    const flowId = req.params.flowId;
+    const user = req.user;
+    const version = await storage.createFlowVersion({ ...req.body, flowId, createdBy: user.claims.sub });
+    res.status(201).json(version);
+  });
+
+  // Flow Templates
+  app.get(api.flowTemplates.list.path, async (req, res) => {
+    const templates = await storage.getFlowTemplates();
+    res.json(templates);
+  });
+
+  app.get(api.flowTemplates.get.path, async (req, res) => {
+    const templateId = req.params.id;
+    const template = await storage.getFlowTemplate(templateId);
+    if (!template) {
+      return res.status(404).json({ message: 'Template not found' });
+    }
+    res.json(template);
+  });
+
+  app.post(api.flowTemplates.use.path, isAuthenticated, async (req, res) => {
+    const templateId = req.params.id;
+    const { botId, name } = req.body;
+    const flow = await storage.useFlowTemplate(templateId, botId, name);
+    res.status(201).json(flow);
+  });
+
+  // Notifications
+  app.get(api.notifications.list.path, isAuthenticated, async (req, res) => {
+    const user = req.user;
+    const notifications = await storage.getNotifications(user.claims.sub);
+    res.json(notifications);
+  });
+
+  app.patch(api.notifications.markRead.path, isAuthenticated, async (req, res) => {
+    const notificationId = req.params.id;
+    const updated = await storage.markNotificationRead(notificationId);
+    res.json(updated);
+  });
+
+  // Smart Delays
+  app.get(api.smartDelays.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const delays = await storage.getSmartDelays(botId);
+    res.json(delays);
+  });
+
+  app.post(api.smartDelays.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const delay = await storage.createSmartDelay({ ...req.body, botId });
+    res.status(201).json(delay);
+  });
+
+  app.delete(api.smartDelays.delete.path, isAuthenticated, async (req, res) => {
+    const delayId = req.params.id;
+    await storage.deleteSmartDelay(delayId);
+    res.status(204).send();
+  });
+
+  // Random Generators
+  app.get(api.randomGenerators.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const generators = await storage.getRandomGenerators(botId);
+    res.json(generators);
+  });
+
+  app.post(api.randomGenerators.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const generator = await storage.createRandomGenerator({ ...req.body, botId });
+    res.status(201).json(generator);
+  });
+
+  app.delete(api.randomGenerators.delete.path, isAuthenticated, async (req, res) => {
+    const generatorId = req.params.id;
+    await storage.deleteRandomGenerator(generatorId);
+    res.status(204).send();
+  });
+
+  // Data Exports
+  app.get(api.dataExports.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const exports = await storage.getDataExports(botId);
+    res.json(exports);
+  });
+
+  app.post(api.dataExports.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const dataExport = await storage.createDataExport({ ...req.body, botId });
+    res.status(201).json(dataExport);
+  });
+
+  app.get(api.dataExports.get.path, isAuthenticated, async (req, res) => {
+    const exportId = req.params.id;
+    const dataExport = await storage.getDataExport(exportId);
+    if (!dataExport) {
+      return res.status(404).json({ message: 'Export not found' });
+    }
+    res.json(dataExport);
+  });
+
+  // Bulk Imports
+  app.get(api.bulkImports.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const imports = await storage.getBulkImports(botId);
+    res.json(imports);
+  });
+
+  app.post(api.bulkImports.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const bulkImport = await storage.createBulkImport({ ...req.body, botId });
+    res.status(201).json(bulkImport);
+  });
+
+  app.get(api.bulkImports.get.path, isAuthenticated, async (req, res) => {
+    const importId = req.params.id;
+    const bulkImport = await storage.getBulkImport(importId);
+    if (!bulkImport) {
+      return res.status(404).json({ message: 'Import not found' });
+    }
+    res.json(bulkImport);
+  });
+
+  // UTM Campaigns
+  app.get(api.utmCampaigns.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const campaigns = await storage.getUtmCampaigns(botId);
+    res.json(campaigns);
+  });
+
+  app.post(api.utmCampaigns.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const campaign = await storage.createUtmCampaign({ ...req.body, botId });
+    res.status(201).json(campaign);
+  });
+
+  app.delete(api.utmCampaigns.delete.path, isAuthenticated, async (req, res) => {
+    const campaignId = req.params.id;
+    await storage.deleteUtmCampaign(campaignId);
+    res.status(204).send();
+  });
+
+  // GDPR Requests
+  app.get(api.gdprRequests.list.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const requests = await storage.getGdprRequests(botId);
+    res.json(requests);
+  });
+
+  app.post(api.gdprRequests.create.path, isAuthenticated, async (req, res) => {
+    const botId = req.params.botId;
+    const request = await storage.createGdprRequest({ ...req.body, botId });
+    res.status(201).json(request);
+  });
+
+  app.get(api.gdprRequests.get.path, isAuthenticated, async (req, res) => {
+    const requestId = req.params.id;
+    const request = await storage.getGdprRequest(requestId);
+    if (!request) {
+      return res.status(404).json({ message: 'GDPR request not found' });
+    }
+    res.json(request);
+  });
+
+  app.patch(api.gdprRequests.update.path, isAuthenticated, async (req, res) => {
+    const requestId = req.params.id;
+    const updated = await storage.updateGdprRequest(requestId, req.body);
+    res.json(updated);
+  });
+
+  return httpServer;
+}
