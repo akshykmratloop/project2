@@ -1,0 +1,815 @@
+import mongoose from 'mongoose';
+import { z } from 'zod';
+
+const { Schema } = mongoose;
+
+// Channel types
+export const CHANNEL_TYPES = [
+  "messenger",
+  "whatsapp", 
+  "instagram",
+  "webchat",
+  "sms",
+  "email",
+  "telegram",
+  "wechat",
+  "tiktok"
+];
+
+export const CONTACT_STATUS = ["active", "inactive", "blocked", "merged"];
+
+export const FOOTPRINT_EVENTS = [
+  "first_contact",
+  "message_sent",
+  "message_received",
+  "flow_triggered",
+  "subscription_changed",
+  "tag_added",
+  "tag_removed",
+  "custom_field_updated",
+  "merged_from",
+  "channel_linked"
+];
+
+// User Schema
+const userSchema = new Schema({
+  id: { type: String, required: true, unique: true },
+  email: String,
+  firstName: String,
+  lastName: String,
+  profileImageUrl: String,
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const User = mongoose.models.User || mongoose.model('User', userSchema);
+
+// Bot Schema
+const botSchema = new Schema({
+  userId: { type: String, required: true },
+  name: { type: String, required: true },
+  description: String,
+  
+  // Channel Configuration
+  metaPageToken: String,
+  metaVerifyToken: String,
+  xApiKey: String,
+  xApiSecret: String,
+  xAccessToken: String,
+  xAccessSecret: String,
+
+  // Facebook Messenger Settings
+  messengerWelcomeFlowId: Number,
+  messengerGreeting: String,
+  messengerConversationStarters: { type: Array, default: [] },
+  messengerPersistentMenu: { type: Array, default: [] },
+  messengerBotName: String,
+  messengerBotImageUrl: String,
+
+  // WhatsApp Settings
+  whatsappPhoneNumberId: String,
+  whatsappBusinessAccountId: String,
+  whatsappAccessToken: String,
+  whatsappVerifyToken: String,
+  whatsappWelcomeFlowId: Number,
+  whatsappGreeting: String,
+  whatsappQuickReplies: { type: Array, default: [] },
+  whatsappBusinessProfile: { type: Object, default: {} },
+
+  // Instagram Settings
+  instagramWelcomeFlowId: Number,
+  instagramIcebreakers: { type: Array, default: [] },
+  instagramStoryReplies: { type: Array, default: [] },
+  instagramAutoReplyKeywords: { type: Array, default: [] },
+  instagramDmAutoReplyEnabled: { type: Boolean, default: false },
+
+  // Web Chat Widget Settings
+  webchatEnabled: { type: Boolean, default: false },
+  webchatWidgetName: String,
+  webchatWelcomeHeading: String,
+  webchatWelcomeTagline: String,
+  webchatReplyTime: { type: String, default: "In a few minutes" },
+  webchatBrandColor: { type: String, default: "#6366f1" },
+  webchatBrandType: { type: String, default: "color" },
+  webchatBrandGradient: String,
+  webchatBrandImageUrl: String,
+  webchatBubblePosition: { type: String, default: "right" },
+  webchatBubbleType: { type: String, default: "standard" },
+  webchatBubbleTitle: { type: String, default: "Chat with us" },
+  webchatAvatarUrl: String,
+  webchatShowHeader: { type: Boolean, default: true },
+  webchatShowComposer: { type: Boolean, default: true },
+  webchatShowLogoAsPersona: { type: Boolean, default: false },
+  webchatSocialLinks: { type: Array, default: [] },
+  webchatHeaderText: { type: Object, default: {} },
+  webchatBusinessHours: { type: Array, default: [] },
+  webchatLiveModeEnabled: { type: Boolean, default: true },
+  webchatBodyShortcuts: { type: Array, default: [] },
+  webchatFooterText: String,
+  webchatAuthorizedDomains: { type: Array, default: [] },
+  webchatConversationStarters: { type: Array, default: [] },
+  webchatCustomCss: String,
+  webchatWelcomeFlowId: Number,
+
+  // SMS Channel Settings
+  smsEnabled: { type: Boolean, default: false },
+  smsTwilioAccountSid: String,
+  smsTwilioAuthToken: String,
+  smsTwilioPhoneNumber: String,
+  smsWelcomeFlowId: Number,
+  smsWelcomeMessage: String,
+  smsOptInKeywords: { type: Array, default: ['START', 'SUBSCRIBE', 'YES'] },
+  smsOptOutKeywords: { type: Array, default: ['STOP', 'UNSUBSCRIBE', 'CANCEL'] },
+  smsHelpKeywords: { type: Array, default: ['HELP', 'INFO'] },
+  smsOptInMessage: { type: String, default: 'You are now subscribed! Reply STOP to unsubscribe.' },
+  smsOptOutMessage: { type: String, default: 'You have been unsubscribed. Reply START to subscribe again.' },
+  smsHelpMessage: { type: String, default: 'Reply STOP to unsubscribe or START to subscribe.' },
+  smsQuietHoursEnabled: { type: Boolean, default: false },
+  smsQuietHoursStart: { type: String, default: '21:00' },
+  smsQuietHoursEnd: { type: String, default: '09:00' },
+  smsQuietHoursTimezone: { type: String, default: 'America/New_York' },
+  smsMessageTemplates: { type: Array, default: [] },
+  smsAutoReplies: { type: Array, default: [] },
+  smsComplianceDisclaimer: String,
+  smsMaxMessagesPerDay: { type: Number, default: 100 },
+
+  // Email Channel Settings
+  emailEnabled: { type: Boolean, default: false },
+  emailProvider: { type: String, default: "custom" },
+  emailSmtpHost: String,
+  emailSmtpPort: { type: Number, default: 587 },
+  emailSmtpSecure: { type: Boolean, default: true },
+  emailSmtpUser: String,
+  emailSmtpPassword: String,
+  emailFromName: String,
+  emailFromAddress: String,
+  emailReplyToAddress: String,
+  emailImapHost: String,
+  emailImapPort: { type: Number, default: 993 },
+  emailImapSecure: { type: Boolean, default: true },
+  emailSignature: String,
+  emailAutoReplyEnabled: { type: Boolean, default: false },
+  emailAutoReplyMessage: String,
+  emailAutoReplySubject: String,
+  emailWelcomeFlowId: Number,
+  emailTemplates: { type: Array, default: [] },
+  emailForwardingRules: { type: Array, default: [] },
+  emailFilters: { type: Array, default: [] },
+
+  // Telegram Channel Settings
+  telegramEnabled: { type: Boolean, default: false },
+  telegramBotToken: String,
+  telegramBotUsername: String,
+  telegramWelcomeFlowId: Number,
+  telegramWelcomeMessage: String,
+  telegramCommands: { type: Array, default: [] },
+  telegramInlineKeyboards: { type: Array, default: [] },
+  telegramGroupChatEnabled: { type: Boolean, default: false },
+  telegramChannelPostsEnabled: { type: Boolean, default: false },
+  telegramWebhookSecret: String,
+  telegramParseMode: { type: String, default: "HTML" },
+  telegramDisableNotification: { type: Boolean, default: false },
+  telegramProtectContent: { type: Boolean, default: false },
+
+  // WeChat Channel Settings
+  wechatEnabled: { type: Boolean, default: false },
+  wechatAccountType: { type: String, default: "official" },
+  wechatAppId: String,
+  wechatAppSecret: String,
+  wechatToken: String,
+  wechatEncodingAesKey: String,
+  wechatWelcomeFlowId: Number,
+  wechatWelcomeMessage: String,
+  wechatMenus: { type: Array, default: [] },
+  wechatAutoReplies: { type: Array, default: [] },
+  wechatSubscribeReply: String,
+  wechatTemplateMessages: { type: Array, default: [] },
+  wechatMiniProgramAppId: String,
+  wechatPayEnabled: { type: Boolean, default: false },
+  wechatPayMerchantId: String,
+
+  // TikTok Channel Settings
+  tiktokEnabled: { type: Boolean, default: false },
+  tiktokClientKey: String,
+  tiktokClientSecret: String,
+  tiktokAccessToken: String,
+  tiktokRefreshToken: String,
+  tiktokOpenId: String,
+  tiktokWelcomeFlowId: Number,
+  tiktokAutoReplyEnabled: { type: Boolean, default: false },
+  tiktokCommentAutoReply: { type: Array, default: [] },
+  tiktokDmAutoReply: String,
+  tiktokVideoKeywords: { type: Array, default: [] },
+  tiktokFollowerWelcome: String,
+  tiktokLiveAutoReply: { type: Array, default: [] },
+  tiktokMentionAutoReply: String,
+
+  // Third-party Integrations
+  integrations: { type: Object, default: {} },
+  connectedIntegrations: { type: Array, default: [] },
+
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const Bot = mongoose.models.Bot || mongoose.model('Bot', botSchema);
+
+// Flow Folder Schema
+const flowFolderSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  color: { type: String, default: "#6366f1" },
+  parentId: { type: Schema.Types.ObjectId, ref: 'FlowFolder' },
+  position: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const FlowFolder = mongoose.models.FlowFolder || mongoose.model('FlowFolder', flowFolderSchema);
+
+// Flow Schema
+const flowSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, default: "Main Flow" },
+  folderId: { type: Schema.Types.ObjectId, ref: 'FlowFolder' },
+  isEnabled: { type: Boolean, default: true },
+  position: { type: Number, default: 0 },
+  nodes: { type: Array, default: [] },
+  edges: { type: Array, default: [] },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Flow = mongoose.models.Flow || mongoose.model('Flow', flowSchema);
+
+// Error Log Schema
+const errorLogSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  flowId: { type: Schema.Types.ObjectId, ref: 'Flow' },
+  channel: { type: String, required: true },
+  contactId: String,
+  errorType: { type: String, required: true },
+  errorCode: String,
+  errorMessage: { type: String, required: true },
+  payload: { type: Object, default: {} },
+  metadata: { type: Object, default: {} },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const ErrorLog = mongoose.models.ErrorLog || mongoose.model('ErrorLog', errorLogSchema);
+
+// Contact Schema
+const contactSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  displayName: String,
+  email: String,
+  phone: String,
+  avatarUrl: String,
+  tags: { type: Array, default: [] },
+  customFields: { type: Object, default: {} },
+  status: { type: String, enum: CONTACT_STATUS, default: "active" },
+  notes: String,
+  assignedTo: String,
+  subscribed: { type: Boolean, default: true },
+  subscribedAt: Date,
+  unsubscribedAt: Date,
+  firstSeenAt: { type: Date, default: Date.now },
+  lastSeenAt: { type: Date, default: Date.now },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Contact = mongoose.models.Contact || mongoose.model('Contact', contactSchema);
+
+// Contact Identity Schema
+const contactIdentitySchema = new Schema({
+  contactId: { type: Schema.Types.ObjectId, ref: 'Contact', required: true },
+  channel: { type: String, enum: CHANNEL_TYPES, required: true },
+  channelContactId: { type: String, required: true },
+  channelUsername: String,
+  channelDisplayName: String,
+  channelAvatarUrl: String,
+  channelProfileData: { type: Object, default: {} },
+  locale: String,
+  timezone: String,
+  messagesSent: { type: Number, default: 0 },
+  messagesReceived: { type: Number, default: 0 },
+  firstInteractionAt: { type: Date, default: Date.now },
+  lastInteractionAt: { type: Date, default: Date.now },
+  isActive: { type: Boolean, default: true },
+  blockedAt: Date,
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const ContactIdentity = mongoose.models.ContactIdentity || mongoose.model('ContactIdentity', contactIdentitySchema);
+
+// Contact Footprint Schema
+const contactFootprintSchema = new Schema({
+  identityId: { type: Schema.Types.ObjectId, ref: 'ContactIdentity', required: true },
+  contactId: { type: Schema.Types.ObjectId, ref: 'Contact', required: true },
+  eventType: { type: String, enum: FOOTPRINT_EVENTS, required: true },
+  eventData: { type: Object, default: {} },
+  channel: { type: String, enum: CHANNEL_TYPES, required: true },
+  flowId: Number,
+  conversationId: String,
+  occurredAt: { type: Date, default: Date.now }
+});
+
+export const ContactFootprint = mongoose.models.ContactFootprint || mongoose.model('ContactFootprint', contactFootprintSchema);
+
+// Contact Merge Event Schema
+const contactMergeEventSchema = new Schema({
+  targetContactId: { type: Schema.Types.ObjectId, ref: 'Contact', required: true },
+  sourceContactId: { type: String, required: true },
+  mergedBy: String,
+  mergeReason: String,
+  sourceSnapshot: { type: Object, default: {} },
+  identitiesMoved: { type: Array, default: [] },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const ContactMergeEvent = mongoose.models.ContactMergeEvent || mongoose.model('ContactMergeEvent', contactMergeEventSchema);
+
+// Tag Schema
+const tagSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  description: String,
+  color: { type: String, default: "#6366f1" },
+  category: { type: String, enum: ["behavior", "engagement", "flow", "channel", "custom"], default: "custom" },
+  isSystem: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Tag = mongoose.models.Tag || mongoose.model('Tag', tagSchema);
+
+// Tag Assignment Schema
+const tagAssignmentSchema = new Schema({
+  tagId: { type: Schema.Types.ObjectId, ref: 'Tag', required: true },
+  entityType: { type: String, enum: ["contact", "conversation", "flow", "message"], required: true },
+  entityId: { type: String, required: true },
+  source: { type: String, enum: ["system", "flow", "manual", "rule"], default: "manual" },
+  assignedBy: String,
+  assignedAt: { type: Date, default: Date.now }
+});
+
+export const TagAssignment = mongoose.models.TagAssignment || mongoose.model('TagAssignment', tagAssignmentSchema);
+
+// Custom Field Definition Schema
+const customFieldDefinitionSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  description: String,
+  fieldType: { type: String, enum: ["text", "number", "date", "boolean", "select", "multiselect"], required: true },
+  options: { type: Array, default: [] },
+  defaultValue: Schema.Types.Mixed,
+  isRequired: { type: Boolean, default: false },
+  isSystem: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const CustomFieldDefinition = mongoose.models.CustomFieldDefinition || mongoose.model('CustomFieldDefinition', customFieldDefinitionSchema);
+
+// Custom Field Value Schema
+const customFieldValueSchema = new Schema({
+  definitionId: { type: Schema.Types.ObjectId, ref: 'CustomFieldDefinition', required: true },
+  contactId: { type: Schema.Types.ObjectId, ref: 'Contact', required: true },
+  value: Schema.Types.Mixed,
+  source: { type: String, enum: ["system", "flow", "manual", "rule"], default: "manual" },
+  updatedBy: String,
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const CustomFieldValue = mongoose.models.CustomFieldValue || mongoose.model('CustomFieldValue', customFieldValueSchema);
+
+// Behavior Rule Schema
+const behaviorRuleSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  description: String,
+  trigger: { type: String, required: true },
+  conditions: { type: Object, default: {} },
+  actions: { type: Array, default: [] },
+  isEnabled: { type: Boolean, default: true },
+  priority: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const BehaviorRule = mongoose.models.BehaviorRule || mongoose.model('BehaviorRule', behaviorRuleSchema);
+
+// Webhook Schema
+const webhookSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  url: { type: String, required: true },
+  method: { type: String, default: "POST" },
+  headers: { type: Object, default: {} },
+  events: { type: Array, default: [] },
+  isEnabled: { type: Boolean, default: true },
+  secret: String,
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Webhook = mongoose.models.Webhook || mongoose.model('Webhook', webhookSchema);
+
+// Entry Point Schema
+const entryPointSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  type: { type: String, required: true },
+  flowId: { type: Schema.Types.ObjectId, ref: 'Flow' },
+  config: { type: Object, default: {} },
+  clicks: { type: Number, default: 0 },
+  isEnabled: { type: Boolean, default: true },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const EntryPoint = mongoose.models.EntryPoint || mongoose.model('EntryPoint', entryPointSchema);
+
+// Trigger Schema
+const triggerSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  type: { type: String, required: true },
+  flowId: { type: Schema.Types.ObjectId, ref: 'Flow' },
+  conditions: { type: Object, default: {} },
+  isEnabled: { type: Boolean, default: true },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Trigger = mongoose.models.Trigger || mongoose.model('Trigger', triggerSchema);
+
+// Drip Campaign Schema
+const dripCampaignSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  description: String,
+  steps: { type: Array, default: [] },
+  isEnabled: { type: Boolean, default: true },
+  status: { type: String, default: "draft" },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const DripCampaign = mongoose.models.DripCampaign || mongoose.model('DripCampaign', dripCampaignSchema);
+
+// Magic Link Schema
+const magicLinkSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  shortCode: { type: String, required: true, unique: true },
+  destinationUrl: { type: String, required: true },
+  flowId: { type: Schema.Types.ObjectId, ref: 'Flow' },
+  clicks: { type: Number, default: 0 },
+  isEnabled: { type: Boolean, default: true },
+  expiresAt: Date,
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const MagicLink = mongoose.models.MagicLink || mongoose.model('MagicLink', magicLinkSchema);
+
+// Audience Segment Schema
+const audienceSegmentSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  description: String,
+  conditions: { type: Object, default: {} },
+  contactCount: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const AudienceSegment = mongoose.models.AudienceSegment || mongoose.model('AudienceSegment', audienceSegmentSchema);
+
+// Poll Schema
+const pollSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  question: { type: String, required: true },
+  options: { type: Array, default: [] },
+  responses: { type: Object, default: {} },
+  isEnabled: { type: Boolean, default: true },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Poll = mongoose.models.Poll || mongoose.model('Poll', pollSchema);
+
+// Survey Schema
+const surveySchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  description: String,
+  questions: { type: Array, default: [] },
+  responses: { type: Array, default: [] },
+  isEnabled: { type: Boolean, default: true },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Survey = mongoose.models.Survey || mongoose.model('Survey', surveySchema);
+
+// A/B Test Schema
+const abTestSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  description: String,
+  variants: { type: Array, default: [] },
+  metrics: { type: Object, default: {} },
+  status: { type: String, default: "draft" },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const AbTest = mongoose.models.AbTest || mongoose.model('AbTest', abTestSchema);
+
+// Broadcast Schema
+const broadcastSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  content: { type: Object, default: {} },
+  channel: { type: String, enum: CHANNEL_TYPES },
+  segmentId: { type: Schema.Types.ObjectId, ref: 'AudienceSegment' },
+  scheduledAt: Date,
+  sentAt: Date,
+  status: { type: String, default: "draft" },
+  stats: { type: Object, default: {} },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Broadcast = mongoose.models.Broadcast || mongoose.model('Broadcast', broadcastSchema);
+
+// Appointment Schema
+const appointmentSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  contactId: { type: Schema.Types.ObjectId, ref: 'Contact' },
+  title: { type: String, required: true },
+  description: String,
+  startTime: { type: Date, required: true },
+  endTime: { type: Date, required: true },
+  status: { type: String, default: "scheduled" },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Appointment = mongoose.models.Appointment || mongoose.model('Appointment', appointmentSchema);
+
+// Keyword Schema
+const keywordSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  keyword: { type: String, required: true },
+  flowId: { type: Schema.Types.ObjectId, ref: 'Flow' },
+  response: String,
+  matchType: { type: String, default: "exact" },
+  isEnabled: { type: Boolean, default: true },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Keyword = mongoose.models.Keyword || mongoose.model('Keyword', keywordSchema);
+
+// Live Chat Session Schema
+const liveChatSessionSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  contactId: { type: Schema.Types.ObjectId, ref: 'Contact', required: true },
+  agentId: String,
+  status: { type: String, default: "waiting" },
+  startedAt: { type: Date, default: Date.now },
+  endedAt: Date,
+  messages: { type: Array, default: [] },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const LiveChatSession = mongoose.models.LiveChatSession || mongoose.model('LiveChatSession', liveChatSessionSchema);
+
+// Comment Automation Schema
+const commentAutomationSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  platform: { type: String, required: true },
+  trigger: { type: Object, default: {} },
+  response: { type: Object, default: {} },
+  isEnabled: { type: Boolean, default: true },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const CommentAutomation = mongoose.models.CommentAutomation || mongoose.model('CommentAutomation', commentAutomationSchema);
+
+// JSON API Config Schema
+const jsonApiConfigSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  endpoint: { type: String, required: true },
+  method: { type: String, default: "GET" },
+  headers: { type: Object, default: {} },
+  body: { type: Object, default: {} },
+  responseMapping: { type: Object, default: {} },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const JsonApiConfig = mongoose.models.JsonApiConfig || mongoose.model('JsonApiConfig', jsonApiConfigSchema);
+
+// Bot Note Schema
+const botNoteSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  userId: { type: String, required: true },
+  content: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const BotNote = mongoose.models.BotNote || mongoose.model('BotNote', botNoteSchema);
+
+// Flow Version Schema
+const flowVersionSchema = new Schema({
+  flowId: { type: Schema.Types.ObjectId, ref: 'Flow', required: true },
+  version: { type: Number, required: true },
+  nodes: { type: Array, default: [] },
+  edges: { type: Array, default: [] },
+  createdBy: String,
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const FlowVersion = mongoose.models.FlowVersion || mongoose.model('FlowVersion', flowVersionSchema);
+
+// Flow Template Schema
+const flowTemplateSchema = new Schema({
+  name: { type: String, required: true },
+  description: String,
+  category: String,
+  nodes: { type: Array, default: [] },
+  edges: { type: Array, default: [] },
+  thumbnail: String,
+  isPublic: { type: Boolean, default: true },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const FlowTemplate = mongoose.models.FlowTemplate || mongoose.model('FlowTemplate', flowTemplateSchema);
+
+// Notification Schema
+const notificationSchema = new Schema({
+  userId: { type: String, required: true },
+  title: { type: String, required: true },
+  message: { type: String, required: true },
+  type: { type: String, default: "info" },
+  isRead: { type: Boolean, default: false },
+  link: String,
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const Notification = mongoose.models.Notification || mongoose.model('Notification', notificationSchema);
+
+// Smart Delay Schema
+const smartDelaySchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  delayType: { type: String, required: true },
+  delayValue: { type: Number, required: true },
+  conditions: { type: Object, default: {} },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const SmartDelay = mongoose.models.SmartDelay || mongoose.model('SmartDelay', smartDelaySchema);
+
+// Random Generator Schema
+const randomGeneratorSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  type: { type: String, required: true },
+  options: { type: Array, default: [] },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const RandomGenerator = mongoose.models.RandomGenerator || mongoose.model('RandomGenerator', randomGeneratorSchema);
+
+// Contact Score Schema
+const contactScoreSchema = new Schema({
+  contactId: { type: Schema.Types.ObjectId, ref: 'Contact', required: true },
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  score: { type: Number, default: 0 },
+  factors: { type: Object, default: {} },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const ContactScore = mongoose.models.ContactScore || mongoose.model('ContactScore', contactScoreSchema);
+
+// Data Export Schema
+const dataExportSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  type: { type: String, required: true },
+  status: { type: String, default: "pending" },
+  fileUrl: String,
+  filters: { type: Object, default: {} },
+  createdAt: { type: Date, default: Date.now },
+  completedAt: Date
+});
+
+export const DataExport = mongoose.models.DataExport || mongoose.model('DataExport', dataExportSchema);
+
+// Bulk Import Schema
+const bulkImportSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  type: { type: String, required: true },
+  status: { type: String, default: "pending" },
+  fileUrl: String,
+  results: { type: Object, default: {} },
+  createdAt: { type: Date, default: Date.now },
+  completedAt: Date
+});
+
+export const BulkImport = mongoose.models.BulkImport || mongoose.model('BulkImport', bulkImportSchema);
+
+// UTM Campaign Schema
+const utmCampaignSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  name: { type: String, required: true },
+  source: String,
+  medium: String,
+  campaign: String,
+  term: String,
+  content: String,
+  clicks: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const UtmCampaign = mongoose.models.UtmCampaign || mongoose.model('UtmCampaign', utmCampaignSchema);
+
+// GDPR Request Schema
+const gdprRequestSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  contactId: { type: Schema.Types.ObjectId, ref: 'Contact', required: true },
+  type: { type: String, required: true },
+  status: { type: String, default: "pending" },
+  requestedAt: { type: Date, default: Date.now },
+  completedAt: Date
+});
+
+export const GdprRequest = mongoose.models.GdprRequest || mongoose.model('GdprRequest', gdprRequestSchema);
+
+// Conversation Schema
+const conversationSchema = new Schema({
+  botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
+  contactId: { type: Schema.Types.ObjectId, ref: 'Contact', required: true },
+  channel: { type: String, enum: CHANNEL_TYPES, required: true },
+  status: { type: String, default: "open" },
+  messages: { type: Array, default: [] },
+  lastMessageAt: { type: Date, default: Date.now },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const Conversation = mongoose.models.Conversation || mongoose.model('Conversation', conversationSchema);
+
+// Message Schema
+const messageSchema = new Schema({
+  conversationId: { type: Schema.Types.ObjectId, ref: 'Conversation', required: true },
+  senderId: String,
+  senderType: { type: String, enum: ["user", "bot", "agent"], required: true },
+  content: { type: Object, required: true },
+  channel: { type: String, enum: CHANNEL_TYPES, required: true },
+  status: { type: String, default: "sent" },
+  metadata: { type: Object, default: {} },
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const Message = mongoose.models.Message || mongoose.model('Message', messageSchema);
+
+// Zod validation schemas for API requests
+export const insertBotSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional()
+});
+
+export const insertFlowSchema = z.object({
+  botId: z.string(),
+  name: z.string().default("Main Flow"),
+  nodes: z.array(z.any()).default([]),
+  edges: z.array(z.any()).default([])
+});
+
+export const contactSearchSchema = z.object({
+  botId: z.string(),
+  query: z.string().optional(),
+  channel: z.enum(CHANNEL_TYPES).optional(),
+  status: z.enum(CONTACT_STATUS).optional(),
+  tags: z.array(z.string()).optional(),
+  subscribed: z.boolean().optional(),
+  limit: z.number().min(1).max(100).default(50),
+  offset: z.number().min(0).default(0)
+});
+
+export const mergeContactsSchema = z.object({
+  sourceContactId: z.string(),
+  targetContactId: z.string(),
+  mergeReason: z.string().optional()
+});
