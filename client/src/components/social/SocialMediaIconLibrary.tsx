@@ -36,7 +36,6 @@ import {
   SiWhatsapp,
   SiLinkedin,
   SiTiktok,
-  SiTwitter,
   SiPinterest,
   SiSnapchat,
   SiTelegram,
@@ -53,8 +52,6 @@ import {
   SiThreads,
   SiWechat,
   SiLine,
-  SiViber,
-  SiSkype,
   SiSlack,
   SiMastodon,
   SiBluesky,
@@ -80,8 +77,8 @@ import {
   SiTripadvisor,
   SiYelp,
   SiGoogleplay,
-  SiAppstore,
 } from 'react-icons/si';
+import { Phone, AppWindow } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export interface SocialLinkConfig {
@@ -106,7 +103,7 @@ export const SOCIAL_MEDIA_LIBRARY: SocialPlatform[] = [
   { id: 'facebook', name: 'Facebook', icon: SiFacebook, defaultColor: '#1877F2', category: 'social' },
   { id: 'instagram', name: 'Instagram', icon: SiInstagram, defaultColor: '#E4405F', category: 'social' },
   { id: 'x', name: 'X (Twitter)', icon: SiX, defaultColor: '#000000', category: 'social' },
-  { id: 'twitter', name: 'Twitter', icon: SiTwitter, defaultColor: '#1DA1F2', category: 'social' },
+  { id: 'twitter', name: 'Twitter', icon: SiX, defaultColor: '#1DA1F2', category: 'social' },
   { id: 'threads', name: 'Threads', icon: SiThreads, defaultColor: '#000000', category: 'social' },
   { id: 'bluesky', name: 'Bluesky', icon: SiBluesky, defaultColor: '#0085FF', category: 'social' },
   { id: 'mastodon', name: 'Mastodon', icon: SiMastodon, defaultColor: '#6364FF', category: 'social' },
@@ -120,8 +117,8 @@ export const SOCIAL_MEDIA_LIBRARY: SocialPlatform[] = [
   { id: 'discord', name: 'Discord', icon: SiDiscord, defaultColor: '#5865F2', category: 'messaging' },
   { id: 'wechat', name: 'WeChat', icon: SiWechat, defaultColor: '#07C160', category: 'messaging' },
   { id: 'line', name: 'LINE', icon: SiLine, defaultColor: '#00C300', category: 'messaging' },
-  { id: 'viber', name: 'Viber', icon: SiViber, defaultColor: '#7360F2', category: 'messaging' },
-  { id: 'skype', name: 'Skype', icon: SiSkype, defaultColor: '#00AFF0', category: 'messaging' },
+  { id: 'viber', name: 'Viber', icon: Phone, defaultColor: '#7360F2', category: 'messaging' },
+  { id: 'skype', name: 'Skype', icon: Phone, defaultColor: '#00AFF0', category: 'messaging' },
   { id: 'slack', name: 'Slack', icon: SiSlack, defaultColor: '#4A154B', category: 'messaging' },
   { id: 'snapchat', name: 'Snapchat', icon: SiSnapchat, defaultColor: '#FFFC00', category: 'social' },
   { id: 'pinterest', name: 'Pinterest', icon: SiPinterest, defaultColor: '#E60023', category: 'social' },
@@ -154,7 +151,7 @@ export const SOCIAL_MEDIA_LIBRARY: SocialPlatform[] = [
   { id: 'tripadvisor', name: 'TripAdvisor', icon: SiTripadvisor, defaultColor: '#34E0A1', category: 'other' },
   { id: 'yelp', name: 'Yelp', icon: SiYelp, defaultColor: '#D32323', category: 'other' },
   { id: 'googleplay', name: 'Google Play', icon: SiGoogleplay, defaultColor: '#414141', category: 'other' },
-  { id: 'appstore', name: 'App Store', icon: SiAppstore, defaultColor: '#0D96F6', category: 'other' },
+  { id: 'appstore', name: 'App Store', icon: AppWindow, defaultColor: '#0D96F6', category: 'other' },
 ];
 
 const ANIMATION_OPTIONS = [
