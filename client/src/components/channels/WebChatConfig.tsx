@@ -45,16 +45,9 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { SiFacebook, SiInstagram, SiX, SiYoutube, SiWhatsapp, SiLinkedin, SiTiktok } from 'react-icons/si';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
-
-interface SocialLink {
-  id: string;
-  platform: string;
-  url: string;
-  enabled: boolean;
-}
+import { SocialMediaIconLibrary, SocialIconPreview, SOCIAL_MEDIA_LIBRARY, type SocialLinkConfig } from '@/components/social/SocialMediaIconLibrary';
 
 interface BodyShortcut {
   id: string;
@@ -76,16 +69,6 @@ interface WebChatConfigProps {
   onSave: (data: any) => void;
   isSaving?: boolean;
 }
-
-const SOCIAL_PLATFORMS = [
-  { id: 'facebook', name: 'Facebook', icon: SiFacebook, color: 'text-blue-600' },
-  { id: 'instagram', name: 'Instagram', icon: SiInstagram, color: 'text-pink-500' },
-  { id: 'twitter', name: 'X / Twitter', icon: SiX, color: 'text-foreground' },
-  { id: 'youtube', name: 'YouTube', icon: SiYoutube, color: 'text-red-500' },
-  { id: 'whatsapp', name: 'WhatsApp', icon: SiWhatsapp, color: 'text-green-500' },
-  { id: 'linkedin', name: 'LinkedIn', icon: SiLinkedin, color: 'text-blue-700' },
-  { id: 'tiktok', name: 'TikTok', icon: SiTiktok, color: 'text-foreground' },
-];
 
 const DEFAULT_HOURS: BusinessHour[] = [
   { day: 'Monday', enabled: true, from: '09:00', to: '18:00' },
@@ -116,7 +99,7 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
   const [showHeader, setShowHeader] = useState(true);
   const [showComposer, setShowComposer] = useState(true);
   const [liveModeEnabled, setLiveModeEnabled] = useState(true);
-  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
+  const [socialLinks, setSocialLinks] = useState<SocialLinkConfig[]>([]);
   const [businessHours, setBusinessHours] = useState<BusinessHour[]>(DEFAULT_HOURS);
   const [bodyShortcuts, setBodyShortcuts] = useState<BodyShortcut[]>([]);
   const [authorizedDomains, setAuthorizedDomains] = useState<string[]>([]);
@@ -144,7 +127,7 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
       setShowHeader(bot.webchatShowHeader ?? true);
       setShowComposer(bot.webchatShowComposer ?? true);
       setLiveModeEnabled(bot.webchatLiveModeEnabled ?? true);
-      setSocialLinks((bot.webchatSocialLinks as SocialLink[]) || []);
+      setSocialLinks((bot.webchatSocialLinks as SocialLinkConfig[]) || []);
       setBusinessHours((bot.webchatBusinessHours as BusinessHour[])?.length > 0 
         ? (bot.webchatBusinessHours as BusinessHour[]) 
         : DEFAULT_HOURS);
@@ -183,19 +166,6 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
     });
   };
 
-  const addSocialLink = (platform: string) => {
-    if (socialLinks.find(s => s.platform === platform)) return;
-    setSocialLinks([...socialLinks, { id: crypto.randomUUID(), platform, url: '', enabled: true }]);
-  };
-
-  const updateSocialLink = (id: string, url: string) => {
-    setSocialLinks(socialLinks.map(s => s.id === id ? { ...s, url } : s));
-  };
-
-  const removeSocialLink = (id: string) => {
-    setSocialLinks(socialLinks.filter(s => s.id !== id));
-  };
-
   const addDomain = () => {
     if (!newDomain.trim()) return;
     setAuthorizedDomains([...authorizedDomains, newDomain.trim()]);
@@ -213,14 +183,6 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
 
   const updateBusinessHour = (day: string, field: keyof BusinessHour, value: any) => {
     setBusinessHours(businessHours.map(h => h.day === day ? { ...h, [field]: value } : h));
-  };
-
-  // Get icon for platform
-  const getPlatformIcon = (platformId: string) => {
-    const platform = SOCIAL_PLATFORMS.find(p => p.id === platformId);
-    if (!platform) return null;
-    const Icon = platform.icon;
-    return <Icon className={cn('w-4 h-4', platform.color)} />;
   };
 
   return (
@@ -445,47 +407,11 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
             </Card>
 
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm flex items-center gap-2">
-                  <Link2 className="w-4 h-4 text-blue-500" />
-                  Social Media Links
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {socialLinks.map((link) => (
-                  <div key={link.id} className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center">
-                      {getPlatformIcon(link.platform)}
-                    </div>
-                    <Input
-                      value={link.url}
-                      onChange={(e) => updateSocialLink(link.id, e.target.value)}
-                      placeholder={`https://${link.platform}.com/...`}
-                      className="flex-1"
-                    />
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => removeSocialLink(link.id)}
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  </div>
-                ))}
-                <div className="flex flex-wrap gap-2 pt-2">
-                  {SOCIAL_PLATFORMS.filter(p => !socialLinks.find(s => s.platform === p.id)).map((platform) => (
-                    <Button
-                      key={platform.id}
-                      variant="outline"
-                      size="sm"
-                      onClick={() => addSocialLink(platform.id)}
-                      className="gap-1"
-                    >
-                      <platform.icon className={cn('w-3 h-3', platform.color)} />
-                      {platform.name}
-                    </Button>
-                  ))}
-                </div>
+              <CardContent className="pt-6">
+                <SocialMediaIconLibrary
+                  socialLinks={socialLinks}
+                  onChange={setSocialLinks}
+                />
               </CardContent>
             </Card>
 
@@ -815,12 +741,10 @@ export function WebChatConfig({ bot, flows = [], onSave, isSaving }: WebChatConf
             {/* Widget Preview */}
             <div className="bg-background rounded-xl shadow-lg overflow-hidden border">
               {/* Social Links Header */}
-              {socialLinks.length > 0 && (
+              {socialLinks.filter(l => l.enabled).length > 0 && (
                 <div className="flex items-center gap-2 px-4 py-2" style={{ backgroundColor: brandColor }}>
-                  {socialLinks.map((link) => (
-                    <div key={link.id} className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-white">
-                      {getPlatformIcon(link.platform)}
-                    </div>
+                  {socialLinks.filter(l => l.enabled).map((link) => (
+                    <SocialIconPreview key={link.id} link={link} />
                   ))}
                 </div>
               )}
