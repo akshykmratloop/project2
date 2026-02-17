@@ -1,1926 +1,1794 @@
-import { 
-  bots, flows, contacts, contactIdentities, contactFootprints, contactMergeEvents,
-  tags, tagAssignments, customFieldDefinitions, customFieldValues, behaviorRules,
-  flowFolders, errorLogs, webhooks, entryPoints, triggers, dripCampaigns, magicLinks,
-  audienceSegments, polls, surveys, abTests, broadcasts, appointments, keywords,
-  liveChatSessions, commentAutomation, jsonApiConfigs, botNotes, flowVersions,
-  flowTemplates, notifications, smartDelays, randomGenerators, contactScores,
-  dataExports, bulkImports, utmCampaigns, gdprRequests,
-  type Bot, type InsertBot, 
-  type Flow, type InsertFlow, 
-  type UpdateFlowRequest,
-  type Contact, type InsertContact, type ContactWithIdentities,
-  type ContactIdentity, type InsertContactIdentity,
-  type ContactFootprint, type InsertContactFootprint,
-  type ContactMergeEvent, type InsertContactMergeEvent,
-  type ContactSearchParams, type ChannelType,
-  type Tag, type InsertTag, type TagWithCount,
-  type TagAssignment, type InsertTagAssignment,
-  type CustomFieldDefinition, type InsertCustomFieldDefinition,
-  type CustomFieldValue, type InsertCustomFieldValue,
-  type BehaviorRule, type InsertBehaviorRule,
-  type EntityType, type TagSource,
-  type FlowFolder, type InsertFlowFolder,
-  type ErrorLog, type InsertErrorLog,
-  type Webhook, type InsertWebhook,
-  type EntryPoint, type InsertEntryPoint,
-  type Trigger, type InsertTrigger,
-  type DripCampaign, type InsertDripCampaign,
-  type MagicLink, type InsertMagicLink,
-  type AudienceSegment, type InsertAudienceSegment,
-  type Poll, type InsertPoll,
-  type Survey, type InsertSurvey,
-  type AbTest, type InsertAbTest,
-  type Broadcast, type InsertBroadcast,
-  type Appointment, type InsertAppointment,
-  type Keyword, type InsertKeyword,
-  type LiveChatSession, type InsertLiveChatSession,
-  type CommentAutomation, type InsertCommentAutomation,
-  type JsonApiConfig, type InsertJsonApiConfig,
-  type BotNote, type InsertBotNote,
-  type FlowVersion, type InsertFlowVersion,
-  type FlowTemplate, type InsertFlowTemplate,
-  type Notification, type InsertNotification,
-  type SmartDelay, type InsertSmartDelay,
-  type RandomGenerator, type InsertRandomGenerator,
-  type ContactScore, type InsertContactScore,
-  type DataExport, type InsertDataExport,
-  type BulkImport, type InsertBulkImport,
-  type UtmCampaign, type InsertUtmCampaign,
-  type GdprRequest, type InsertGdprRequest
-} from "@shared/schema";
-import { db } from "./db";
-import { eq, and, or, ilike, inArray, sql, desc } from "drizzle-orm";
-import { authStorage } from "./replit_integrations/auth";
-import { chatStorage } from "./replit_integrations/chat";
+import {
+  Bot, Flow, FlowFolder, Contact, ContactIdentity, ContactFootprint, ContactMergeEvent,
+  Tag, TagAssignment, CustomFieldDefinition, CustomFieldValue, BehaviorRule,
+  Webhook, EntryPoint, Trigger, DripCampaign, MagicLink, AudienceSegment,
+  Poll, Survey, AbTest, Broadcast, Appointment, Keyword, LiveChatSession,
+  CommentAutomation, JsonApiConfig, BotNote, FlowVersion, FlowTemplate,
+  Notification, SmartDelay, RandomGenerator, ContactScore, DataExport,
+  BulkImport, UtmCampaign, GdprRequest, ErrorLog, User
+} from "@shared/schema.js";
 
-export interface IStorage {
-  // Bots
-  createBot(userId: string, bot: InsertBot): Promise<Bot>;
-  getBots(userId: string): Promise<Bot[]>;
-  getBot(id: number): Promise<Bot | undefined>;
-  updateBot(id: number, data: Partial<InsertBot>): Promise<Bot>;
-  deleteBot(id: number): Promise<void>;
+export class DatabaseStorage {
+  // ==========================================
+  // BOTS
+  // ==========================================
 
-  // Flows
-  getFlow(botId: number): Promise<Flow | undefined>;
-  updateFlow(botId: number, flow: UpdateFlowRequest): Promise<Flow>;
-
-  // Contacts
-  createContact(contact: InsertContact): Promise<Contact>;
-  getContacts(params: ContactSearchParams): Promise<{ contacts: ContactWithIdentities[]; total: number }>;
-  getContact(id: string): Promise<ContactWithIdentities | undefined>;
-  updateContact(id: string, data: Partial<InsertContact>): Promise<Contact>;
-  deleteContact(id: string): Promise<void>;
-
-  // Contact Identities
-  createContactIdentity(identity: InsertContactIdentity): Promise<ContactIdentity>;
-  getContactIdentities(contactId: string): Promise<ContactIdentity[]>;
-  getContactIdentityById(id: string): Promise<ContactIdentity | undefined>;
-  getIdentityByChannel(channel: ChannelType, channelContactId: string): Promise<ContactIdentity | undefined>;
-  updateContactIdentity(id: string, data: Partial<InsertContactIdentity>): Promise<ContactIdentity>;
-  deleteContactIdentity(id: string): Promise<void>;
-  linkIdentityToContact(identityId: string, contactId: string): Promise<ContactIdentity>;
-
-  // Contact Footprints
-  createFootprint(footprint: InsertContactFootprint): Promise<ContactFootprint>;
-  getFootprints(contactId: string, limit?: number): Promise<ContactFootprint[]>;
-
-  // Contact Merge
-  mergeContacts(sourceId: string, targetId: string, mergedBy?: string, reason?: string): Promise<Contact>;
-  getMergeHistory(contactId: string): Promise<ContactMergeEvent[]>;
-
-  // Find or create contact by channel identity
-  findOrCreateContactByChannel(botId: number, channel: ChannelType, channelContactId: string, profileData?: Partial<InsertContactIdentity>): Promise<ContactWithIdentities>;
-
-  // Tags
-  createTag(tag: InsertTag): Promise<Tag>;
-  getTags(botId: number): Promise<TagWithCount[]>;
-  getTag(id: number): Promise<Tag | undefined>;
-  updateTag(id: number, data: Partial<InsertTag>): Promise<Tag>;
-  deleteTag(id: number): Promise<void>;
-  
-  // Tag Assignments
-  assignTag(tagId: number, entityType: EntityType, entityId: string, source?: TagSource, assignedBy?: string): Promise<TagAssignment>;
-  removeTagAssignment(tagId: number, entityType: EntityType, entityId: string): Promise<void>;
-  getTagAssignments(entityType: EntityType, entityId: string): Promise<(TagAssignment & { tag: Tag })[]>;
-  getEntitiesByTag(tagId: number, entityType: EntityType): Promise<string[]>;
-  
-  // Custom Field Definitions
-  createFieldDefinition(field: InsertCustomFieldDefinition): Promise<CustomFieldDefinition>;
-  getFieldDefinitions(botId: number): Promise<CustomFieldDefinition[]>;
-  getFieldDefinition(id: number): Promise<CustomFieldDefinition | undefined>;
-  updateFieldDefinition(id: number, data: Partial<InsertCustomFieldDefinition>): Promise<CustomFieldDefinition>;
-  deleteFieldDefinition(id: number): Promise<void>;
-  
-  // Custom Field Values
-  setFieldValue(definitionId: number, contactId: string, value: any, source?: TagSource, updatedBy?: string): Promise<CustomFieldValue>;
-  getFieldValues(contactId: string): Promise<(CustomFieldValue & { definition: CustomFieldDefinition })[]>;
-  clearFieldValue(definitionId: number, contactId: string): Promise<void>;
-  
-  // Behavior Rules
-  createBehaviorRule(rule: InsertBehaviorRule): Promise<BehaviorRule>;
-  getBehaviorRules(botId: number): Promise<BehaviorRule[]>;
-  getBehaviorRule(id: number): Promise<BehaviorRule | undefined>;
-  updateBehaviorRule(id: number, data: Partial<InsertBehaviorRule>): Promise<BehaviorRule>;
-  deleteBehaviorRule(id: number): Promise<void>;
-
-  // Seed system tags and fields
-  seedSystemTagsAndFields(botId: number): Promise<void>;
-
-  // Flow Folders
-  createFlowFolder(folder: InsertFlowFolder): Promise<FlowFolder>;
-  getFlowFolders(botId: number): Promise<FlowFolder[]>;
-  getFlowFolder(id: number): Promise<FlowFolder | undefined>;
-  updateFlowFolder(id: number, data: Partial<InsertFlowFolder>): Promise<FlowFolder>;
-  deleteFlowFolder(id: number): Promise<void>;
-
-  // Flows (extended)
-  createFlow(flow: InsertFlow): Promise<Flow>;
-  getFlowById(flowId: number): Promise<Flow | undefined>;
-  getFlowsByBot(botId: number): Promise<Flow[]>;
-  updateFlowById(flowId: number, update: UpdateFlowRequest): Promise<Flow>;
-  updateFlowStatus(flowId: number, isEnabled: boolean): Promise<Flow>;
-  moveFlowToFolder(flowId: number, folderId: number | null): Promise<Flow>;
-  duplicateFlow(flowId: number): Promise<Flow>;
-  reorderFlows(flowIds: number[]): Promise<void>;
-  reorderFolders(folderIds: number[]): Promise<void>;
-
-  // Error Logs
-  createErrorLog(log: InsertErrorLog): Promise<ErrorLog>;
-  getErrorLogs(botId: number, params?: { channel?: string; flowId?: number; limit?: number; offset?: number }): Promise<{ logs: ErrorLog[]; total: number }>;
-  getErrorLog(id: number): Promise<ErrorLog | undefined>;
-
-  // Webhooks
-  createWebhook(webhook: InsertWebhook): Promise<Webhook>;
-  getWebhooks(botId: number): Promise<Webhook[]>;
-  getWebhook(id: number): Promise<Webhook | undefined>;
-  updateWebhook(id: number, data: Partial<InsertWebhook>): Promise<Webhook>;
-  deleteWebhook(id: number): Promise<void>;
-
-  // Entry Points
-  createEntryPoint(entryPoint: InsertEntryPoint): Promise<EntryPoint>;
-  getEntryPoints(botId: number): Promise<EntryPoint[]>;
-  getEntryPoint(id: number): Promise<EntryPoint | undefined>;
-  updateEntryPoint(id: number, data: Partial<InsertEntryPoint>): Promise<EntryPoint>;
-  deleteEntryPoint(id: number): Promise<void>;
-  incrementEntryPointClicks(id: number): Promise<void>;
-
-  // Triggers
-  createTrigger(trigger: InsertTrigger): Promise<Trigger>;
-  getTriggers(botId: number): Promise<Trigger[]>;
-  getTrigger(id: number): Promise<Trigger | undefined>;
-  updateTrigger(id: number, data: Partial<InsertTrigger>): Promise<Trigger>;
-  deleteTrigger(id: number): Promise<void>;
-
-  // Drip Campaigns
-  createDripCampaign(campaign: InsertDripCampaign): Promise<DripCampaign>;
-  getDripCampaigns(botId: number): Promise<DripCampaign[]>;
-  getDripCampaign(id: number): Promise<DripCampaign | undefined>;
-  updateDripCampaign(id: number, data: Partial<InsertDripCampaign>): Promise<DripCampaign>;
-  deleteDripCampaign(id: number): Promise<void>;
-
-  // Magic Links
-  createMagicLink(link: InsertMagicLink): Promise<MagicLink>;
-  getMagicLinks(botId: number): Promise<MagicLink[]>;
-  getMagicLink(id: number): Promise<MagicLink | undefined>;
-  getMagicLinkByCode(shortCode: string): Promise<MagicLink | undefined>;
-  updateMagicLink(id: number, data: Partial<InsertMagicLink>): Promise<MagicLink>;
-  deleteMagicLink(id: number): Promise<void>;
-  incrementMagicLinkClicks(id: number): Promise<void>;
-
-  // Audience Segments
-  getSegments(botId: number): Promise<AudienceSegment[]>;
-  getSegment(id: number): Promise<AudienceSegment | undefined>;
-  createSegment(segment: InsertAudienceSegment): Promise<AudienceSegment>;
-  updateSegment(id: number, data: Partial<InsertAudienceSegment>): Promise<AudienceSegment>;
-  deleteSegment(id: number): Promise<void>;
-
-  // Polls
-  getPolls(botId: number): Promise<Poll[]>;
-  getPoll(id: number): Promise<Poll | undefined>;
-  createPoll(poll: InsertPoll): Promise<Poll>;
-  updatePoll(id: number, data: Partial<InsertPoll>): Promise<Poll>;
-  deletePoll(id: number): Promise<void>;
-
-  // Surveys
-  getSurveys(botId: number): Promise<Survey[]>;
-  getSurvey(id: number): Promise<Survey | undefined>;
-  createSurvey(survey: InsertSurvey): Promise<Survey>;
-  updateSurvey(id: number, data: Partial<InsertSurvey>): Promise<Survey>;
-  deleteSurvey(id: number): Promise<void>;
-
-  // A/B Tests
-  getAbTests(botId: number): Promise<AbTest[]>;
-  getAbTest(id: number): Promise<AbTest | undefined>;
-  createAbTest(abTest: InsertAbTest): Promise<AbTest>;
-  updateAbTest(id: number, data: Partial<InsertAbTest>): Promise<AbTest>;
-  deleteAbTest(id: number): Promise<void>;
-
-  // Broadcasts
-  getBroadcasts(botId: number): Promise<Broadcast[]>;
-  getBroadcast(id: number): Promise<Broadcast | undefined>;
-  createBroadcast(broadcast: InsertBroadcast): Promise<Broadcast>;
-  updateBroadcast(id: number, data: Partial<InsertBroadcast>): Promise<Broadcast>;
-  deleteBroadcast(id: number): Promise<void>;
-
-  // Appointments
-  getAppointments(botId: number): Promise<Appointment[]>;
-  getAppointment(id: number): Promise<Appointment | undefined>;
-  createAppointment(appointment: InsertAppointment): Promise<Appointment>;
-  updateAppointment(id: number, data: Partial<InsertAppointment>): Promise<Appointment>;
-  deleteAppointment(id: number): Promise<void>;
-
-  // Keywords
-  getKeywords(botId: number): Promise<Keyword[]>;
-  getKeyword(id: number): Promise<Keyword | undefined>;
-  createKeyword(keyword: InsertKeyword): Promise<Keyword>;
-  updateKeyword(id: number, data: Partial<InsertKeyword>): Promise<Keyword>;
-  deleteKeyword(id: number): Promise<void>;
-
-  // Live Chat Sessions
-  getLiveChatSessions(botId: number): Promise<LiveChatSession[]>;
-  getLiveChatSession(id: number): Promise<LiveChatSession | undefined>;
-  createLiveChatSession(session: InsertLiveChatSession): Promise<LiveChatSession>;
-  updateLiveChatSession(id: number, data: Partial<InsertLiveChatSession>): Promise<LiveChatSession>;
-
-  // Comment Automation
-  getCommentAutomations(botId: number): Promise<CommentAutomation[]>;
-  getCommentAutomation(id: number): Promise<CommentAutomation | undefined>;
-  createCommentAutomation(automation: InsertCommentAutomation): Promise<CommentAutomation>;
-  updateCommentAutomation(id: number, data: Partial<InsertCommentAutomation>): Promise<CommentAutomation>;
-  deleteCommentAutomation(id: number): Promise<void>;
-
-  // JSON API Configs
-  getJsonApiConfigs(botId: number): Promise<JsonApiConfig[]>;
-  getJsonApiConfig(id: number): Promise<JsonApiConfig | undefined>;
-  createJsonApiConfig(config: InsertJsonApiConfig): Promise<JsonApiConfig>;
-  updateJsonApiConfig(id: number, data: Partial<InsertJsonApiConfig>): Promise<JsonApiConfig>;
-  deleteJsonApiConfig(id: number): Promise<void>;
-
-  // Bot Notes
-  getBotNotes(botId: number): Promise<BotNote[]>;
-  getBotNote(id: number): Promise<BotNote | undefined>;
-  createBotNote(note: InsertBotNote): Promise<BotNote>;
-  deleteBotNote(id: number): Promise<void>;
-
-  // Flow Versions
-  getFlowVersions(flowId: number): Promise<FlowVersion[]>;
-  createFlowVersion(version: InsertFlowVersion): Promise<FlowVersion>;
-
-  // Flow Templates
-  getFlowTemplates(): Promise<FlowTemplate[]>;
-  getFlowTemplate(id: number): Promise<FlowTemplate | undefined>;
-  createFlowTemplate(template: InsertFlowTemplate): Promise<FlowTemplate>;
-  useFlowTemplate(templateId: number, botId: number, name: string): Promise<Flow>;
-
-  // Notifications
-  getNotifications(userId: string): Promise<Notification[]>;
-  getNotification(id: number): Promise<Notification | undefined>;
-  createNotification(notification: InsertNotification): Promise<Notification>;
-  markNotificationRead(id: number): Promise<Notification>;
-
-  // Smart Delays
-  getSmartDelays(botId: number): Promise<SmartDelay[]>;
-  getSmartDelay(id: number): Promise<SmartDelay | undefined>;
-  createSmartDelay(delay: InsertSmartDelay): Promise<SmartDelay>;
-  deleteSmartDelay(id: number): Promise<void>;
-
-  // Random Generators
-  getRandomGenerator(id: number): Promise<RandomGenerator | undefined>;
-
-  // Random Generators
-  getRandomGenerators(botId: number): Promise<RandomGenerator[]>;
-  createRandomGenerator(generator: InsertRandomGenerator): Promise<RandomGenerator>;
-  deleteRandomGenerator(id: number): Promise<void>;
-
-  // Contact Scores
-  getContactScores(botId: number): Promise<ContactScore[]>;
-  updateContactScore(contactId: string, botId: number, data: Partial<InsertContactScore>): Promise<ContactScore>;
-
-  // Data Exports
-  getDataExports(botId: number): Promise<DataExport[]>;
-  getDataExport(id: number): Promise<DataExport | undefined>;
-  createDataExport(data: InsertDataExport): Promise<DataExport>;
-  updateDataExport(id: number, updates: Partial<InsertDataExport>): Promise<DataExport | undefined>;
-
-  // Bulk Imports
-  getBulkImports(botId: number): Promise<BulkImport[]>;
-  getBulkImport(id: number): Promise<BulkImport | undefined>;
-  createBulkImport(data: InsertBulkImport): Promise<BulkImport>;
-  updateBulkImport(id: number, updates: Partial<InsertBulkImport>): Promise<BulkImport | undefined>;
-
-  // UTM Campaigns
-  getUtmCampaigns(botId: number): Promise<UtmCampaign[]>;
-  getUtmCampaign(id: number): Promise<UtmCampaign | undefined>;
-  createUtmCampaign(data: InsertUtmCampaign): Promise<UtmCampaign>;
-  deleteUtmCampaign(id: number): Promise<void>;
-
-  // GDPR Requests
-  getGdprRequests(botId: number): Promise<GdprRequest[]>;
-  getGdprRequest(id: number): Promise<GdprRequest | undefined>;
-  createGdprRequest(data: InsertGdprRequest): Promise<GdprRequest>;
-  updateGdprRequest(id: number, updates: Partial<InsertGdprRequest>): Promise<GdprRequest | undefined>;
-}
-
-export class DatabaseStorage implements IStorage {
-  async createBot(userId: string, insertBot: InsertBot): Promise<Bot> {
-    const [bot] = await db
-      .insert(bots)
-      .values({ ...insertBot, userId })
-      .returning();
+  async createBot(userId, botData) {
+    const bot = await Bot.create({ ...botData, userId });
     
     // Create initial empty flow for the bot
-    await db.insert(flows).values({
-      botId: bot.id,
+    await Flow.create({
+      botId: bot._id,
       name: "Main Flow",
       nodes: [],
       edges: []
     });
 
-    return bot;
+    return this.formatBot(bot);
   }
 
-  async getBots(userId: string): Promise<Bot[]> {
-    return db.select().from(bots).where(eq(bots.userId, userId));
+  async getBots(userId) {
+    const bots = await Bot.find({ userId }).sort({ createdAt: -1 });
+    return bots.map(b => this.formatBot(b));
   }
 
-  async getBot(id: number): Promise<Bot | undefined> {
-    const [bot] = await db.select().from(bots).where(eq(bots.id, id));
-    return bot;
+  async getBot(id) {
+    const bot = await Bot.findById(id);
+    return bot ? this.formatBot(bot) : undefined;
   }
 
-  async updateBot(id: number, data: Partial<InsertBot>): Promise<Bot> {
-    const [updated] = await db
-      .update(bots)
-      .set(data)
-      .where(eq(bots.id, id))
-      .returning();
-    return updated;
+  async updateBot(id, data) {
+    const bot = await Bot.findByIdAndUpdate(id, data, { new: true });
+    return this.formatBot(bot);
   }
 
-  async deleteBot(id: number): Promise<void> {
-    // Flows will cascade due to FK, but we can be explicit if needed
-    // However, Drizzle doesn't automatically cascade unless configured in DB
-    // We should delete flows first manually just in case
-    await db.delete(flows).where(eq(flows.botId, id));
-    await db.delete(bots).where(eq(bots.id, id));
+  async deleteBot(id) {
+    await Flow.deleteMany({ botId: id });
+    await Bot.findByIdAndDelete(id);
   }
 
-  async getFlow(botId: number): Promise<Flow | undefined> {
-    const [flow] = await db.select().from(flows).where(eq(flows.botId, botId));
-    return flow;
+  formatBot(bot) {
+    if (!bot) return null;
+    const obj = bot.toObject ? bot.toObject() : bot;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      _id: undefined
+    };
   }
 
-  async updateFlow(botId: number, update: UpdateFlowRequest): Promise<Flow> {
-    // Try to update existing flow
-    const [updated] = await db
-      .update(flows)
-      .set({
-        ...update,
-        updatedAt: new Date()
-      })
-      .where(eq(flows.botId, botId))
-      .returning();
+  // ==========================================
+  // FLOWS
+  // ==========================================
 
-    if (updated) return updated;
+  async getFlow(botId) {
+    const flow = await Flow.findOne({ botId });
+    return flow ? this.formatFlow(flow) : undefined;
+  }
 
-    // If no flow exists (shouldn't happen if created with bot), create one
-    const [created] = await db.insert(flows).values({
-      botId,
-      name: "Main Flow",
-      nodes: update.nodes || [],
-      edges: update.edges || []
-    }).returning();
+  async updateFlow(botId, update) {
+    let flow = await Flow.findOneAndUpdate(
+      { botId },
+      { ...update, updatedAt: new Date() },
+      { new: true }
+    );
 
-    return created;
+    if (!flow) {
+      flow = await Flow.create({
+        botId,
+        name: "Main Flow",
+        nodes: update.nodes || [],
+        edges: update.edges || []
+      });
+    }
+
+    return this.formatFlow(flow);
+  }
+
+  async createFlow(flowData) {
+    const flow = await Flow.create(flowData);
+    return this.formatFlow(flow);
+  }
+
+  async getFlowById(flowId) {
+    const flow = await Flow.findById(flowId);
+    return flow ? this.formatFlow(flow) : undefined;
+  }
+
+  async getFlowsByBot(botId) {
+    const flows = await Flow.find({ botId }).sort({ position: 1 });
+    return flows.map(f => this.formatFlow(f));
+  }
+
+  async updateFlowById(flowId, update) {
+    const flow = await Flow.findByIdAndUpdate(
+      flowId,
+      { ...update, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatFlow(flow);
+  }
+
+  async updateFlowStatus(flowId, isEnabled) {
+    const flow = await Flow.findByIdAndUpdate(
+      flowId,
+      { isEnabled, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatFlow(flow);
+  }
+
+  async moveFlowToFolder(flowId, folderId) {
+    const flow = await Flow.findByIdAndUpdate(
+      flowId,
+      { folderId, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatFlow(flow);
+  }
+
+  async duplicateFlow(flowId) {
+    const original = await Flow.findById(flowId);
+    if (!original) throw new Error('Flow not found');
+
+    const flow = await Flow.create({
+      botId: original.botId,
+      name: `${original.name} (Copy)`,
+      folderId: original.folderId,
+      nodes: original.nodes,
+      edges: original.edges,
+      isEnabled: false
+    });
+
+    return this.formatFlow(flow);
+  }
+
+  async reorderFlows(flowIds) {
+    for (let i = 0; i < flowIds.length; i++) {
+      await Flow.findByIdAndUpdate(flowIds[i], { position: i });
+    }
+  }
+
+  async reorderFolders(folderIds) {
+    for (let i = 0; i < folderIds.length; i++) {
+      await FlowFolder.findByIdAndUpdate(folderIds[i], { position: i });
+    }
+  }
+
+  formatFlow(flow) {
+    if (!flow) return null;
+    const obj = flow.toObject ? flow.toObject() : flow;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // FLOW FOLDERS
+  // ==========================================
+
+  async createFlowFolder(folderData) {
+    const folder = await FlowFolder.create(folderData);
+    return this.formatFlowFolder(folder);
+  }
+
+  async getFlowFolders(botId) {
+    const folders = await FlowFolder.find({ botId }).sort({ position: 1 });
+    return folders.map(f => this.formatFlowFolder(f));
+  }
+
+  async getFlowFolder(id) {
+    const folder = await FlowFolder.findById(id);
+    return folder ? this.formatFlowFolder(folder) : undefined;
+  }
+
+  async updateFlowFolder(id, data) {
+    const folder = await FlowFolder.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatFlowFolder(folder);
+  }
+
+  async deleteFlowFolder(id) {
+    await Flow.updateMany({ folderId: id }, { folderId: null });
+    await FlowFolder.findByIdAndDelete(id);
+  }
+
+  formatFlowFolder(folder) {
+    if (!folder) return null;
+    const obj = folder.toObject ? folder.toObject() : folder;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
   // CONTACTS
   // ==========================================
 
-  async createContact(contact: InsertContact): Promise<Contact> {
-    const [created] = await db.insert(contacts).values(contact).returning();
-    return created;
+  async createContact(contactData) {
+    const contact = await Contact.create(contactData);
+    return this.formatContact(contact);
   }
 
-  async getContacts(params: ContactSearchParams): Promise<{ contacts: ContactWithIdentities[]; total: number }> {
+  async getContacts(params) {
     const { botId, query, channel, status, tags, subscribed, limit = 50, offset = 0 } = params;
 
-    // Build conditions
-    const conditions = [eq(contacts.botId, botId)];
-    
-    if (status) {
-      conditions.push(eq(contacts.status, status));
-    }
-    
-    if (subscribed !== undefined) {
-      conditions.push(eq(contacts.subscribed, subscribed));
-    }
-
-    // Get base contacts
-    let contactList = await db
-      .select()
-      .from(contacts)
-      .where(and(...conditions))
-      .orderBy(desc(contacts.lastSeenAt))
-      .limit(limit)
-      .offset(offset);
-
-    // Filter by query if provided (search displayName, email, phone)
+    const filter = { botId };
+    if (status) filter.status = status;
+    if (subscribed !== undefined) filter.subscribed = subscribed;
     if (query) {
-      const lowerQuery = query.toLowerCase();
-      contactList = contactList.filter(c => 
-        c.displayName?.toLowerCase().includes(lowerQuery) ||
-        c.email?.toLowerCase().includes(lowerQuery) ||
-        c.phone?.includes(query)
-      );
+      filter.$or = [
+        { displayName: { $regex: query, $options: 'i' } },
+        { email: { $regex: query, $options: 'i' } },
+        { phone: { $regex: query, $options: 'i' } }
+      ];
+    }
+    if (tags && tags.length > 0) {
+      filter.tags = { $in: tags };
     }
 
-    // Filter by tags if provided
-    if (tags && tags.length > 0) {
-      contactList = contactList.filter(c => {
-        const contactTags = (c.tags as string[]) || [];
-        return tags.some(t => contactTags.includes(t));
-      });
-    }
+    const contacts = await Contact.find(filter)
+      .sort({ lastSeenAt: -1 })
+      .skip(offset)
+      .limit(limit);
+
+    const total = await Contact.countDocuments(filter);
 
     // Get identities for each contact
-    const contactsWithIdentitiesPromises = await Promise.all(
-      contactList.map(async (contact) => {
-        let identities = await db
-          .select()
-          .from(contactIdentities)
-          .where(eq(contactIdentities.contactId, contact.id));
-
-        // Filter by channel if provided
+    const contactsWithIdentities = await Promise.all(
+      contacts.map(async (contact) => {
+        let identities = await ContactIdentity.find({ contactId: contact._id });
         if (channel) {
           identities = identities.filter(i => i.channel === channel);
-          // Only include contacts that have this channel
-          if (identities.length === 0) {
-            return null;
-          }
+          if (identities.length === 0) return null;
         }
-
-        return { ...contact, identities };
+        return {
+          ...this.formatContact(contact),
+          identities: identities.map(i => this.formatContactIdentity(i))
+        };
       })
     );
 
-    // Remove nulls (contacts without matching channel)
-    const filteredContacts = contactsWithIdentitiesPromises.filter((c): c is ContactWithIdentities => c !== null);
-
-    // Get total count
-    const [{ count }] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(contacts)
-      .where(and(...conditions));
-
-    return { contacts: filteredContacts, total: Number(count) };
+    return {
+      contacts: contactsWithIdentities.filter(c => c !== null),
+      total
+    };
   }
 
-  async getContact(id: string): Promise<ContactWithIdentities | undefined> {
-    const [contact] = await db.select().from(contacts).where(eq(contacts.id, id));
+  async getContact(id) {
+    const contact = await Contact.findById(id);
     if (!contact) return undefined;
 
-    const identities = await db
-      .select()
-      .from(contactIdentities)
-      .where(eq(contactIdentities.contactId, id));
-
-    return { ...contact, identities };
+    const identities = await ContactIdentity.find({ contactId: id });
+    return {
+      ...this.formatContact(contact),
+      identities: identities.map(i => this.formatContactIdentity(i))
+    };
   }
 
-  async updateContact(id: string, data: Partial<InsertContact>): Promise<Contact> {
-    const [updated] = await db
-      .update(contacts)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(contacts.id, id))
-      .returning();
-    return updated;
+  async updateContact(id, data) {
+    const contact = await Contact.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatContact(contact);
   }
 
-  async deleteContact(id: string): Promise<void> {
-    // Identities and footprints will cascade delete
-    await db.delete(contacts).where(eq(contacts.id, id));
+  async deleteContact(id) {
+    await ContactIdentity.deleteMany({ contactId: id });
+    await ContactFootprint.deleteMany({ contactId: id });
+    await Contact.findByIdAndDelete(id);
+  }
+
+  formatContact(contact) {
+    if (!contact) return null;
+    const obj = contact.toObject ? contact.toObject() : contact;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
   // CONTACT IDENTITIES
   // ==========================================
 
-  async createContactIdentity(identity: InsertContactIdentity): Promise<ContactIdentity> {
-    const [created] = await db.insert(contactIdentities).values(identity).returning();
-    return created;
+  async createContactIdentity(identityData) {
+    const identity = await ContactIdentity.create(identityData);
+    return this.formatContactIdentity(identity);
   }
 
-  async getContactIdentities(contactId: string): Promise<ContactIdentity[]> {
-    return db.select().from(contactIdentities).where(eq(contactIdentities.contactId, contactId));
+  async getContactIdentities(contactId) {
+    const identities = await ContactIdentity.find({ contactId });
+    return identities.map(i => this.formatContactIdentity(i));
   }
 
-  async getContactIdentityById(id: string): Promise<ContactIdentity | undefined> {
-    const [identity] = await db.select().from(contactIdentities).where(eq(contactIdentities.id, id));
-    return identity;
+  async getContactIdentityById(id) {
+    const identity = await ContactIdentity.findById(id);
+    return identity ? this.formatContactIdentity(identity) : undefined;
   }
 
-  async getIdentityByChannel(channel: ChannelType, channelContactId: string): Promise<ContactIdentity | undefined> {
-    const [identity] = await db
-      .select()
-      .from(contactIdentities)
-      .where(and(
-        eq(contactIdentities.channel, channel),
-        eq(contactIdentities.channelContactId, channelContactId)
-      ));
-    return identity;
+  async getIdentityByChannel(channel, channelContactId) {
+    const identity = await ContactIdentity.findOne({ channel, channelContactId });
+    return identity ? this.formatContactIdentity(identity) : undefined;
   }
 
-  async updateContactIdentity(id: string, data: Partial<InsertContactIdentity>): Promise<ContactIdentity> {
-    const [updated] = await db
-      .update(contactIdentities)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(contactIdentities.id, id))
-      .returning();
-    return updated;
+  async updateContactIdentity(id, data) {
+    const identity = await ContactIdentity.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatContactIdentity(identity);
   }
 
-  async deleteContactIdentity(id: string): Promise<void> {
-    await db.delete(contactIdentities).where(eq(contactIdentities.id, id));
+  async deleteContactIdentity(id) {
+    await ContactIdentity.findByIdAndDelete(id);
   }
 
-  async linkIdentityToContact(identityId: string, contactId: string): Promise<ContactIdentity> {
-    const [updated] = await db
-      .update(contactIdentities)
-      .set({ contactId, updatedAt: new Date() })
-      .where(eq(contactIdentities.id, identityId))
-      .returning();
-    return updated;
+  async linkIdentityToContact(identityId, contactId) {
+    const identity = await ContactIdentity.findByIdAndUpdate(
+      identityId,
+      { contactId, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatContactIdentity(identity);
+  }
+
+  formatContactIdentity(identity) {
+    if (!identity) return null;
+    const obj = identity.toObject ? identity.toObject() : identity;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      contactId: obj.contactId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
   // CONTACT FOOTPRINTS
   // ==========================================
 
-  async createFootprint(footprint: InsertContactFootprint): Promise<ContactFootprint> {
-    const [created] = await db.insert(contactFootprints).values(footprint).returning();
-    return created;
+  async createFootprint(footprintData) {
+    const footprint = await ContactFootprint.create(footprintData);
+    return this.formatFootprint(footprint);
   }
 
-  async getFootprints(contactId: string, limit = 50): Promise<ContactFootprint[]> {
-    return db
-      .select()
-      .from(contactFootprints)
-      .where(eq(contactFootprints.contactId, contactId))
-      .orderBy(desc(contactFootprints.occurredAt))
+  async getFootprints(contactId, limit = 100) {
+    const footprints = await ContactFootprint.find({ contactId })
+      .sort({ occurredAt: -1 })
       .limit(limit);
+    return footprints.map(f => this.formatFootprint(f));
+  }
+
+  formatFootprint(footprint) {
+    if (!footprint) return null;
+    const obj = footprint.toObject ? footprint.toObject() : footprint;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      contactId: obj.contactId?.toString(),
+      identityId: obj.identityId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
   // CONTACT MERGE
   // ==========================================
 
-  async mergeContacts(sourceId: string, targetId: string, mergedBy?: string, reason?: string): Promise<Contact> {
-    // Get source contact and its identities
-    const sourceContact = await this.getContact(sourceId);
-    if (!sourceContact) {
-      throw new Error("Source contact not found");
+  async mergeContacts(sourceId, targetId, mergedBy, reason) {
+    const source = await Contact.findById(sourceId);
+    const target = await Contact.findById(targetId);
+    if (!source || !target) throw new Error('Contact not found');
+
+    // Move identities from source to target
+    const identities = await ContactIdentity.find({ contactId: sourceId });
+    for (const identity of identities) {
+      await ContactIdentity.findByIdAndUpdate(identity._id, { contactId: targetId });
     }
 
-    const targetContact = await this.getContact(targetId);
-    if (!targetContact) {
-      throw new Error("Target contact not found");
-    }
-
-    // Move all identities from source to target
-    const identityIds = sourceContact.identities.map(i => i.id);
-    for (const identity of sourceContact.identities) {
-      await db
-        .update(contactIdentities)
-        .set({ contactId: targetId, updatedAt: new Date() })
-        .where(eq(contactIdentities.id, identity.id));
-    }
-
-    // Update footprints to point to target contact
-    await db
-      .update(contactFootprints)
-      .set({ contactId: targetId })
-      .where(eq(contactFootprints.contactId, sourceId));
-
-    // Create merge event for audit trail
-    await db.insert(contactMergeEvents).values({
+    // Create merge event
+    await ContactMergeEvent.create({
       targetContactId: targetId,
       sourceContactId: sourceId,
       mergedBy,
       mergeReason: reason,
-      sourceSnapshot: sourceContact,
-      identitiesMoved: identityIds,
+      sourceSnapshot: source.toObject(),
+      identitiesMoved: identities.map(i => i._id.toString())
     });
-
-    // Add footprint for the merge
-    await this.createFootprint({
-      identityId: targetContact.identities[0]?.id || sourceContact.identities[0]?.id,
-      contactId: targetId,
-      eventType: "merged_from",
-      eventData: { sourceContactId: sourceId, sourceDisplayName: sourceContact.displayName },
-      channel: targetContact.identities[0]?.channel || sourceContact.identities[0]?.channel || "webchat",
-    });
-
-    // Merge profile data (prefer target, fill in from source if target is empty)
-    const mergedData: Partial<InsertContact> = {};
-    if (!targetContact.displayName && sourceContact.displayName) {
-      mergedData.displayName = sourceContact.displayName;
-    }
-    if (!targetContact.email && sourceContact.email) {
-      mergedData.email = sourceContact.email;
-    }
-    if (!targetContact.phone && sourceContact.phone) {
-      mergedData.phone = sourceContact.phone;
-    }
-    if (!targetContact.avatarUrl && sourceContact.avatarUrl) {
-      mergedData.avatarUrl = sourceContact.avatarUrl;
-    }
-
-    // Merge tags
-    const targetTags = (targetContact.tags as string[]) || [];
-    const sourceTags = (sourceContact.tags as string[]) || [];
-    const allTags = Array.from(new Set([...targetTags, ...sourceTags]));
-    mergedData.tags = allTags;
-
-    // Merge custom fields
-    const targetFields = (targetContact.customFields as Record<string, any>) || {};
-    const sourceFields = (sourceContact.customFields as Record<string, any>) || {};
-    mergedData.customFields = { ...sourceFields, ...targetFields };
 
     // Update target with merged data
-    if (Object.keys(mergedData).length > 0) {
-      await this.updateContact(targetId, mergedData);
-    }
+    await Contact.findByIdAndUpdate(targetId, { status: 'active', updatedAt: new Date() });
 
-    // Mark source as merged (soft delete)
-    await db
-      .update(contacts)
-      .set({ status: "merged", updatedAt: new Date() })
-      .where(eq(contacts.id, sourceId));
+    // Delete source
+    await Contact.findByIdAndDelete(sourceId);
 
-    // Return updated target contact
-    return (await this.getContact(targetId))!;
+    return this.getContact(targetId);
   }
 
-  async getMergeHistory(contactId: string): Promise<ContactMergeEvent[]> {
-    return db
-      .select()
-      .from(contactMergeEvents)
-      .where(eq(contactMergeEvents.targetContactId, contactId))
-      .orderBy(desc(contactMergeEvents.createdAt));
+  async getMergeHistory(contactId) {
+    const events = await ContactMergeEvent.find({ targetContactId: contactId })
+      .sort({ createdAt: -1 });
+    return events.map(e => ({
+      ...e.toObject(),
+      id: e._id.toString(),
+      _id: undefined
+    }));
   }
 
-  // ==========================================
-  // FIND OR CREATE BY CHANNEL
-  // ==========================================
-
-  async findOrCreateContactByChannel(
-    botId: number, 
-    channel: ChannelType, 
-    channelContactId: string, 
-    profileData?: Partial<InsertContactIdentity>
-  ): Promise<ContactWithIdentities> {
-    // First, check if identity already exists
-    const existingIdentity = await this.getIdentityByChannel(channel, channelContactId);
+  async findOrCreateContactByChannel(botId, channel, channelContactId, profileData = {}) {
+    // Check if identity exists
+    let identity = await ContactIdentity.findOne({ channel, channelContactId });
     
-    if (existingIdentity) {
+    if (identity) {
       // Update last interaction
-      await db
-        .update(contactIdentities)
-        .set({ lastInteractionAt: new Date() })
-        .where(eq(contactIdentities.id, existingIdentity.id));
-
-      // Update contact last seen
-      await db
-        .update(contacts)
-        .set({ lastSeenAt: new Date() })
-        .where(eq(contacts.id, existingIdentity.contactId));
-
-      return (await this.getContact(existingIdentity.contactId))!;
+      await ContactIdentity.findByIdAndUpdate(identity._id, {
+        lastInteractionAt: new Date(),
+        $inc: { messagesReceived: 1 }
+      });
+      return this.getContact(identity.contactId.toString());
     }
 
-    // Create new contact
-    const [newContact] = await db.insert(contacts).values({
+    // Create new contact and identity
+    const contact = await Contact.create({
       botId,
-      displayName: profileData?.channelDisplayName || profileData?.channelUsername,
-      avatarUrl: profileData?.channelAvatarUrl,
-      status: "active",
-      subscribed: true,
-      subscribedAt: new Date(),
-    }).returning();
-
-    // Create identity for the channel
-    const [newIdentity] = await db.insert(contactIdentities).values({
-      contactId: newContact.id,
-      channel,
-      channelContactId,
-      channelUsername: profileData?.channelUsername,
-      channelDisplayName: profileData?.channelDisplayName,
-      channelAvatarUrl: profileData?.channelAvatarUrl,
-      channelProfileData: profileData?.channelProfileData || {},
-      locale: profileData?.locale,
-      timezone: profileData?.timezone,
-    }).returning();
-
-    // Create first contact footprint
-    await this.createFootprint({
-      identityId: newIdentity.id,
-      contactId: newContact.id,
-      eventType: "first_contact",
-      eventData: { channel, channelContactId },
-      channel,
+      displayName: profileData.channelDisplayName || channelContactId,
+      avatarUrl: profileData.channelAvatarUrl
     });
 
-    return { ...newContact, identities: [newIdentity] };
+    await ContactIdentity.create({
+      contactId: contact._id,
+      channel,
+      channelContactId,
+      ...profileData
+    });
+
+    return this.getContact(contact._id.toString());
   }
 
   // ==========================================
-  // TAGS IMPLEMENTATION
+  // TAGS
   // ==========================================
 
-  async createTag(tag: InsertTag): Promise<Tag> {
-    const [created] = await db.insert(tags).values(tag).returning();
-    return created;
+  async createTag(tagData) {
+    const tag = await Tag.create(tagData);
+    return this.formatTag(tag);
   }
 
-  async getTags(botId: number): Promise<TagWithCount[]> {
-    const tagList = await db.select().from(tags).where(eq(tags.botId, botId));
-    
-    // Get assignment counts for each tag
-    const tagsWithCounts = await Promise.all(tagList.map(async (tag) => {
-      const [result] = await db.select({ count: sql<number>`count(*)` })
-        .from(tagAssignments)
-        .where(eq(tagAssignments.tagId, tag.id));
-      return { ...tag, assignmentCount: Number(result?.count || 0) };
+  async getTags(botId) {
+    const tags = await Tag.find({ botId });
+    const tagsWithCount = await Promise.all(
+      tags.map(async (tag) => {
+        const count = await TagAssignment.countDocuments({ tagId: tag._id });
+        return { ...this.formatTag(tag), count };
+      })
+    );
+    return tagsWithCount;
+  }
+
+  async getTag(id) {
+    const tag = await Tag.findById(id);
+    return tag ? this.formatTag(tag) : undefined;
+  }
+
+  async updateTag(id, data) {
+    const tag = await Tag.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatTag(tag);
+  }
+
+  async deleteTag(id) {
+    await TagAssignment.deleteMany({ tagId: id });
+    await Tag.findByIdAndDelete(id);
+  }
+
+  formatTag(tag) {
+    if (!tag) return null;
+    const obj = tag.toObject ? tag.toObject() : tag;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // TAG ASSIGNMENTS
+  // ==========================================
+
+  async assignTag(tagId, entityType, entityId, source = 'manual', assignedBy) {
+    const existing = await TagAssignment.findOne({ tagId, entityType, entityId });
+    if (existing) return this.formatTagAssignment(existing);
+
+    const assignment = await TagAssignment.create({
+      tagId,
+      entityType,
+      entityId,
+      source,
+      assignedBy
+    });
+    return this.formatTagAssignment(assignment);
+  }
+
+  async removeTagAssignment(tagId, entityType, entityId) {
+    await TagAssignment.deleteOne({ tagId, entityType, entityId });
+  }
+
+  async getTagAssignments(entityType, entityId) {
+    const assignments = await TagAssignment.find({ entityType, entityId }).populate('tagId');
+    return assignments.map(a => ({
+      ...this.formatTagAssignment(a),
+      tag: this.formatTag(a.tagId)
     }));
-    
-    return tagsWithCounts;
   }
 
-  async getTag(id: number): Promise<Tag | undefined> {
-    const [tag] = await db.select().from(tags).where(eq(tags.id, id));
-    return tag;
-  }
-
-  async updateTag(id: number, data: Partial<InsertTag>): Promise<Tag> {
-    const [updated] = await db.update(tags)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(tags.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteTag(id: number): Promise<void> {
-    // Assignments will cascade delete
-    await db.delete(tags).where(eq(tags.id, id));
-  }
-
-  async assignTag(
-    tagId: number, 
-    entityType: EntityType, 
-    entityId: string, 
-    source: TagSource = "manual", 
-    assignedBy?: string
-  ): Promise<TagAssignment> {
-    // Check if assignment already exists
-    const [existing] = await db.select()
-      .from(tagAssignments)
-      .where(and(
-        eq(tagAssignments.tagId, tagId),
-        eq(tagAssignments.entityType, entityType),
-        eq(tagAssignments.entityId, entityId)
-      ));
-    
-    if (existing) return existing;
-    
-    const [assignment] = await db.insert(tagAssignments)
-      .values({ tagId, entityType, entityId, source, assignedBy })
-      .returning();
-    
-    // Increment usage count
-    await db.update(tags)
-      .set({ usageCount: sql`${tags.usageCount} + 1` })
-      .where(eq(tags.id, tagId));
-    
-    return assignment;
-  }
-
-  async removeTagAssignment(tagId: number, entityType: EntityType, entityId: string): Promise<void> {
-    const result = await db.delete(tagAssignments)
-      .where(and(
-        eq(tagAssignments.tagId, tagId),
-        eq(tagAssignments.entityType, entityType),
-        eq(tagAssignments.entityId, entityId)
-      ));
-    
-    // Decrement usage count
-    await db.update(tags)
-      .set({ usageCount: sql`GREATEST(${tags.usageCount} - 1, 0)` })
-      .where(eq(tags.id, tagId));
-  }
-
-  async getTagAssignments(entityType: EntityType, entityId: string): Promise<(TagAssignment & { tag: Tag })[]> {
-    const assignments = await db.select()
-      .from(tagAssignments)
-      .where(and(
-        eq(tagAssignments.entityType, entityType),
-        eq(tagAssignments.entityId, entityId)
-      ));
-    
-    // Get tag details for each assignment
-    const results = await Promise.all(assignments.map(async (assignment) => {
-      const [tag] = await db.select().from(tags).where(eq(tags.id, assignment.tagId));
-      return { ...assignment, tag };
-    }));
-    
-    return results.filter(r => r.tag);
-  }
-
-  async getEntitiesByTag(tagId: number, entityType: EntityType): Promise<string[]> {
-    const assignments = await db.select({ entityId: tagAssignments.entityId })
-      .from(tagAssignments)
-      .where(and(
-        eq(tagAssignments.tagId, tagId),
-        eq(tagAssignments.entityType, entityType)
-      ));
+  async getEntitiesByTag(tagId, entityType) {
+    const assignments = await TagAssignment.find({ tagId, entityType });
     return assignments.map(a => a.entityId);
   }
 
-  // ==========================================
-  // CUSTOM FIELDS IMPLEMENTATION
-  // ==========================================
-
-  async createFieldDefinition(field: InsertCustomFieldDefinition): Promise<CustomFieldDefinition> {
-    const [created] = await db.insert(customFieldDefinitions).values(field).returning();
-    return created;
-  }
-
-  async getFieldDefinitions(botId: number): Promise<CustomFieldDefinition[]> {
-    return db.select()
-      .from(customFieldDefinitions)
-      .where(eq(customFieldDefinitions.botId, botId))
-      .orderBy(customFieldDefinitions.displayOrder);
-  }
-
-  async getFieldDefinition(id: number): Promise<CustomFieldDefinition | undefined> {
-    const [field] = await db.select().from(customFieldDefinitions).where(eq(customFieldDefinitions.id, id));
-    return field;
-  }
-
-  async updateFieldDefinition(id: number, data: Partial<InsertCustomFieldDefinition>): Promise<CustomFieldDefinition> {
-    const [updated] = await db.update(customFieldDefinitions)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(customFieldDefinitions.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteFieldDefinition(id: number): Promise<void> {
-    // Values will cascade delete
-    await db.delete(customFieldDefinitions).where(eq(customFieldDefinitions.id, id));
-  }
-
-  async setFieldValue(
-    definitionId: number, 
-    contactId: string, 
-    value: any, 
-    source: TagSource = "manual", 
-    updatedBy?: string
-  ): Promise<CustomFieldValue> {
-    // Get field definition to determine type
-    const definition = await this.getFieldDefinition(definitionId);
-    if (!definition) throw new Error("Field definition not found");
-    
-    // Prepare typed values
-    const valueData: Partial<InsertCustomFieldValue> = {
-      definitionId,
-      contactId,
-      source,
-      lastUpdatedBy: updatedBy,
+  formatTagAssignment(assignment) {
+    if (!assignment) return null;
+    const obj = assignment.toObject ? assignment.toObject() : assignment;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      tagId: obj.tagId?._id?.toString() || obj.tagId?.toString(),
+      _id: undefined
     };
-    
-    switch (definition.fieldType) {
-      case "text":
-        valueData.valueText = String(value);
-        break;
-      case "number":
-        valueData.valueNumber = Number(value);
-        break;
-      case "date":
-        valueData.valueDate = new Date(value);
-        break;
-      case "boolean":
-        valueData.valueBoolean = Boolean(value);
-        break;
-      case "select":
-        valueData.valueText = String(value);
-        break;
-      case "multiselect":
-        valueData.valueJson = value;
-        break;
-    }
-    
-    // Upsert value
-    const [existing] = await db.select()
-      .from(customFieldValues)
-      .where(and(
-        eq(customFieldValues.definitionId, definitionId),
-        eq(customFieldValues.contactId, contactId)
-      ));
+  }
+
+  // ==========================================
+  // CUSTOM FIELD DEFINITIONS
+  // ==========================================
+
+  async createFieldDefinition(fieldData) {
+    const field = await CustomFieldDefinition.create(fieldData);
+    return this.formatFieldDefinition(field);
+  }
+
+  async getFieldDefinitions(botId) {
+    const fields = await CustomFieldDefinition.find({ botId });
+    return fields.map(f => this.formatFieldDefinition(f));
+  }
+
+  async getFieldDefinition(id) {
+    const field = await CustomFieldDefinition.findById(id);
+    return field ? this.formatFieldDefinition(field) : undefined;
+  }
+
+  async updateFieldDefinition(id, data) {
+    const field = await CustomFieldDefinition.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatFieldDefinition(field);
+  }
+
+  async deleteFieldDefinition(id) {
+    await CustomFieldValue.deleteMany({ definitionId: id });
+    await CustomFieldDefinition.findByIdAndDelete(id);
+  }
+
+  formatFieldDefinition(field) {
+    if (!field) return null;
+    const obj = field.toObject ? field.toObject() : field;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // CUSTOM FIELD VALUES
+  // ==========================================
+
+  async setFieldValue(definitionId, contactId, value, source = 'manual', updatedBy) {
+    const existing = await CustomFieldValue.findOne({ definitionId, contactId });
     
     if (existing) {
-      const [updated] = await db.update(customFieldValues)
-        .set({ ...valueData, updatedAt: new Date() })
-        .where(eq(customFieldValues.id, existing.id))
-        .returning();
-      return updated;
+      const updated = await CustomFieldValue.findByIdAndUpdate(
+        existing._id,
+        { value, source, updatedBy, updatedAt: new Date() },
+        { new: true }
+      );
+      return this.formatFieldValue(updated);
     }
-    
-    const [created] = await db.insert(customFieldValues)
-      .values(valueData as InsertCustomFieldValue)
-      .returning();
-    return created;
+
+    const fieldValue = await CustomFieldValue.create({
+      definitionId,
+      contactId,
+      value,
+      source,
+      updatedBy
+    });
+    return this.formatFieldValue(fieldValue);
   }
 
-  async getFieldValues(contactId: string): Promise<(CustomFieldValue & { definition: CustomFieldDefinition })[]> {
-    const values = await db.select()
-      .from(customFieldValues)
-      .where(eq(customFieldValues.contactId, contactId));
-    
-    const results = await Promise.all(values.map(async (value) => {
-      const [definition] = await db.select()
-        .from(customFieldDefinitions)
-        .where(eq(customFieldDefinitions.id, value.definitionId));
-      return { ...value, definition };
+  async getFieldValues(contactId) {
+    const values = await CustomFieldValue.find({ contactId }).populate('definitionId');
+    return values.map(v => ({
+      ...this.formatFieldValue(v),
+      definition: this.formatFieldDefinition(v.definitionId)
     }));
-    
-    return results.filter(r => r.definition);
   }
 
-  async clearFieldValue(definitionId: number, contactId: string): Promise<void> {
-    await db.delete(customFieldValues)
-      .where(and(
-        eq(customFieldValues.definitionId, definitionId),
-        eq(customFieldValues.contactId, contactId)
-      ));
+  async clearFieldValue(definitionId, contactId) {
+    await CustomFieldValue.deleteOne({ definitionId, contactId });
   }
 
-  // ==========================================
-  // BEHAVIOR RULES IMPLEMENTATION
-  // ==========================================
-
-  async createBehaviorRule(rule: InsertBehaviorRule): Promise<BehaviorRule> {
-    const [created] = await db.insert(behaviorRules).values(rule).returning();
-    return created;
-  }
-
-  async getBehaviorRules(botId: number): Promise<BehaviorRule[]> {
-    return db.select().from(behaviorRules).where(eq(behaviorRules.botId, botId));
-  }
-
-  async getBehaviorRule(id: number): Promise<BehaviorRule | undefined> {
-    const [rule] = await db.select().from(behaviorRules).where(eq(behaviorRules.id, id));
-    return rule;
-  }
-
-  async updateBehaviorRule(id: number, data: Partial<InsertBehaviorRule>): Promise<BehaviorRule> {
-    const [updated] = await db.update(behaviorRules)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(behaviorRules.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteBehaviorRule(id: number): Promise<void> {
-    await db.delete(behaviorRules).where(eq(behaviorRules.id, id));
+  formatFieldValue(value) {
+    if (!value) return null;
+    const obj = value.toObject ? value.toObject() : value;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      definitionId: obj.definitionId?._id?.toString() || obj.definitionId?.toString(),
+      contactId: obj.contactId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // SEED SYSTEM TAGS AND FIELDS
+  // BEHAVIOR RULES
   // ==========================================
 
-  async seedSystemTagsAndFields(botId: number): Promise<void> {
-    // Check if already seeded
-    const existingTags = await db.select()
-      .from(tags)
-      .where(and(eq(tags.botId, botId), eq(tags.isSystem, true)));
-    
-    if (existingTags.length > 0) return;
+  async createBehaviorRule(ruleData) {
+    const rule = await BehaviorRule.create(ruleData);
+    return this.formatBehaviorRule(rule);
+  }
 
-    // System tags for behavior tracking
-    const systemTags: InsertTag[] = [
-      { botId, name: "New Subscriber", category: "behavior", color: "#22c55e", isSystem: true, description: "Newly subscribed contacts" },
-      { botId, name: "Active", category: "engagement", color: "#3b82f6", isSystem: true, description: "Recently engaged contacts" },
-      { botId, name: "Inactive", category: "engagement", color: "#6b7280", isSystem: true, description: "No recent activity" },
-      { botId, name: "High Engagement", category: "engagement", color: "#f59e0b", isSystem: true, description: "Highly engaged contacts" },
-      { botId, name: "Unsubscribed", category: "behavior", color: "#ef4444", isSystem: true, description: "Opted out contacts" },
-      { botId, name: "Flow Completed", category: "flow", color: "#8b5cf6", isSystem: true, description: "Completed a flow" },
-      { botId, name: "Flow Abandoned", category: "flow", color: "#ec4899", isSystem: true, description: "Abandoned a flow" },
-      { botId, name: "VIP", category: "custom", color: "#fbbf24", isSystem: true, description: "High-value contacts" },
+  async getBehaviorRules(botId) {
+    const rules = await BehaviorRule.find({ botId }).sort({ priority: -1 });
+    return rules.map(r => this.formatBehaviorRule(r));
+  }
+
+  async getBehaviorRule(id) {
+    const rule = await BehaviorRule.findById(id);
+    return rule ? this.formatBehaviorRule(rule) : undefined;
+  }
+
+  async updateBehaviorRule(id, data) {
+    const rule = await BehaviorRule.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatBehaviorRule(rule);
+  }
+
+  async deleteBehaviorRule(id) {
+    await BehaviorRule.findByIdAndDelete(id);
+  }
+
+  formatBehaviorRule(rule) {
+    if (!rule) return null;
+    const obj = rule.toObject ? rule.toObject() : rule;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  async seedSystemTagsAndFields(botId) {
+    // Seed default system tags
+    const systemTags = [
+      { name: 'New Subscriber', category: 'behavior', color: '#22c55e', isSystem: true },
+      { name: 'Active', category: 'engagement', color: '#3b82f6', isSystem: true },
+      { name: 'Inactive', category: 'engagement', color: '#f59e0b', isSystem: true },
+      { name: 'VIP', category: 'custom', color: '#8b5cf6', isSystem: true }
     ];
-    
-    await db.insert(tags).values(systemTags);
 
-    // System custom fields
-    const systemFields: InsertCustomFieldDefinition[] = [
-      { botId, key: "first_name", label: "First Name", fieldType: "text", isSystem: true, displayOrder: 1 },
-      { botId, key: "last_name", label: "Last Name", fieldType: "text", isSystem: true, displayOrder: 2 },
-      { botId, key: "email", label: "Email", fieldType: "text", isSystem: true, displayOrder: 3 },
-      { botId, key: "phone", label: "Phone", fieldType: "text", isSystem: true, displayOrder: 4 },
-      { botId, key: "language", label: "Language", fieldType: "text", isSystem: true, displayOrder: 5 },
-      { botId, key: "timezone", label: "Timezone", fieldType: "text", isSystem: true, displayOrder: 6 },
-      { botId, key: "total_messages", label: "Total Messages", fieldType: "number", isSystem: true, isCalculated: true, displayOrder: 7 },
-      { botId, key: "last_interaction", label: "Last Interaction", fieldType: "date", isSystem: true, isCalculated: true, displayOrder: 8 },
-    ];
-    
-    await db.insert(customFieldDefinitions).values(systemFields);
-  }
-
-  // ==========================================
-  // FLOW FOLDERS IMPLEMENTATION
-  // ==========================================
-
-  async createFlowFolder(folder: InsertFlowFolder): Promise<FlowFolder> {
-    const [created] = await db.insert(flowFolders).values(folder).returning();
-    return created;
-  }
-
-  async getFlowFolders(botId: number): Promise<FlowFolder[]> {
-    return db.select().from(flowFolders).where(eq(flowFolders.botId, botId));
-  }
-
-  async getFlowFolder(id: number): Promise<FlowFolder | undefined> {
-    const [folder] = await db.select().from(flowFolders).where(eq(flowFolders.id, id));
-    return folder;
-  }
-
-  async updateFlowFolder(id: number, data: Partial<InsertFlowFolder>): Promise<FlowFolder> {
-    const [updated] = await db.update(flowFolders)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(flowFolders.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteFlowFolder(id: number): Promise<void> {
-    // Move all flows in this folder to unfiled
-    await db.update(flows).set({ folderId: null }).where(eq(flows.folderId, id));
-    await db.delete(flowFolders).where(eq(flowFolders.id, id));
-  }
-
-  // ==========================================
-  // EXTENDED FLOWS IMPLEMENTATION
-  // ==========================================
-
-  async createFlow(flow: InsertFlow): Promise<Flow> {
-    const [created] = await db.insert(flows).values(flow).returning();
-    return created;
-  }
-
-  async getFlowsByBot(botId: number): Promise<Flow[]> {
-    return db.select().from(flows).where(eq(flows.botId, botId)).orderBy(desc(flows.updatedAt));
-  }
-
-  async getFlowById(flowId: number): Promise<Flow | undefined> {
-    const [flow] = await db.select().from(flows).where(eq(flows.id, flowId));
-    return flow;
-  }
-
-  async updateFlowById(flowId: number, update: UpdateFlowRequest): Promise<Flow> {
-    const [updated] = await db
-      .update(flows)
-      .set({ ...update, updatedAt: new Date() })
-      .where(eq(flows.id, flowId))
-      .returning();
-    return updated;
-  }
-
-  async updateFlowStatus(flowId: number, isEnabled: boolean): Promise<Flow> {
-    const [updated] = await db.update(flows)
-      .set({ isEnabled, updatedAt: new Date() })
-      .where(eq(flows.id, flowId))
-      .returning();
-    return updated;
-  }
-
-  async moveFlowToFolder(flowId: number, folderId: number | null): Promise<Flow> {
-    const [updated] = await db.update(flows)
-      .set({ folderId, updatedAt: new Date() })
-      .where(eq(flows.id, flowId))
-      .returning();
-    return updated;
-  }
-
-  async duplicateFlow(flowId: number): Promise<Flow> {
-    const [original] = await db.select().from(flows).where(eq(flows.id, flowId));
-    if (!original) throw new Error('Flow not found');
-    
-    const [duplicated] = await db.insert(flows).values({
-      botId: original.botId,
-      name: `${original.name} (Copy)`,
-      folderId: original.folderId,
-      isEnabled: false,
-      nodes: original.nodes,
-      edges: original.edges,
-    }).returning();
-    return duplicated;
-  }
-
-  async reorderFlows(flowIds: number[]): Promise<void> {
-    for (let i = 0; i < flowIds.length; i++) {
-      await db.update(flows)
-        .set({ position: i })
-        .where(eq(flows.id, flowIds[i]));
-    }
-  }
-
-  async reorderFolders(folderIds: number[]): Promise<void> {
-    for (let i = 0; i < folderIds.length; i++) {
-      await db.update(flowFolders)
-        .set({ position: i })
-        .where(eq(flowFolders.id, folderIds[i]));
+    for (const tag of systemTags) {
+      const existing = await Tag.findOne({ botId, name: tag.name, isSystem: true });
+      if (!existing) {
+        await Tag.create({ ...tag, botId });
+      }
     }
   }
 
   // ==========================================
-  // ERROR LOGS IMPLEMENTATION
+  // ERROR LOGS
   // ==========================================
 
-  async createErrorLog(log: InsertErrorLog): Promise<ErrorLog> {
-    const [created] = await db.insert(errorLogs).values(log).returning();
-    return created;
+  async createErrorLog(logData) {
+    const log = await ErrorLog.create(logData);
+    return this.formatErrorLog(log);
   }
 
-  async getErrorLogs(botId: number, params?: { channel?: string; flowId?: number; limit?: number; offset?: number }): Promise<{ logs: ErrorLog[]; total: number }> {
-    const conditions = [eq(errorLogs.botId, botId)];
-    
-    if (params?.channel) {
-      conditions.push(eq(errorLogs.channel, params.channel));
-    }
-    if (params?.flowId) {
-      conditions.push(eq(errorLogs.flowId, params.flowId));
-    }
+  async getErrorLogs(botId, params = {}) {
+    const { channel, flowId, limit = 50, offset = 0 } = params;
+    const filter = { botId };
+    if (channel) filter.channel = channel;
+    if (flowId) filter.flowId = flowId;
 
-    const limit = params?.limit || 50;
-    const offset = params?.offset || 0;
+    const logs = await ErrorLog.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(offset)
+      .limit(limit);
 
-    const [{ count }] = await db.select({ count: sql<number>`count(*)` })
-      .from(errorLogs)
-      .where(and(...conditions));
-
-    const logs = await db.select()
-      .from(errorLogs)
-      .where(and(...conditions))
-      .orderBy(desc(errorLogs.createdAt))
-      .limit(limit)
-      .offset(offset);
-
-    return { logs, total: Number(count) };
+    const total = await ErrorLog.countDocuments(filter);
+    return { logs: logs.map(l => this.formatErrorLog(l)), total };
   }
 
-  async getErrorLog(id: number): Promise<ErrorLog | undefined> {
-    const [log] = await db.select().from(errorLogs).where(eq(errorLogs.id, id));
-    return log;
+  async getErrorLog(id) {
+    const log = await ErrorLog.findById(id);
+    return log ? this.formatErrorLog(log) : undefined;
   }
 
-  // ==========================================
-  // WEBHOOKS IMPLEMENTATION
-  // ==========================================
-
-  async createWebhook(webhook: InsertWebhook): Promise<Webhook> {
-    const [created] = await db.insert(webhooks).values(webhook).returning();
-    return created;
-  }
-
-  async getWebhooks(botId: number): Promise<Webhook[]> {
-    return db.select().from(webhooks).where(eq(webhooks.botId, botId)).orderBy(desc(webhooks.createdAt));
-  }
-
-  async getWebhook(id: number): Promise<Webhook | undefined> {
-    const [webhook] = await db.select().from(webhooks).where(eq(webhooks.id, id));
-    return webhook;
-  }
-
-  async updateWebhook(id: number, data: Partial<InsertWebhook>): Promise<Webhook> {
-    const [updated] = await db.update(webhooks)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(webhooks.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteWebhook(id: number): Promise<void> {
-    await db.delete(webhooks).where(eq(webhooks.id, id));
+  formatErrorLog(log) {
+    if (!log) return null;
+    const obj = log.toObject ? log.toObject() : log;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      flowId: obj.flowId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // ENTRY POINTS IMPLEMENTATION
+  // WEBHOOKS
   // ==========================================
 
-  async createEntryPoint(entryPoint: InsertEntryPoint): Promise<EntryPoint> {
-    const [created] = await db.insert(entryPoints).values(entryPoint).returning();
-    return created;
+  async createWebhook(webhookData) {
+    const webhook = await Webhook.create(webhookData);
+    return this.formatWebhook(webhook);
   }
 
-  async getEntryPoints(botId: number): Promise<EntryPoint[]> {
-    return db.select().from(entryPoints).where(eq(entryPoints.botId, botId)).orderBy(desc(entryPoints.createdAt));
+  async getWebhooks(botId) {
+    const webhooks = await Webhook.find({ botId });
+    return webhooks.map(w => this.formatWebhook(w));
   }
 
-  async getEntryPoint(id: number): Promise<EntryPoint | undefined> {
-    const [ep] = await db.select().from(entryPoints).where(eq(entryPoints.id, id));
-    return ep;
+  async getWebhook(id) {
+    const webhook = await Webhook.findById(id);
+    return webhook ? this.formatWebhook(webhook) : undefined;
   }
 
-  async updateEntryPoint(id: number, data: Partial<InsertEntryPoint>): Promise<EntryPoint> {
-    const [updated] = await db.update(entryPoints)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(entryPoints.id, id))
-      .returning();
-    return updated;
+  async updateWebhook(id, data) {
+    const webhook = await Webhook.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatWebhook(webhook);
   }
 
-  async deleteEntryPoint(id: number): Promise<void> {
-    await db.delete(entryPoints).where(eq(entryPoints.id, id));
+  async deleteWebhook(id) {
+    await Webhook.findByIdAndDelete(id);
   }
 
-  async incrementEntryPointClicks(id: number): Promise<void> {
-    await db.update(entryPoints)
-      .set({ clicks: sql`${entryPoints.clicks} + 1` })
-      .where(eq(entryPoints.id, id));
-  }
-
-  // ==========================================
-  // TRIGGERS IMPLEMENTATION
-  // ==========================================
-
-  async createTrigger(trigger: InsertTrigger): Promise<Trigger> {
-    const [created] = await db.insert(triggers).values(trigger).returning();
-    return created;
-  }
-
-  async getTriggers(botId: number): Promise<Trigger[]> {
-    return db.select().from(triggers).where(eq(triggers.botId, botId)).orderBy(desc(triggers.createdAt));
-  }
-
-  async getTrigger(id: number): Promise<Trigger | undefined> {
-    const [trigger] = await db.select().from(triggers).where(eq(triggers.id, id));
-    return trigger;
-  }
-
-  async updateTrigger(id: number, data: Partial<InsertTrigger>): Promise<Trigger> {
-    const [updated] = await db.update(triggers)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(triggers.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteTrigger(id: number): Promise<void> {
-    await db.delete(triggers).where(eq(triggers.id, id));
+  formatWebhook(webhook) {
+    if (!webhook) return null;
+    const obj = webhook.toObject ? webhook.toObject() : webhook;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // DRIP CAMPAIGNS IMPLEMENTATION
+  // ENTRY POINTS
   // ==========================================
 
-  async createDripCampaign(campaign: InsertDripCampaign): Promise<DripCampaign> {
-    const [created] = await db.insert(dripCampaigns).values(campaign).returning();
-    return created;
+  async createEntryPoint(entryPointData) {
+    const entryPoint = await EntryPoint.create(entryPointData);
+    return this.formatEntryPoint(entryPoint);
   }
 
-  async getDripCampaigns(botId: number): Promise<DripCampaign[]> {
-    return db.select().from(dripCampaigns).where(eq(dripCampaigns.botId, botId)).orderBy(desc(dripCampaigns.createdAt));
+  async getEntryPoints(botId) {
+    const entryPoints = await EntryPoint.find({ botId });
+    return entryPoints.map(e => this.formatEntryPoint(e));
   }
 
-  async getDripCampaign(id: number): Promise<DripCampaign | undefined> {
-    const [campaign] = await db.select().from(dripCampaigns).where(eq(dripCampaigns.id, id));
-    return campaign;
+  async getEntryPoint(id) {
+    const entryPoint = await EntryPoint.findById(id);
+    return entryPoint ? this.formatEntryPoint(entryPoint) : undefined;
   }
 
-  async updateDripCampaign(id: number, data: Partial<InsertDripCampaign>): Promise<DripCampaign> {
-    const [updated] = await db.update(dripCampaigns)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(dripCampaigns.id, id))
-      .returning();
-    return updated;
+  async updateEntryPoint(id, data) {
+    const entryPoint = await EntryPoint.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatEntryPoint(entryPoint);
   }
 
-  async deleteDripCampaign(id: number): Promise<void> {
-    await db.delete(dripCampaigns).where(eq(dripCampaigns.id, id));
+  async deleteEntryPoint(id) {
+    await EntryPoint.findByIdAndDelete(id);
   }
 
-  // ==========================================
-  // MAGIC LINKS IMPLEMENTATION
-  // ==========================================
-
-  async createMagicLink(link: InsertMagicLink): Promise<MagicLink> {
-    const [created] = await db.insert(magicLinks).values(link).returning();
-    return created;
+  async incrementEntryPointClicks(id) {
+    await EntryPoint.findByIdAndUpdate(id, { $inc: { clicks: 1 } });
   }
 
-  async getMagicLinks(botId: number): Promise<MagicLink[]> {
-    return db.select().from(magicLinks).where(eq(magicLinks.botId, botId)).orderBy(desc(magicLinks.createdAt));
-  }
-
-  async getMagicLink(id: number): Promise<MagicLink | undefined> {
-    const [link] = await db.select().from(magicLinks).where(eq(magicLinks.id, id));
-    return link;
-  }
-
-  async getMagicLinkByCode(shortCode: string): Promise<MagicLink | undefined> {
-    const [link] = await db.select().from(magicLinks).where(eq(magicLinks.shortCode, shortCode));
-    return link;
-  }
-
-  async updateMagicLink(id: number, data: Partial<InsertMagicLink>): Promise<MagicLink> {
-    const [updated] = await db.update(magicLinks)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(magicLinks.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteMagicLink(id: number): Promise<void> {
-    await db.delete(magicLinks).where(eq(magicLinks.id, id));
-  }
-
-  async incrementMagicLinkClicks(id: number): Promise<void> {
-    await db.update(magicLinks)
-      .set({ clicks: sql`${magicLinks.clicks} + 1` })
-      .where(eq(magicLinks.id, id));
+  formatEntryPoint(entryPoint) {
+    if (!entryPoint) return null;
+    const obj = entryPoint.toObject ? entryPoint.toObject() : entryPoint;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      flowId: obj.flowId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // AUDIENCE SEGMENTS IMPLEMENTATION
+  // TRIGGERS
   // ==========================================
 
-  async getSegments(botId: number): Promise<AudienceSegment[]> {
-    return db.select().from(audienceSegments).where(eq(audienceSegments.botId, botId)).orderBy(desc(audienceSegments.createdAt));
+  async createTrigger(triggerData) {
+    const trigger = await Trigger.create(triggerData);
+    return this.formatTrigger(trigger);
   }
 
-  async getSegment(id: number): Promise<AudienceSegment | undefined> {
-    const [segment] = await db.select().from(audienceSegments).where(eq(audienceSegments.id, id));
-    return segment;
+  async getTriggers(botId) {
+    const triggers = await Trigger.find({ botId });
+    return triggers.map(t => this.formatTrigger(t));
   }
 
-  async createSegment(segment: InsertAudienceSegment): Promise<AudienceSegment> {
-    const [created] = await db.insert(audienceSegments).values(segment).returning();
-    return created;
+  async getTrigger(id) {
+    const trigger = await Trigger.findById(id);
+    return trigger ? this.formatTrigger(trigger) : undefined;
   }
 
-  async updateSegment(id: number, data: Partial<InsertAudienceSegment>): Promise<AudienceSegment> {
-    const [updated] = await db.update(audienceSegments)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(audienceSegments.id, id))
-      .returning();
-    return updated;
+  async updateTrigger(id, data) {
+    const trigger = await Trigger.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatTrigger(trigger);
   }
 
-  async deleteSegment(id: number): Promise<void> {
-    await db.delete(audienceSegments).where(eq(audienceSegments.id, id));
+  async deleteTrigger(id) {
+    await Trigger.findByIdAndDelete(id);
   }
 
-  // ==========================================
-  // POLLS IMPLEMENTATION
-  // ==========================================
-
-  async getPolls(botId: number): Promise<Poll[]> {
-    return db.select().from(polls).where(eq(polls.botId, botId)).orderBy(desc(polls.createdAt));
-  }
-
-  async getPoll(id: number): Promise<Poll | undefined> {
-    const [poll] = await db.select().from(polls).where(eq(polls.id, id));
-    return poll;
-  }
-
-  async createPoll(poll: InsertPoll): Promise<Poll> {
-    const [created] = await db.insert(polls).values(poll).returning();
-    return created;
-  }
-
-  async updatePoll(id: number, data: Partial<InsertPoll>): Promise<Poll> {
-    const [updated] = await db.update(polls)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(polls.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deletePoll(id: number): Promise<void> {
-    await db.delete(polls).where(eq(polls.id, id));
+  formatTrigger(trigger) {
+    if (!trigger) return null;
+    const obj = trigger.toObject ? trigger.toObject() : trigger;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      flowId: obj.flowId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // SURVEYS IMPLEMENTATION
+  // DRIP CAMPAIGNS
   // ==========================================
 
-  async getSurveys(botId: number): Promise<Survey[]> {
-    return db.select().from(surveys).where(eq(surveys.botId, botId)).orderBy(desc(surveys.createdAt));
+  async createDripCampaign(campaignData) {
+    const campaign = await DripCampaign.create(campaignData);
+    return this.formatDripCampaign(campaign);
   }
 
-  async getSurvey(id: number): Promise<Survey | undefined> {
-    const [survey] = await db.select().from(surveys).where(eq(surveys.id, id));
-    return survey;
+  async getDripCampaigns(botId) {
+    const campaigns = await DripCampaign.find({ botId });
+    return campaigns.map(c => this.formatDripCampaign(c));
   }
 
-  async createSurvey(survey: InsertSurvey): Promise<Survey> {
-    const [created] = await db.insert(surveys).values(survey).returning();
-    return created;
+  async getDripCampaign(id) {
+    const campaign = await DripCampaign.findById(id);
+    return campaign ? this.formatDripCampaign(campaign) : undefined;
   }
 
-  async updateSurvey(id: number, data: Partial<InsertSurvey>): Promise<Survey> {
-    const [updated] = await db.update(surveys)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(surveys.id, id))
-      .returning();
-    return updated;
+  async updateDripCampaign(id, data) {
+    const campaign = await DripCampaign.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatDripCampaign(campaign);
   }
 
-  async deleteSurvey(id: number): Promise<void> {
-    await db.delete(surveys).where(eq(surveys.id, id));
+  async deleteDripCampaign(id) {
+    await DripCampaign.findByIdAndDelete(id);
   }
 
-  // ==========================================
-  // A/B TESTS IMPLEMENTATION
-  // ==========================================
-
-  async getAbTests(botId: number): Promise<AbTest[]> {
-    return db.select().from(abTests).where(eq(abTests.botId, botId)).orderBy(desc(abTests.createdAt));
-  }
-
-  async getAbTest(id: number): Promise<AbTest | undefined> {
-    const [abTest] = await db.select().from(abTests).where(eq(abTests.id, id));
-    return abTest;
-  }
-
-  async createAbTest(abTest: InsertAbTest): Promise<AbTest> {
-    const [created] = await db.insert(abTests).values(abTest).returning();
-    return created;
-  }
-
-  async updateAbTest(id: number, data: Partial<InsertAbTest>): Promise<AbTest> {
-    const [updated] = await db.update(abTests)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(abTests.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteAbTest(id: number): Promise<void> {
-    await db.delete(abTests).where(eq(abTests.id, id));
+  formatDripCampaign(campaign) {
+    if (!campaign) return null;
+    const obj = campaign.toObject ? campaign.toObject() : campaign;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // BROADCASTS IMPLEMENTATION
+  // MAGIC LINKS
   // ==========================================
 
-  async getBroadcasts(botId: number): Promise<Broadcast[]> {
-    return db.select().from(broadcasts).where(eq(broadcasts.botId, botId)).orderBy(desc(broadcasts.createdAt));
+  async createMagicLink(linkData) {
+    const link = await MagicLink.create(linkData);
+    return this.formatMagicLink(link);
   }
 
-  async getBroadcast(id: number): Promise<Broadcast | undefined> {
-    const [broadcast] = await db.select().from(broadcasts).where(eq(broadcasts.id, id));
-    return broadcast;
+  async getMagicLinks(botId) {
+    const links = await MagicLink.find({ botId });
+    return links.map(l => this.formatMagicLink(l));
   }
 
-  async createBroadcast(broadcast: InsertBroadcast): Promise<Broadcast> {
-    const [created] = await db.insert(broadcasts).values(broadcast).returning();
-    return created;
+  async getMagicLink(id) {
+    const link = await MagicLink.findById(id);
+    return link ? this.formatMagicLink(link) : undefined;
   }
 
-  async updateBroadcast(id: number, data: Partial<InsertBroadcast>): Promise<Broadcast> {
-    const [updated] = await db.update(broadcasts)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(broadcasts.id, id))
-      .returning();
-    return updated;
+  async getMagicLinkByCode(shortCode) {
+    const link = await MagicLink.findOne({ shortCode });
+    return link ? this.formatMagicLink(link) : undefined;
   }
 
-  async deleteBroadcast(id: number): Promise<void> {
-    await db.delete(broadcasts).where(eq(broadcasts.id, id));
+  async updateMagicLink(id, data) {
+    const link = await MagicLink.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatMagicLink(link);
   }
 
-  // ==========================================
-  // APPOINTMENTS IMPLEMENTATION
-  // ==========================================
-
-  async getAppointments(botId: number): Promise<Appointment[]> {
-    return db.select().from(appointments).where(eq(appointments.botId, botId)).orderBy(desc(appointments.startsAt));
+  async deleteMagicLink(id) {
+    await MagicLink.findByIdAndDelete(id);
   }
 
-  async getAppointment(id: number): Promise<Appointment | undefined> {
-    const [appointment] = await db.select().from(appointments).where(eq(appointments.id, id));
-    return appointment;
+  async incrementMagicLinkClicks(id) {
+    await MagicLink.findByIdAndUpdate(id, { $inc: { clicks: 1 } });
   }
 
-  async createAppointment(appointment: InsertAppointment): Promise<Appointment> {
-    const [created] = await db.insert(appointments).values(appointment).returning();
-    return created;
-  }
-
-  async updateAppointment(id: number, data: Partial<InsertAppointment>): Promise<Appointment> {
-    const [updated] = await db.update(appointments)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(appointments.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteAppointment(id: number): Promise<void> {
-    await db.delete(appointments).where(eq(appointments.id, id));
+  formatMagicLink(link) {
+    if (!link) return null;
+    const obj = link.toObject ? link.toObject() : link;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      flowId: obj.flowId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // KEYWORDS IMPLEMENTATION
+  // AUDIENCE SEGMENTS
   // ==========================================
 
-  async getKeywords(botId: number): Promise<Keyword[]> {
-    return db.select().from(keywords).where(eq(keywords.botId, botId)).orderBy(desc(keywords.createdAt));
+  async getSegments(botId) {
+    const segments = await AudienceSegment.find({ botId });
+    return segments.map(s => this.formatSegment(s));
   }
 
-  async getKeyword(id: number): Promise<Keyword | undefined> {
-    const [keyword] = await db.select().from(keywords).where(eq(keywords.id, id));
-    return keyword;
+  async getSegment(id) {
+    const segment = await AudienceSegment.findById(id);
+    return segment ? this.formatSegment(segment) : undefined;
   }
 
-  async createKeyword(keyword: InsertKeyword): Promise<Keyword> {
-    const [created] = await db.insert(keywords).values(keyword).returning();
-    return created;
+  async createSegment(segmentData) {
+    const segment = await AudienceSegment.create(segmentData);
+    return this.formatSegment(segment);
   }
 
-  async updateKeyword(id: number, data: Partial<InsertKeyword>): Promise<Keyword> {
-    const [updated] = await db.update(keywords)
-      .set({ ...data })
-      .where(eq(keywords.id, id))
-      .returning();
-    return updated;
+  async updateSegment(id, data) {
+    const segment = await AudienceSegment.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatSegment(segment);
   }
 
-  async deleteKeyword(id: number): Promise<void> {
-    await db.delete(keywords).where(eq(keywords.id, id));
+  async deleteSegment(id) {
+    await AudienceSegment.findByIdAndDelete(id);
   }
 
-  // ==========================================
-  // LIVE CHAT SESSIONS IMPLEMENTATION
-  // ==========================================
-
-  async getLiveChatSessions(botId: number): Promise<LiveChatSession[]> {
-    return db.select().from(liveChatSessions).where(eq(liveChatSessions.botId, botId)).orderBy(desc(liveChatSessions.startedAt));
-  }
-
-  async getLiveChatSession(id: number): Promise<LiveChatSession | undefined> {
-    const [session] = await db.select().from(liveChatSessions).where(eq(liveChatSessions.id, id));
-    return session;
-  }
-
-  async createLiveChatSession(session: InsertLiveChatSession): Promise<LiveChatSession> {
-    const [created] = await db.insert(liveChatSessions).values(session).returning();
-    return created;
-  }
-
-  async updateLiveChatSession(id: number, data: Partial<InsertLiveChatSession>): Promise<LiveChatSession> {
-    const [updated] = await db.update(liveChatSessions)
-      .set({ ...data })
-      .where(eq(liveChatSessions.id, id))
-      .returning();
-    return updated;
+  formatSegment(segment) {
+    if (!segment) return null;
+    const obj = segment.toObject ? segment.toObject() : segment;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // COMMENT AUTOMATION IMPLEMENTATION
+  // POLLS
   // ==========================================
 
-  async getCommentAutomations(botId: number): Promise<CommentAutomation[]> {
-    return db.select().from(commentAutomation).where(eq(commentAutomation.botId, botId)).orderBy(desc(commentAutomation.createdAt));
+  async getPolls(botId) {
+    const polls = await Poll.find({ botId });
+    return polls.map(p => this.formatPoll(p));
   }
 
-  async getCommentAutomation(id: number): Promise<CommentAutomation | undefined> {
-    const [automation] = await db.select().from(commentAutomation).where(eq(commentAutomation.id, id));
-    return automation;
+  async getPoll(id) {
+    const poll = await Poll.findById(id);
+    return poll ? this.formatPoll(poll) : undefined;
   }
 
-  async createCommentAutomation(automation: InsertCommentAutomation): Promise<CommentAutomation> {
-    const [created] = await db.insert(commentAutomation).values(automation).returning();
-    return created;
+  async createPoll(pollData) {
+    const poll = await Poll.create(pollData);
+    return this.formatPoll(poll);
   }
 
-  async updateCommentAutomation(id: number, data: Partial<InsertCommentAutomation>): Promise<CommentAutomation> {
-    const [updated] = await db.update(commentAutomation)
-      .set({ ...data })
-      .where(eq(commentAutomation.id, id))
-      .returning();
-    return updated;
+  async updatePoll(id, data) {
+    const poll = await Poll.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatPoll(poll);
   }
 
-  async deleteCommentAutomation(id: number): Promise<void> {
-    await db.delete(commentAutomation).where(eq(commentAutomation.id, id));
+  async deletePoll(id) {
+    await Poll.findByIdAndDelete(id);
   }
 
-  // ==========================================
-  // JSON API CONFIGS IMPLEMENTATION
-  // ==========================================
-
-  async getJsonApiConfigs(botId: number): Promise<JsonApiConfig[]> {
-    return db.select().from(jsonApiConfigs).where(eq(jsonApiConfigs.botId, botId)).orderBy(desc(jsonApiConfigs.createdAt));
-  }
-
-  async getJsonApiConfig(id: number): Promise<JsonApiConfig | undefined> {
-    const [config] = await db.select().from(jsonApiConfigs).where(eq(jsonApiConfigs.id, id));
-    return config;
-  }
-
-  async createJsonApiConfig(config: InsertJsonApiConfig): Promise<JsonApiConfig> {
-    const [created] = await db.insert(jsonApiConfigs).values(config).returning();
-    return created;
-  }
-
-  async updateJsonApiConfig(id: number, data: Partial<InsertJsonApiConfig>): Promise<JsonApiConfig> {
-    const [updated] = await db.update(jsonApiConfigs)
-      .set({ ...data })
-      .where(eq(jsonApiConfigs.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteJsonApiConfig(id: number): Promise<void> {
-    await db.delete(jsonApiConfigs).where(eq(jsonApiConfigs.id, id));
+  formatPoll(poll) {
+    if (!poll) return null;
+    const obj = poll.toObject ? poll.toObject() : poll;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // BOT NOTES IMPLEMENTATION
+  // SURVEYS
   // ==========================================
 
-  async getBotNotes(botId: number): Promise<BotNote[]> {
-    return db.select().from(botNotes).where(eq(botNotes.botId, botId)).orderBy(desc(botNotes.createdAt));
+  async getSurveys(botId) {
+    const surveys = await Survey.find({ botId });
+    return surveys.map(s => this.formatSurvey(s));
   }
 
-  async getBotNote(id: number): Promise<BotNote | undefined> {
-    const [note] = await db.select().from(botNotes).where(eq(botNotes.id, id));
-    return note;
+  async getSurvey(id) {
+    const survey = await Survey.findById(id);
+    return survey ? this.formatSurvey(survey) : undefined;
   }
 
-  async createBotNote(note: InsertBotNote): Promise<BotNote> {
-    const [created] = await db.insert(botNotes).values(note).returning();
-    return created;
+  async createSurvey(surveyData) {
+    const survey = await Survey.create(surveyData);
+    return this.formatSurvey(survey);
   }
 
-  async deleteBotNote(id: number): Promise<void> {
-    await db.delete(botNotes).where(eq(botNotes.id, id));
+  async updateSurvey(id, data) {
+    const survey = await Survey.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatSurvey(survey);
+  }
+
+  async deleteSurvey(id) {
+    await Survey.findByIdAndDelete(id);
+  }
+
+  formatSurvey(survey) {
+    if (!survey) return null;
+    const obj = survey.toObject ? survey.toObject() : survey;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // FLOW VERSIONS IMPLEMENTATION
+  // A/B TESTS
   // ==========================================
 
-  async getFlowVersions(flowId: number): Promise<FlowVersion[]> {
-    return db.select().from(flowVersions).where(eq(flowVersions.flowId, flowId)).orderBy(desc(flowVersions.createdAt));
+  async getAbTests(botId) {
+    const tests = await AbTest.find({ botId });
+    return tests.map(t => this.formatAbTest(t));
   }
 
-  async createFlowVersion(version: InsertFlowVersion): Promise<FlowVersion> {
-    const [created] = await db.insert(flowVersions).values(version).returning();
-    return created;
+  async getAbTest(id) {
+    const test = await AbTest.findById(id);
+    return test ? this.formatAbTest(test) : undefined;
+  }
+
+  async createAbTest(testData) {
+    const test = await AbTest.create(testData);
+    return this.formatAbTest(test);
+  }
+
+  async updateAbTest(id, data) {
+    const test = await AbTest.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatAbTest(test);
+  }
+
+  async deleteAbTest(id) {
+    await AbTest.findByIdAndDelete(id);
+  }
+
+  formatAbTest(test) {
+    if (!test) return null;
+    const obj = test.toObject ? test.toObject() : test;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // FLOW TEMPLATES IMPLEMENTATION
+  // BROADCASTS
   // ==========================================
 
-  async getFlowTemplates(): Promise<FlowTemplate[]> {
-    return db.select().from(flowTemplates).orderBy(desc(flowTemplates.createdAt));
+  async getBroadcasts(botId) {
+    const broadcasts = await Broadcast.find({ botId });
+    return broadcasts.map(b => this.formatBroadcast(b));
   }
 
-  async getFlowTemplate(id: number): Promise<FlowTemplate | undefined> {
-    const [template] = await db.select().from(flowTemplates).where(eq(flowTemplates.id, id));
-    return template;
+  async getBroadcast(id) {
+    const broadcast = await Broadcast.findById(id);
+    return broadcast ? this.formatBroadcast(broadcast) : undefined;
   }
 
-  async createFlowTemplate(template: InsertFlowTemplate): Promise<FlowTemplate> {
-    const [created] = await db.insert(flowTemplates).values(template).returning();
-    return created;
+  async createBroadcast(broadcastData) {
+    const broadcast = await Broadcast.create(broadcastData);
+    return this.formatBroadcast(broadcast);
   }
 
-  async useFlowTemplate(templateId: number, botId: number, name: string): Promise<Flow> {
-    const [template] = await db.select().from(flowTemplates).where(eq(flowTemplates.id, templateId));
-    if (!template) throw new Error("Template not found");
+  async updateBroadcast(id, data) {
+    const broadcast = await Broadcast.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatBroadcast(broadcast);
+  }
 
-    await db.update(flowTemplates)
-      .set({ usageCount: sql`${flowTemplates.usageCount} + 1` })
-      .where(eq(flowTemplates.id, templateId));
+  async deleteBroadcast(id) {
+    await Broadcast.findByIdAndDelete(id);
+  }
 
-    const [newFlow] = await db.insert(flows).values({
+  formatBroadcast(broadcast) {
+    if (!broadcast) return null;
+    const obj = broadcast.toObject ? broadcast.toObject() : broadcast;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      segmentId: obj.segmentId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // APPOINTMENTS
+  // ==========================================
+
+  async getAppointments(botId) {
+    const appointments = await Appointment.find({ botId });
+    return appointments.map(a => this.formatAppointment(a));
+  }
+
+  async getAppointment(id) {
+    const appointment = await Appointment.findById(id);
+    return appointment ? this.formatAppointment(appointment) : undefined;
+  }
+
+  async createAppointment(appointmentData) {
+    const appointment = await Appointment.create(appointmentData);
+    return this.formatAppointment(appointment);
+  }
+
+  async updateAppointment(id, data) {
+    const appointment = await Appointment.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatAppointment(appointment);
+  }
+
+  async deleteAppointment(id) {
+    await Appointment.findByIdAndDelete(id);
+  }
+
+  formatAppointment(appointment) {
+    if (!appointment) return null;
+    const obj = appointment.toObject ? appointment.toObject() : appointment;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      contactId: obj.contactId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // KEYWORDS
+  // ==========================================
+
+  async getKeywords(botId) {
+    const keywords = await Keyword.find({ botId });
+    return keywords.map(k => this.formatKeyword(k));
+  }
+
+  async getKeyword(id) {
+    const keyword = await Keyword.findById(id);
+    return keyword ? this.formatKeyword(keyword) : undefined;
+  }
+
+  async createKeyword(keywordData) {
+    const keyword = await Keyword.create(keywordData);
+    return this.formatKeyword(keyword);
+  }
+
+  async updateKeyword(id, data) {
+    const keyword = await Keyword.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatKeyword(keyword);
+  }
+
+  async deleteKeyword(id) {
+    await Keyword.findByIdAndDelete(id);
+  }
+
+  formatKeyword(keyword) {
+    if (!keyword) return null;
+    const obj = keyword.toObject ? keyword.toObject() : keyword;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      flowId: obj.flowId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // LIVE CHAT SESSIONS
+  // ==========================================
+
+  async getLiveChatSessions(botId) {
+    const sessions = await LiveChatSession.find({ botId });
+    return sessions.map(s => this.formatLiveChatSession(s));
+  }
+
+  async getLiveChatSession(id) {
+    const session = await LiveChatSession.findById(id);
+    return session ? this.formatLiveChatSession(session) : undefined;
+  }
+
+  async createLiveChatSession(sessionData) {
+    const session = await LiveChatSession.create(sessionData);
+    return this.formatLiveChatSession(session);
+  }
+
+  async updateLiveChatSession(id, data) {
+    const session = await LiveChatSession.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatLiveChatSession(session);
+  }
+
+  formatLiveChatSession(session) {
+    if (!session) return null;
+    const obj = session.toObject ? session.toObject() : session;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      contactId: obj.contactId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // COMMENT AUTOMATION
+  // ==========================================
+
+  async getCommentAutomations(botId) {
+    const automations = await CommentAutomation.find({ botId });
+    return automations.map(a => this.formatCommentAutomation(a));
+  }
+
+  async getCommentAutomation(id) {
+    const automation = await CommentAutomation.findById(id);
+    return automation ? this.formatCommentAutomation(automation) : undefined;
+  }
+
+  async createCommentAutomation(automationData) {
+    const automation = await CommentAutomation.create(automationData);
+    return this.formatCommentAutomation(automation);
+  }
+
+  async updateCommentAutomation(id, data) {
+    const automation = await CommentAutomation.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatCommentAutomation(automation);
+  }
+
+  async deleteCommentAutomation(id) {
+    await CommentAutomation.findByIdAndDelete(id);
+  }
+
+  formatCommentAutomation(automation) {
+    if (!automation) return null;
+    const obj = automation.toObject ? automation.toObject() : automation;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // JSON API CONFIGS
+  // ==========================================
+
+  async getJsonApiConfigs(botId) {
+    const configs = await JsonApiConfig.find({ botId });
+    return configs.map(c => this.formatJsonApiConfig(c));
+  }
+
+  async getJsonApiConfig(id) {
+    const config = await JsonApiConfig.findById(id);
+    return config ? this.formatJsonApiConfig(config) : undefined;
+  }
+
+  async createJsonApiConfig(configData) {
+    const config = await JsonApiConfig.create(configData);
+    return this.formatJsonApiConfig(config);
+  }
+
+  async updateJsonApiConfig(id, data) {
+    const config = await JsonApiConfig.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatJsonApiConfig(config);
+  }
+
+  async deleteJsonApiConfig(id) {
+    await JsonApiConfig.findByIdAndDelete(id);
+  }
+
+  formatJsonApiConfig(config) {
+    if (!config) return null;
+    const obj = config.toObject ? config.toObject() : config;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // BOT NOTES
+  // ==========================================
+
+  async getBotNotes(botId) {
+    const notes = await BotNote.find({ botId }).sort({ createdAt: -1 });
+    return notes.map(n => this.formatBotNote(n));
+  }
+
+  async getBotNote(id) {
+    const note = await BotNote.findById(id);
+    return note ? this.formatBotNote(note) : undefined;
+  }
+
+  async createBotNote(noteData) {
+    const note = await BotNote.create(noteData);
+    return this.formatBotNote(note);
+  }
+
+  async deleteBotNote(id) {
+    await BotNote.findByIdAndDelete(id);
+  }
+
+  formatBotNote(note) {
+    if (!note) return null;
+    const obj = note.toObject ? note.toObject() : note;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // FLOW VERSIONS
+  // ==========================================
+
+  async getFlowVersions(flowId) {
+    const versions = await FlowVersion.find({ flowId }).sort({ version: -1 });
+    return versions.map(v => this.formatFlowVersion(v));
+  }
+
+  async createFlowVersion(versionData) {
+    const version = await FlowVersion.create(versionData);
+    return this.formatFlowVersion(version);
+  }
+
+  formatFlowVersion(version) {
+    if (!version) return null;
+    const obj = version.toObject ? version.toObject() : version;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      flowId: obj.flowId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // FLOW TEMPLATES
+  // ==========================================
+
+  async getFlowTemplates() {
+    const templates = await FlowTemplate.find({ isPublic: true });
+    return templates.map(t => this.formatFlowTemplate(t));
+  }
+
+  async getFlowTemplate(id) {
+    const template = await FlowTemplate.findById(id);
+    return template ? this.formatFlowTemplate(template) : undefined;
+  }
+
+  async createFlowTemplate(templateData) {
+    const template = await FlowTemplate.create(templateData);
+    return this.formatFlowTemplate(template);
+  }
+
+  async useFlowTemplate(templateId, botId, name) {
+    const template = await FlowTemplate.findById(templateId);
+    if (!template) throw new Error('Template not found');
+
+    const flow = await Flow.create({
       botId,
       name,
       nodes: template.nodes,
-      edges: template.edges,
-    }).returning();
+      edges: template.edges
+    });
 
-    return newFlow;
+    return this.formatFlow(flow);
+  }
+
+  formatFlowTemplate(template) {
+    if (!template) return null;
+    const obj = template.toObject ? template.toObject() : template;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // NOTIFICATIONS IMPLEMENTATION
+  // NOTIFICATIONS
   // ==========================================
 
-  async getNotifications(userId: string): Promise<Notification[]> {
-    return db.select().from(notifications).where(eq(notifications.userId, userId)).orderBy(desc(notifications.createdAt));
+  async getNotifications(userId) {
+    const notifications = await Notification.find({ userId }).sort({ createdAt: -1 });
+    return notifications.map(n => this.formatNotification(n));
   }
 
-  async getNotification(id: number): Promise<Notification | undefined> {
-    const [notification] = await db.select().from(notifications).where(eq(notifications.id, id));
-    return notification;
+  async getNotification(id) {
+    const notification = await Notification.findById(id);
+    return notification ? this.formatNotification(notification) : undefined;
   }
 
-  async createNotification(notification: InsertNotification): Promise<Notification> {
-    const [created] = await db.insert(notifications).values(notification).returning();
-    return created;
+  async createNotification(notificationData) {
+    const notification = await Notification.create(notificationData);
+    return this.formatNotification(notification);
   }
 
-  async markNotificationRead(id: number): Promise<Notification> {
-    const [updated] = await db.update(notifications)
-      .set({ read: true })
-      .where(eq(notifications.id, id))
-      .returning();
-    return updated;
+  async markNotificationRead(id) {
+    const notification = await Notification.findByIdAndUpdate(
+      id,
+      { isRead: true },
+      { new: true }
+    );
+    return this.formatNotification(notification);
   }
 
-  // ==========================================
-  // SMART DELAYS IMPLEMENTATION
-  // ==========================================
-
-  async getSmartDelays(botId: number): Promise<SmartDelay[]> {
-    return db.select().from(smartDelays).where(eq(smartDelays.botId, botId)).orderBy(desc(smartDelays.createdAt));
-  }
-
-  async getSmartDelay(id: number): Promise<SmartDelay | undefined> {
-    const [delay] = await db.select().from(smartDelays).where(eq(smartDelays.id, id));
-    return delay;
-  }
-
-  async createSmartDelay(delay: InsertSmartDelay): Promise<SmartDelay> {
-    const [created] = await db.insert(smartDelays).values(delay).returning();
-    return created;
-  }
-
-  async deleteSmartDelay(id: number): Promise<void> {
-    await db.delete(smartDelays).where(eq(smartDelays.id, id));
+  formatNotification(notification) {
+    if (!notification) return null;
+    const obj = notification.toObject ? notification.toObject() : notification;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // RANDOM GENERATORS IMPLEMENTATION
+  // SMART DELAYS
   // ==========================================
 
-  async getRandomGenerators(botId: number): Promise<RandomGenerator[]> {
-    return db.select().from(randomGenerators).where(eq(randomGenerators.botId, botId)).orderBy(desc(randomGenerators.createdAt));
+  async getSmartDelays(botId) {
+    const delays = await SmartDelay.find({ botId });
+    return delays.map(d => this.formatSmartDelay(d));
   }
 
-  async getRandomGenerator(id: number): Promise<RandomGenerator | undefined> {
-    const [generator] = await db.select().from(randomGenerators).where(eq(randomGenerators.id, id));
-    return generator;
+  async getSmartDelay(id) {
+    const delay = await SmartDelay.findById(id);
+    return delay ? this.formatSmartDelay(delay) : undefined;
   }
 
-  async createRandomGenerator(generator: InsertRandomGenerator): Promise<RandomGenerator> {
-    const [created] = await db.insert(randomGenerators).values(generator).returning();
-    return created;
+  async createSmartDelay(delayData) {
+    const delay = await SmartDelay.create(delayData);
+    return this.formatSmartDelay(delay);
   }
 
-  async deleteRandomGenerator(id: number): Promise<void> {
-    await db.delete(randomGenerators).where(eq(randomGenerators.id, id));
+  async deleteSmartDelay(id) {
+    await SmartDelay.findByIdAndDelete(id);
   }
 
-  // ==========================================
-  // CONTACT SCORES IMPLEMENTATION
-  // ==========================================
-
-  async getContactScores(botId: number): Promise<ContactScore[]> {
-    return db.select().from(contactScores).where(eq(contactScores.botId, botId));
-  }
-
-  async updateContactScore(contactId: string, botId: number, data: Partial<InsertContactScore>): Promise<ContactScore> {
-    const [existing] = await db.select()
-      .from(contactScores)
-      .where(and(
-        eq(contactScores.contactId, contactId),
-        eq(contactScores.botId, botId)
-      ));
-
-    if (existing) {
-      const [updated] = await db.update(contactScores)
-        .set({ ...data, lastUpdated: new Date() })
-        .where(eq(contactScores.id, existing.id))
-        .returning();
-      return updated;
-    }
-
-    const [created] = await db.insert(contactScores)
-      .values({ contactId, botId, ...data } as any)
-      .returning();
-    return created;
+  formatSmartDelay(delay) {
+    if (!delay) return null;
+    const obj = delay.toObject ? delay.toObject() : delay;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // DATA EXPORTS IMPLEMENTATION
+  // RANDOM GENERATORS
   // ==========================================
 
-  async getDataExports(botId: number): Promise<DataExport[]> {
-    return db.select().from(dataExports).where(eq(dataExports.botId, botId)).orderBy(desc(dataExports.createdAt));
+  async getRandomGenerators(botId) {
+    const generators = await RandomGenerator.find({ botId });
+    return generators.map(g => this.formatRandomGenerator(g));
   }
 
-  async getDataExport(id: number): Promise<DataExport | undefined> {
-    const [record] = await db.select().from(dataExports).where(eq(dataExports.id, id));
-    return record;
+  async getRandomGenerator(id) {
+    const generator = await RandomGenerator.findById(id);
+    return generator ? this.formatRandomGenerator(generator) : undefined;
   }
 
-  async createDataExport(data: InsertDataExport): Promise<DataExport> {
-    const [created] = await db.insert(dataExports).values(data).returning();
-    return created;
+  async createRandomGenerator(generatorData) {
+    const generator = await RandomGenerator.create(generatorData);
+    return this.formatRandomGenerator(generator);
   }
 
-  async updateDataExport(id: number, updates: Partial<InsertDataExport>): Promise<DataExport | undefined> {
-    const [updated] = await db.update(dataExports)
-      .set(updates)
-      .where(eq(dataExports.id, id))
-      .returning();
-    return updated;
+  async deleteRandomGenerator(id) {
+    await RandomGenerator.findByIdAndDelete(id);
   }
 
-  // ==========================================
-  // BULK IMPORTS IMPLEMENTATION
-  // ==========================================
-
-  async getBulkImports(botId: number): Promise<BulkImport[]> {
-    return db.select().from(bulkImports).where(eq(bulkImports.botId, botId)).orderBy(desc(bulkImports.createdAt));
-  }
-
-  async getBulkImport(id: number): Promise<BulkImport | undefined> {
-    const [record] = await db.select().from(bulkImports).where(eq(bulkImports.id, id));
-    return record;
-  }
-
-  async createBulkImport(data: InsertBulkImport): Promise<BulkImport> {
-    const [created] = await db.insert(bulkImports).values(data).returning();
-    return created;
-  }
-
-  async updateBulkImport(id: number, updates: Partial<InsertBulkImport>): Promise<BulkImport | undefined> {
-    const [updated] = await db.update(bulkImports)
-      .set(updates)
-      .where(eq(bulkImports.id, id))
-      .returning();
-    return updated;
+  formatRandomGenerator(generator) {
+    if (!generator) return null;
+    const obj = generator.toObject ? generator.toObject() : generator;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // UTM CAMPAIGNS IMPLEMENTATION
+  // CONTACT SCORES
   // ==========================================
 
-  async getUtmCampaigns(botId: number): Promise<UtmCampaign[]> {
-    return db.select().from(utmCampaigns).where(eq(utmCampaigns.botId, botId)).orderBy(desc(utmCampaigns.createdAt));
+  async getContactScores(botId) {
+    const scores = await ContactScore.find({ botId });
+    return scores.map(s => this.formatContactScore(s));
   }
 
-  async getUtmCampaign(id: number): Promise<UtmCampaign | undefined> {
-    const [record] = await db.select().from(utmCampaigns).where(eq(utmCampaigns.id, id));
-    return record;
+  async updateContactScore(contactId, botId, data) {
+    const score = await ContactScore.findOneAndUpdate(
+      { contactId, botId },
+      { ...data, updatedAt: new Date() },
+      { new: true, upsert: true }
+    );
+    return this.formatContactScore(score);
   }
 
-  async createUtmCampaign(data: InsertUtmCampaign): Promise<UtmCampaign> {
-    const [created] = await db.insert(utmCampaigns).values(data).returning();
-    return created;
-  }
-
-  async deleteUtmCampaign(id: number): Promise<void> {
-    await db.delete(utmCampaigns).where(eq(utmCampaigns.id, id));
+  formatContactScore(score) {
+    if (!score) return null;
+    const obj = score.toObject ? score.toObject() : score;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      contactId: obj.contactId?.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
   }
 
   // ==========================================
-  // GDPR REQUESTS IMPLEMENTATION
+  // DATA EXPORTS
   // ==========================================
 
-  async getGdprRequests(botId: number): Promise<GdprRequest[]> {
-    return db.select().from(gdprRequests).where(eq(gdprRequests.botId, botId)).orderBy(desc(gdprRequests.requestedAt));
+  async getDataExports(botId) {
+    const exports = await DataExport.find({ botId }).sort({ createdAt: -1 });
+    return exports.map(e => this.formatDataExport(e));
   }
 
-  async getGdprRequest(id: number): Promise<GdprRequest | undefined> {
-    const [record] = await db.select().from(gdprRequests).where(eq(gdprRequests.id, id));
-    return record;
+  async getDataExport(id) {
+    const dataExport = await DataExport.findById(id);
+    return dataExport ? this.formatDataExport(dataExport) : undefined;
   }
 
-  async createGdprRequest(data: InsertGdprRequest): Promise<GdprRequest> {
-    const [created] = await db.insert(gdprRequests).values(data).returning();
-    return created;
+  async createDataExport(exportData) {
+    const dataExport = await DataExport.create(exportData);
+    return this.formatDataExport(dataExport);
   }
 
-  async updateGdprRequest(id: number, updates: Partial<InsertGdprRequest>): Promise<GdprRequest | undefined> {
-    const [updated] = await db.update(gdprRequests)
-      .set(updates)
-      .where(eq(gdprRequests.id, id))
-      .returning();
-    return updated;
+  async updateDataExport(id, updates) {
+    const dataExport = await DataExport.findByIdAndUpdate(id, updates, { new: true });
+    return dataExport ? this.formatDataExport(dataExport) : undefined;
+  }
+
+  formatDataExport(dataExport) {
+    if (!dataExport) return null;
+    const obj = dataExport.toObject ? dataExport.toObject() : dataExport;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // BULK IMPORTS
+  // ==========================================
+
+  async getBulkImports(botId) {
+    const imports = await BulkImport.find({ botId }).sort({ createdAt: -1 });
+    return imports.map(i => this.formatBulkImport(i));
+  }
+
+  async getBulkImport(id) {
+    const bulkImport = await BulkImport.findById(id);
+    return bulkImport ? this.formatBulkImport(bulkImport) : undefined;
+  }
+
+  async createBulkImport(importData) {
+    const bulkImport = await BulkImport.create(importData);
+    return this.formatBulkImport(bulkImport);
+  }
+
+  async updateBulkImport(id, updates) {
+    const bulkImport = await BulkImport.findByIdAndUpdate(id, updates, { new: true });
+    return bulkImport ? this.formatBulkImport(bulkImport) : undefined;
+  }
+
+  formatBulkImport(bulkImport) {
+    if (!bulkImport) return null;
+    const obj = bulkImport.toObject ? bulkImport.toObject() : bulkImport;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // UTM CAMPAIGNS
+  // ==========================================
+
+  async getUtmCampaigns(botId) {
+    const campaigns = await UtmCampaign.find({ botId });
+    return campaigns.map(c => this.formatUtmCampaign(c));
+  }
+
+  async getUtmCampaign(id) {
+    const campaign = await UtmCampaign.findById(id);
+    return campaign ? this.formatUtmCampaign(campaign) : undefined;
+  }
+
+  async createUtmCampaign(campaignData) {
+    const campaign = await UtmCampaign.create(campaignData);
+    return this.formatUtmCampaign(campaign);
+  }
+
+  async deleteUtmCampaign(id) {
+    await UtmCampaign.findByIdAndDelete(id);
+  }
+
+  formatUtmCampaign(campaign) {
+    if (!campaign) return null;
+    const obj = campaign.toObject ? campaign.toObject() : campaign;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      _id: undefined
+    };
+  }
+
+  // ==========================================
+  // GDPR REQUESTS
+  // ==========================================
+
+  async getGdprRequests(botId) {
+    const requests = await GdprRequest.find({ botId }).sort({ requestedAt: -1 });
+    return requests.map(r => this.formatGdprRequest(r));
+  }
+
+  async getGdprRequest(id) {
+    const request = await GdprRequest.findById(id);
+    return request ? this.formatGdprRequest(request) : undefined;
+  }
+
+  async createGdprRequest(requestData) {
+    const request = await GdprRequest.create(requestData);
+    return this.formatGdprRequest(request);
+  }
+
+  async updateGdprRequest(id, updates) {
+    const request = await GdprRequest.findByIdAndUpdate(id, updates, { new: true });
+    return request ? this.formatGdprRequest(request) : undefined;
+  }
+
+  formatGdprRequest(request) {
+    if (!request) return null;
+    const obj = request.toObject ? request.toObject() : request;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      botId: obj.botId?.toString(),
+      contactId: obj.contactId?.toString(),
+      _id: undefined
+    };
   }
 }
 
 export const storage = new DatabaseStorage();
-// Export integration storages
-export { authStorage, chatStorage };

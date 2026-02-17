@@ -7,14 +7,7 @@ export const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
-/**
- * Generate an image and return as Buffer.
- * Uses gpt-image-1 model via Replit AI Integrations.
- */
-export async function generateImageBuffer(
-  prompt: string,
-  size: "1024x1024" | "512x512" | "256x256" = "1024x1024"
-): Promise<Buffer> {
+export async function generateImageBuffer(prompt, size = "1024x1024") {
   const response = await openai.images.generate({
     model: "gpt-image-1",
     prompt,
@@ -24,15 +17,7 @@ export async function generateImageBuffer(
   return Buffer.from(base64, "base64");
 }
 
-/**
- * Edit/combine multiple images into a composite.
- * Uses gpt-image-1 model via Replit AI Integrations.
- */
-export async function editImages(
-  imageFiles: string[],
-  prompt: string,
-  outputPath?: string
-): Promise<Buffer> {
+export async function editImages(imageFiles, prompt, outputPath) {
   const images = await Promise.all(
     imageFiles.map((file) =>
       toFile(fs.createReadStream(file), file, {
@@ -56,4 +41,3 @@ export async function editImages(
 
   return imageBytes;
 }
-

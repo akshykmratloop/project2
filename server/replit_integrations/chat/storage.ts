@@ -1,43 +1,60 @@
-import { db } from "../../db";
-import { conversations, messages } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import mongoose from 'mongoose';
 
-export interface IChatStorage {
-  getConversation(id: number): Promise<typeof conversations.$inferSelect | undefined>;
-  getAllConversations(): Promise<(typeof conversations.$inferSelect)[]>;
-  createConversation(title: string): Promise<typeof conversations.$inferSelect>;
-  deleteConversation(id: number): Promise<void>;
-  getMessagesByConversation(conversationId: number): Promise<(typeof messages.$inferSelect)[]>;
-  createMessage(conversationId: number, role: string, content: string): Promise<typeof messages.$inferSelect>;
-}
+const { Schema } = mongoose;
 
-export const chatStorage: IChatStorage = {
-  async getConversation(id: number) {
-    const [conversation] = await db.select().from(conversations).where(eq(conversations.id, id));
-    return conversation;
+const conversationSchema = new Schema({
+  title: { type: String, default: "New Chat" },
+  createdAt: { type: Date, default: Date.now }
+});
+
+const messageSchema = new Schema({
+  conversationId: { type: Schema.Types.ObjectId, ref: 'ChatConversation', required: true },
+  role: { type: String, required: true },
+  content: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now }
+});
+
+const ChatConversation = mongoose.models.ChatConversation || mongoose.model('ChatConversation', conversationSchema);
+const ChatMessage = mongoose.models.ChatMessage || mongoose.model('ChatMessage', messageSchema);
+
+export const chatStorage = {
+  async getConversation(id) {
+    const conversation = await ChatConversation.findById(id);
+    if (!conversation) return undefined;
+    const obj = conversation.toObject();
+    return { ...obj, id: obj._id.toString(), _id: undefined };
   },
 
   async getAllConversations() {
-    return db.select().from(conversations).orderBy(desc(conversations.createdAt));
+    const conversations = await ChatConversation.find().sort({ createdAt: -1 });
+    return conversations.map(c => {
+      const obj = c.toObject();
+      return { ...obj, id: obj._id.toString(), _id: undefined };
+    });
   },
 
-  async createConversation(title: string) {
-    const [conversation] = await db.insert(conversations).values({ title }).returning();
-    return conversation;
+  async createConversation(title) {
+    const conversation = await ChatConversation.create({ title });
+    const obj = conversation.toObject();
+    return { ...obj, id: obj._id.toString(), _id: undefined };
   },
 
-  async deleteConversation(id: number) {
-    await db.delete(messages).where(eq(messages.conversationId, id));
-    await db.delete(conversations).where(eq(conversations.id, id));
+  async deleteConversation(id) {
+    await ChatMessage.deleteMany({ conversationId: id });
+    await ChatConversation.findByIdAndDelete(id);
   },
 
-  async getMessagesByConversation(conversationId: number) {
-    return db.select().from(messages).where(eq(messages.conversationId, conversationId)).orderBy(messages.createdAt);
+  async getMessagesByConversation(conversationId) {
+    const messages = await ChatMessage.find({ conversationId }).sort({ createdAt: 1 });
+    return messages.map(m => {
+      const obj = m.toObject();
+      return { ...obj, id: obj._id.toString(), _id: undefined };
+    });
   },
 
-  async createMessage(conversationId: number, role: string, content: string) {
-    const [message] = await db.insert(messages).values({ conversationId, role, content }).returning();
-    return message;
+  async createMessage(conversationId, role, content) {
+    const message = await ChatMessage.create({ conversationId, role, content });
+    const obj = message.toObject();
+    return { ...obj, id: obj._id.toString(), _id: undefined };
   },
 };
-

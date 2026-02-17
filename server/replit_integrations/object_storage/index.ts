@@ -2,20 +2,13 @@ export {
   ObjectStorageService,
   ObjectNotFoundError,
   objectStorageClient,
-} from "./objectStorage";
-
-export type {
-  ObjectAclPolicy,
-  ObjectAccessGroup,
-  ObjectAccessGroupType,
-  ObjectAclRule,
-} from "./objectAcl";
+} from "./objectStorage.js";
 
 export {
+  ObjectPermission,
   canAccessObject,
   getObjectAclPolicy,
   setObjectAclPolicy,
-} from "./objectAcl";
+} from "./objectAcl.js";
 
-export { registerObjectStorageRoutes } from "./routes";
-
+export { registerObjectStorageRoutes } from "./routes.js";

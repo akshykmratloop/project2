@@ -1,11 +1,8 @@
-import type { Express } from "express";
-import { authStorage } from "./storage";
-import { isAuthenticated } from "./replitAuth";
+import { authStorage } from "./storage.js";
+import { isAuthenticated } from "./replitAuth.js";
 
-// Register auth-specific routes
-export function registerAuthRoutes(app: Express): void {
-  // Get current authenticated user
-  app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
+export function registerAuthRoutes(app) {
+  app.get("/api/auth/user", isAuthenticated, async (req, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await authStorage.getUser(userId);

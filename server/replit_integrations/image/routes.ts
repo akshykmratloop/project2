@@ -1,8 +1,7 @@
-import type { Express, Request, Response } from "express";
-import { openai } from "./client";
+import { openai } from "./client.js";
 
-export function registerImageRoutes(app: Express): void {
-  app.post("/api/generate-image", async (req: Request, res: Response) => {
+export function registerImageRoutes(app) {
+  app.post("/api/generate-image", async (req, res) => {
     try {
       const { prompt, size = "1024x1024" } = req.body;
 
@@ -14,7 +13,7 @@ export function registerImageRoutes(app: Express): void {
         model: "gpt-image-1",
         prompt,
         n: 1,
-        size: size as "1024x1024" | "512x512" | "256x256",
+        size,
       });
 
       const imageData = response.data[0];
@@ -28,4 +27,3 @@ export function registerImageRoutes(app: Express): void {
     }
   });
 }
-
