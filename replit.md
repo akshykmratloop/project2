@@ -2,7 +2,7 @@
 
 ## Overview
 
-Chatter-Box.ai is a comprehensive customer experience (CX) platform with AI-powered chatbots, visual flow builder, multi-channel support, and automation tools. Users can design conversation flows visually using React Flow, connect their bots to social platforms (Meta/Facebook, X/Twitter), and leverage AI capabilities through OpenAI integration. The application uses Replit Auth for authentication and PostgreSQL for data persistence.
+Chatter-Box.ai is a comprehensive customer experience (CX) platform with AI-powered chatbots, visual flow builder, multi-channel support, and automation tools. Users can design conversation flows visually using React Flow, connect their bots to social platforms (Meta/Facebook, X/Twitter), and leverage AI capabilities through OpenAI integration. The application uses Replit Auth for authentication and MongoDB for data persistence.
 
 ## User Preferences
 
@@ -19,23 +19,24 @@ Preferred communication style: Simple, everyday language.
 - **Flow Editor**: React Flow (reactflow) for visual node-based bot building with custom node types (Message, Input, AI Response, Condition)
 
 ### Backend Architecture
-- **Framework**: Express.js with TypeScript
-- **API Pattern**: RESTful API with typed route definitions in `shared/routes.ts`
+- **Framework**: Express.js with JavaScript (using tsx for loading)
+- **API Pattern**: RESTful API with route definitions in `shared/routes.ts`
 - **Authentication**: Replit Auth using OpenID Connect with Passport.js
-- **Session Management**: PostgreSQL-backed sessions via connect-pg-simple
+- **Session Management**: MongoDB-backed sessions via connect-mongo
 
 ### Data Storage
-- **Database**: PostgreSQL with Drizzle ORM
-- **Schema Location**: `shared/schema.ts` contains all table definitions
-- **Key Tables**:
-  - `users` and `sessions`: Mandatory for Replit Auth
+- **Database**: MongoDB (Atlas) with Mongoose ODM
+- **Connection**: `MONGODB_URI` environment variable
+- **Schema Location**: `shared/schema.ts` contains all Mongoose models (server-only; client uses `import type` only)
+- **Validation**: `shared/validation.js` contains Zod schemas for request validation
+- **Key Collections**:
+  - `users`: User profiles from Replit Auth
   - `bots`: User-created chatbots with platform credentials
-  - `flows`: JSONB storage for React Flow nodes and edges
-  - `conversations` and `messages`: Chat history storage
-  - `contacts`: Unified contact profiles with system-generated UUID
-  - `contact_identities`: Channel-specific identities linked to unified contacts
-  - `contact_footprints`: Activity tracking per channel identity
-  - `contact_merge_events`: Audit trail for contact merges
+  - `flows` and `flowfolders`: Visual flow builder data
+  - `chatconversations` and `chatmessages`: AI chat history
+  - `contacts`: Unified contact profiles with channel identities
+  - `tags`, `customfields`, `triggers`, `webhooks`, `magiclinks`, `dripcampaigns`, `entrypoints`: Automation tools
+  - `errorlogs`: Error tracking
 
 ### Multi-Channel Contact System
 The platform uses a unified contact identity system where:
@@ -64,8 +65,8 @@ The platform uses a unified contact identity system where:
 ## External Dependencies
 
 ### Database
-- **PostgreSQL**: Primary database, connection via `DATABASE_URL` environment variable
-- **Drizzle ORM**: Type-safe database queries with automatic schema management (`db:push` command)
+- **MongoDB**: Primary database via MongoDB Atlas, connection via `MONGODB_URI` environment variable
+- **Mongoose**: ODM for MongoDB with schema definitions in `shared/schema.ts`
 
 ### Authentication
 - **Replit Auth**: OpenID Connect authentication requiring `REPL_ID`, `ISSUER_URL`, and `SESSION_SECRET` environment variables
