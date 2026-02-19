@@ -11,13 +11,13 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 interface Poll {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   question: string;
   options: string[];
   allowMultiple: boolean;
@@ -69,7 +69,7 @@ export default function PollsManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<typeof formData> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<typeof formData> }) => {
       return apiRequest('PATCH', `/api/polls/${id}`, {
         ...data,
         options: data.options?.filter(o => o.trim()),
@@ -87,7 +87,7 @@ export default function PollsManager() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/polls/${id}`);
     },
     onSuccess: () => {

@@ -13,13 +13,13 @@ import { Target, Copy, Link2, BarChart3, TrendingUp, Users, Trash2 } from 'lucid
 import { useToast } from '@/hooks/use-toast';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 interface UtmCampaign {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   name: string;
   source: string;
   medium: string;
@@ -32,7 +32,7 @@ interface UtmCampaign {
 
 export default function UtmTrackingManager() {
   const { toast } = useToast();
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [utmSource, setUtmSource] = useState('');
   const [utmMedium, setUtmMedium] = useState('');
   const [utmCampaign, setUtmCampaign] = useState('');
@@ -69,7 +69,7 @@ export default function UtmTrackingManager() {
   });
 
   const deleteCampaignMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/utm-campaigns/${id}`);
     },
     onSuccess: () => {
@@ -103,7 +103,7 @@ export default function UtmTrackingManager() {
       <div className="flex items-center gap-4">
         <Select
           value={selectedBotId?.toString() || ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(v)}
         >
           <SelectTrigger className="w-64" data-testid="select-bot-utm">
             <SelectValue placeholder="Select a bot" />

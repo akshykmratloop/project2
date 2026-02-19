@@ -10,13 +10,13 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 interface LiveChatSession {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   contactId: number;
   assignedAgentId: string | null;
   status: string;
@@ -42,7 +42,7 @@ export default function LiveChatManager() {
   });
 
   const endSessionMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('PATCH', `/api/live-chat/${id}`, { status: 'closed' });
     },
     onSuccess: () => {

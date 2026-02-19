@@ -12,7 +12,7 @@ import { Upload, FileSpreadsheet, Check, AlertCircle, X, ArrowRight } from 'luci
 import { useToast } from '@/hooks/use-toast';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -32,7 +32,7 @@ const availableFields = [
 export default function BulkImportManager() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [csvData, setCsvData] = useState<string[][]>([]);
   const [headers, setHeaders] = useState<string[]>([]);
   const [mappings, setMappings] = useState<Record<string, string>>({});
@@ -136,7 +136,7 @@ export default function BulkImportManager() {
       <div className="flex items-center gap-4">
         <Select
           value={selectedBotId?.toString() || ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(v)}
         >
           <SelectTrigger className="w-64" data-testid="select-bot-import">
             <SelectValue placeholder="Select a bot" />

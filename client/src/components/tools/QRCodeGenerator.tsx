@@ -11,7 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import QRCode from 'qrcode';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
   webchatEnabled?: boolean;
   telegramEnabled?: boolean;

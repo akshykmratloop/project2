@@ -13,8 +13,8 @@ import { Plus, Code2, Trash2, Edit, Play } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface JsonApiConfig {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   name: string;
   url: string;
   method: string;
@@ -27,13 +27,13 @@ interface JsonApiConfig {
 }
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 export default function JsonApiManager() {
   const { toast } = useToast();
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingConfig, setEditingConfig] = useState<JsonApiConfig | null>(null);
   const [formData, setFormData] = useState({
@@ -69,7 +69,7 @@ export default function JsonApiManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Record<string, unknown> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> }) => {
       return apiRequest('PATCH', `/api/json-api/${id}`, data);
     },
     onSuccess: () => {
@@ -80,7 +80,7 @@ export default function JsonApiManager() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/json-api/${id}`);
     },
     onSuccess: () => {
@@ -162,7 +162,7 @@ export default function JsonApiManager() {
       <div className="flex items-center justify-between gap-4">
         <Select
           value={selectedBotId?.toString() || ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(v)}
         >
           <SelectTrigger className="w-64" data-testid="select-bot-json-api">
             <SelectValue placeholder="Select a bot" />

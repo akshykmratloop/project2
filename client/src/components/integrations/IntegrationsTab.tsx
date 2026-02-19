@@ -697,7 +697,7 @@ const integrations: Integration[] = [
 ];
 
 interface IntegrationsTabProps {
-  botId: number;
+  botId: string;
   onSave: (data: any) => void;
   isSaving: boolean;
   connectedIntegrations?: string[];

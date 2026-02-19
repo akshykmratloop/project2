@@ -44,7 +44,7 @@ export default function MagicLinksManager() {
   };
 
   const createMagicLinkMutation = useMutation({
-    mutationFn: async (data: { name: string; shortCode: string; targetFlowId?: number; tags?: string[] }) => {
+    mutationFn: async (data: { name: string; shortCode: string; targetFlowId?: string; tags?: string[] }) => {
       return apiRequest('POST', `/api/bots/${selectedBotId}/magic-links`, data);
     },
     onSuccess: () => {

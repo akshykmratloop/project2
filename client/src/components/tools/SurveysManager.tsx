@@ -12,13 +12,13 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 interface Survey {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   title: string;
   description: string | null;
   questions: any[];
@@ -64,7 +64,7 @@ export default function SurveysManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<typeof formData> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<typeof formData> }) => {
       return apiRequest('PATCH', `/api/surveys/${id}`, data);
     },
     onSuccess: () => {
@@ -79,7 +79,7 @@ export default function SurveysManager() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/surveys/${id}`);
     },
     onSuccess: () => {

@@ -8,7 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 
 interface Notification {
-  id: number;
+  id: string;
   userId: string;
   type: string;
   title: string;
@@ -42,7 +42,7 @@ export default function NotificationsManager() {
   });
 
   const markReadMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('POST', `/api/notifications/${id}/read`);
     },
     onSuccess: () => {

@@ -15,13 +15,13 @@ import { Shield, FileText, Trash2, Download, UserX, Clock, AlertTriangle, Check 
 import { useToast } from '@/hooks/use-toast';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 interface GdprRequest {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   requestType: string;
   email: string;
   status: string;
@@ -33,7 +33,7 @@ interface GdprRequest {
 
 export default function GdprToolsManager() {
   const { toast } = useToast();
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [isConsentEnabled, setIsConsentEnabled] = useState(true);
   const [consentMessage, setConsentMessage] = useState('By chatting with us, you agree to our Privacy Policy and Terms of Service.');
   const [dataRetentionDays, setDataRetentionDays] = useState('365');
@@ -66,7 +66,7 @@ export default function GdprToolsManager() {
   });
 
   const processRequestMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('PATCH', `/api/gdpr-requests/${id}`, { status: 'completed' });
     },
     onSuccess: () => {
@@ -110,7 +110,7 @@ export default function GdprToolsManager() {
       <div className="flex items-center gap-4">
         <Select
           value={selectedBotId?.toString() || ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(v)}
         >
           <SelectTrigger className="w-64" data-testid="select-bot-gdpr">
             <SelectValue placeholder="Select a bot" />

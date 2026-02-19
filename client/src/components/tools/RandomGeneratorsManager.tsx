@@ -13,8 +13,8 @@ import { Plus, Shuffle, Trash2, Edit, Play } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface RandomGenerator {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   name: string;
   type: string;
   items: string[];
@@ -23,13 +23,13 @@ interface RandomGenerator {
 }
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 export default function RandomGeneratorsManager() {
   const { toast } = useToast();
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingGenerator, setEditingGenerator] = useState<RandomGenerator | null>(null);
   const [generatorName, setGeneratorName] = useState('');
@@ -61,7 +61,7 @@ export default function RandomGeneratorsManager() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/random-generators/${id}`);
     },
     onSuccess: () => {
@@ -98,7 +98,7 @@ export default function RandomGeneratorsManager() {
       <div className="flex items-center justify-between gap-4">
         <Select
           value={selectedBotId?.toString() || ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(v)}
         >
           <SelectTrigger className="w-64" data-testid="select-bot-random-gen">
             <SelectValue placeholder="Select a bot" />

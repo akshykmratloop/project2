@@ -14,8 +14,8 @@ import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 
 interface BotNote {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   contactId?: string;
   title: string;
   content: string;
@@ -26,13 +26,13 @@ interface BotNote {
 }
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 export default function NotesManager() {
   const { toast } = useToast();
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [formData, setFormData] = useState({
@@ -66,7 +66,7 @@ export default function NotesManager() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/notes/${id}`);
     },
     onSuccess: () => {
@@ -118,7 +118,7 @@ export default function NotesManager() {
       <div className="flex items-center justify-between gap-4">
         <Select
           value={selectedBotId?.toString() || ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(v)}
         >
           <SelectTrigger className="w-64" data-testid="select-bot-notes">
             <SelectValue placeholder="Select a bot" />

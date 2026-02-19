@@ -21,7 +21,7 @@ export interface TagFilter {
 }
 
 export interface FieldFilter {
-  fieldId: number;
+  fieldId: string;
   fieldKey: string;
   fieldLabel: string;
   fieldType: string;
@@ -35,7 +35,7 @@ export interface FilterState {
 }
 
 interface FilterDrawerProps {
-  botId: number;
+  botId: string;
   filters: FilterState;
   onFiltersChange: (filters: FilterState) => void;
   trigger?: React.ReactNode;

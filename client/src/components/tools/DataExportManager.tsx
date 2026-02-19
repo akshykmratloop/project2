@@ -11,7 +11,7 @@ import { Download, FileText, Users, MessageSquare, BarChart3, Loader2 } from 'lu
 import { useToast } from '@/hooks/use-toast';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -49,7 +49,7 @@ const exportOptions: ExportOption[] = [
 
 export default function DataExportManager() {
   const { toast } = useToast();
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [selectedExport, setSelectedExport] = useState<string>('contacts');
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [exportFormat, setExportFormat] = useState<'csv' | 'json'>('csv');
@@ -105,7 +105,7 @@ export default function DataExportManager() {
       <div className="flex items-center gap-4">
         <Select
           value={selectedBotId?.toString() || ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(v)}
         >
           <SelectTrigger className="w-64" data-testid="select-bot-export">
             <SelectValue placeholder="Select a bot" />

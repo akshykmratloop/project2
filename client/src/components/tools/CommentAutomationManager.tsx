@@ -15,8 +15,8 @@ import { SiFacebook, SiInstagram } from 'react-icons/si';
 import { useToast } from '@/hooks/use-toast';
 
 interface CommentAutomation {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   name: string;
   platform: string;
   triggerKeywords: string[];
@@ -29,13 +29,13 @@ interface CommentAutomation {
 }
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 export default function CommentAutomationManager() {
   const { toast } = useToast();
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingAutomation, setEditingAutomation] = useState<CommentAutomation | null>(null);
   const [formData, setFormData] = useState({
@@ -71,7 +71,7 @@ export default function CommentAutomationManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Record<string, unknown> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Record<string, unknown> }) => {
       return apiRequest('PATCH', `/api/comment-automation/${id}`, data);
     },
     onSuccess: () => {
@@ -82,7 +82,7 @@ export default function CommentAutomationManager() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/comment-automation/${id}`);
     },
     onSuccess: () => {
@@ -92,7 +92,7 @@ export default function CommentAutomationManager() {
   });
 
   const toggleMutation = useMutation({
-    mutationFn: async ({ id, isActive }: { id: number; isActive: boolean }) => {
+    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
       return apiRequest('PATCH', `/api/comment-automation/${id}`, { isActive });
     },
     onSuccess: () => {
@@ -164,7 +164,7 @@ export default function CommentAutomationManager() {
       <div className="flex items-center justify-between gap-4">
         <Select
           value={selectedBotId?.toString() || ''}
-          onValueChange={(v) => setSelectedBotId(parseInt(v))}
+          onValueChange={(v) => setSelectedBotId(v)}
         >
           <SelectTrigger className="w-64" data-testid="select-bot-comment-auto">
             <SelectValue placeholder="Select a bot" />

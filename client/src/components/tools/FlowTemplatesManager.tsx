@@ -12,7 +12,7 @@ import { FileText, Search, Download, Star, Users, Filter } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 interface FlowTemplate {
-  id: number;
+  id: string;
   name: string;
   description: string;
   category: string;
@@ -25,7 +25,7 @@ interface FlowTemplate {
 }
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -45,7 +45,7 @@ export default function FlowTemplatesManager() {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedTemplate, setSelectedTemplate] = useState<FlowTemplate | null>(null);
-  const [targetBotId, setTargetBotId] = useState<number | null>(null);
+  const [targetBotId, setTargetBotId] = useState<string | null>(null);
 
   const { data: templates, isLoading } = useQuery<FlowTemplate[]>({
     queryKey: ['/api/flow-templates'],
@@ -56,7 +56,7 @@ export default function FlowTemplatesManager() {
   });
 
   const useMutation_ = useMutation({
-    mutationFn: async ({ templateId, botId }: { templateId: number; botId: number }) => {
+    mutationFn: async ({ templateId, botId }: { templateId: string; botId: string }) => {
       return apiRequest('POST', `/api/flow-templates/${templateId}/use`, { botId });
     },
     onSuccess: () => {
@@ -166,7 +166,7 @@ export default function FlowTemplatesManager() {
               <Label>Select Bot to Apply Template</Label>
               <Select
                 value={targetBotId?.toString() || ''}
-                onValueChange={(v) => setTargetBotId(parseInt(v))}
+                onValueChange={(v) => setTargetBotId(v)}
               >
                 <SelectTrigger data-testid="select-target-bot">
                   <SelectValue placeholder="Choose a bot" />

@@ -12,13 +12,13 @@ import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 interface AudienceSegment {
-  id: number;
-  botId: number;
+  id: string;
+  botId: string;
   name: string;
   description: string | null;
   filters: any[];
@@ -65,7 +65,7 @@ export default function AudienceSegmentsManager() {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<typeof formData> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<typeof formData> }) => {
       return apiRequest('PATCH', `/api/segments/${id}`, data);
     },
     onSuccess: () => {
@@ -80,7 +80,7 @@ export default function AudienceSegmentsManager() {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/segments/${id}`);
     },
     onSuccess: () => {
