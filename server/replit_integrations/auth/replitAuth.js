@@ -37,6 +37,9 @@ export async function setupAuth(app) {
   passport.serializeUser((user, cb) => cb(null, user.id));
   passport.deserializeUser(async (id, cb) => {
     try {
+      if (typeof id !== 'string') {
+        return cb(null, false);
+      }
       const user = await User.findOne({ id });
       if (!user) return cb(null, false);
       const obj = user.toObject();
@@ -50,7 +53,7 @@ export async function setupAuth(app) {
         emailVerified: obj.emailVerified,
       });
     } catch (err) {
-      cb(err);
+      cb(null, false);
     }
   });
 
