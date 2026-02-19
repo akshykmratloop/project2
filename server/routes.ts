@@ -35,7 +35,7 @@ export async function registerRoutes(httpServer, app) {
   // Bot Routes
   app.get(api.bots.list.path, isAuthenticated, async (req, res) => {
     const user = req.user;
-    const userId = user.claims.sub;
+    const userId = user.id;
     const bots = await storage.getBots(userId);
     res.json(bots.map(sanitizeBot));
   });
@@ -43,7 +43,7 @@ export async function registerRoutes(httpServer, app) {
   app.post(api.bots.create.path, isAuthenticated, async (req, res) => {
     try {
       const user = req.user;
-      const userId = user.claims.sub;
+      const userId = user.id;
       const input = api.bots.create.input.parse(req.body);
       const bot = await storage.createBot(userId, input);
       res.status(201).json(sanitizeBot(bot));
@@ -64,7 +64,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
        return res.status(401).json({ message: 'Unauthorized' });
     }
     res.json(sanitizeBot(bot));
@@ -77,7 +77,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
        return res.status(401).json({ message: 'Unauthorized' });
     }
     
@@ -92,7 +92,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
        return res.status(401).json({ message: 'Unauthorized' });
     }
 
@@ -118,7 +118,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
        return res.status(401).json({ message: 'Unauthorized' });
     }
 
@@ -136,7 +136,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
        return res.status(401).json({ message: 'Unauthorized' });
     }
 
@@ -162,7 +162,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const flowsList = await storage.getFlowsByBot(botId);
@@ -176,7 +176,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     try {
@@ -202,7 +202,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const flow = await storage.getFlowById(flowId);
@@ -220,7 +220,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const flow = await storage.getFlowById(flowId);
@@ -253,7 +253,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const input = api.flows.updateStatus.input.parse(req.body);
@@ -272,7 +272,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const input = api.flows.moveToFolder.input.parse(req.body);
@@ -291,7 +291,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const duplicated = await storage.duplicateFlow(flowId);
@@ -309,7 +309,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const input = api.flows.rename.input.parse(req.body);
@@ -328,7 +328,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     await storage.updateFlowStatus(flowId, false);
@@ -342,7 +342,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const { flowIds } = req.body;
@@ -361,7 +361,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const folders = await storage.getFlowFolders(botId);
@@ -375,7 +375,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     try {
@@ -404,7 +404,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const updated = await storage.updateFlowFolder(folderId, req.body);
@@ -422,7 +422,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     await storage.deleteFlowFolder(folderId);
@@ -436,7 +436,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const { folderIds } = req.body;
@@ -455,7 +455,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const channel = req.query.channel;
@@ -478,7 +478,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     res.json(log);
@@ -516,7 +516,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
 
@@ -547,7 +547,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     res.json(contact);
@@ -560,7 +560,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     try {
@@ -588,7 +588,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const updated = await storage.updateContact(contactId, req.body);
@@ -606,7 +606,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     await storage.deleteContact(contactId);
@@ -620,7 +620,7 @@ export async function registerRoutes(httpServer, app) {
       const merged = await storage.mergeContacts(
         input.sourceContactId,
         input.targetContactId,
-        user.claims.sub,
+        user.id,
         input.mergeReason
       );
       res.json(merged);
@@ -646,7 +646,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const footprints = await storage.getFootprints(contactId);
@@ -665,7 +665,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const identities = await storage.getContactIdentities(contactId);
@@ -683,7 +683,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     try {
@@ -716,7 +716,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const updated = await storage.updateContactIdentity(identityId, req.body);
@@ -738,7 +738,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     await storage.deleteContactIdentity(identityId);
@@ -764,7 +764,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const tags = await storage.getTags(botId);
@@ -778,7 +778,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     try {
@@ -807,7 +807,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     res.json(tag);
@@ -824,7 +824,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const updated = await storage.updateTag(tagId, req.body);
@@ -842,7 +842,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     await storage.deleteTag(tagId);
@@ -860,12 +860,12 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     try {
       const input = api.tags.assign.input.parse(req.body);
-      const assignment = await storage.assignTag(tagId, input.entityType, input.entityId, input.source, user.claims.sub);
+      const assignment = await storage.assignTag(tagId, input.entityType, input.entityId, input.source, user.id);
       res.json(assignment);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -899,7 +899,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     const fields = await storage.getFieldDefinitions(botId);
@@ -913,7 +913,7 @@ export async function registerRoutes(httpServer, app) {
       return res.status(404).json({ message: 'Bot not found' });
     }
     const user = req.user;
-    if (bot.userId !== user.claims.sub) {
+    if (bot.userId !== user.id) {
       return res.status(401).json({ message: 'Unauthorized' });
     }
     try {
@@ -966,7 +966,7 @@ export async function registerRoutes(httpServer, app) {
     const { contactId, fieldId } = req.params;
     const user = req.user;
     const { value } = req.body;
-    const updated = await storage.setFieldValue(fieldId, contactId, value, 'manual', user.claims.sub);
+    const updated = await storage.setFieldValue(fieldId, contactId, value, 'manual', user.id);
     res.json(updated);
   });
 
@@ -1524,7 +1524,7 @@ export async function registerRoutes(httpServer, app) {
   app.post(api.botNotes.create.path, isAuthenticated, async (req, res) => {
     const botId = req.params.botId;
     const user = req.user;
-    const note = await storage.createBotNote({ ...req.body, botId, userId: user.claims.sub });
+    const note = await storage.createBotNote({ ...req.body, botId, userId: user.id });
     res.status(201).json(note);
   });
 
@@ -1544,7 +1544,7 @@ export async function registerRoutes(httpServer, app) {
   app.post(api.flowVersions.create.path, isAuthenticated, async (req, res) => {
     const flowId = req.params.flowId;
     const user = req.user;
-    const version = await storage.createFlowVersion({ ...req.body, flowId, createdBy: user.claims.sub });
+    const version = await storage.createFlowVersion({ ...req.body, flowId, createdBy: user.id });
     res.status(201).json(version);
   });
 
@@ -1573,7 +1573,7 @@ export async function registerRoutes(httpServer, app) {
   // Notifications
   app.get(api.notifications.list.path, isAuthenticated, async (req, res) => {
     const user = req.user;
-    const notifications = await storage.getNotifications(user.claims.sub);
+    const notifications = await storage.getNotifications(user.id);
     res.json(notifications);
   });
 
