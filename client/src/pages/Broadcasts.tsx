@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { useQuery } from '@tanstack/react-query';
 import { SiMessenger, SiWhatsapp, SiInstagram, SiTelegram, SiWechat, SiTiktok } from 'react-icons/si';
 import { Mail, MessageCircle, Globe } from 'lucide-react';
+import { NoBotPrompt } from '@/components/NoBotPrompt';
 interface BotWithComputed {
   id: string;
   hasMetaIntegration?: boolean;
@@ -82,6 +83,24 @@ export default function Broadcasts() {
     setBroadcastMessage('');
     setSelectedChannels([]);
   };
+
+  if (!bots || bots.length === 0) {
+    return (
+      <AppLayout>
+        <div className="space-y-6 animate-fade-in">
+          <div>
+            <h1 className="text-2xl font-display font-bold">Broadcasts</h1>
+            <p className="text-muted-foreground">Send messages to multiple subscribers at once</p>
+          </div>
+          <Card>
+            <CardContent className="py-8">
+              <NoBotPrompt description="Create a bot first to send broadcasts to your subscribers." />
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>

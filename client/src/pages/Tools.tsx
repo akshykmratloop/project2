@@ -5,6 +5,8 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { useBots } from '@/hooks/use-bots';
+import { NoBotPrompt } from '@/components/NoBotPrompt';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { 
@@ -500,6 +502,7 @@ const configurableTools = [
 ];
 
 export default function Tools() {
+  const { data: bots, isLoading: isBotsLoading } = useBots();
   const [, navigate] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -523,6 +526,27 @@ export default function Tools() {
     if (categoryId === 'all') return tools.length;
     return tools.filter(t => t.category === categoryId).length;
   };
+
+  if (!isBotsLoading && (!bots || bots.length === 0)) {
+    return (
+      <AppLayout>
+        <div className="space-y-6 animate-fade-in">
+          <div>
+            <h1 className="text-2xl font-display font-bold flex items-center gap-2">
+              <Wrench className="w-6 h-6" />
+              Tools & Integrations
+            </h1>
+            <p className="text-muted-foreground">Powerful tools to supercharge your chatbot automation</p>
+          </div>
+          <Card>
+            <CardContent className="py-8">
+              <NoBotPrompt description="Create a bot first to access tools and integrations." />
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>

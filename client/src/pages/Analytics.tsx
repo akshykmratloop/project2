@@ -26,6 +26,8 @@ import {
 import { cn } from '@/lib/utils';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/queryClient';
+import { useBots } from '@/hooks/use-bots';
+import { NoBotPrompt } from '@/components/NoBotPrompt';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
@@ -142,6 +144,7 @@ const generateTrendData = (days: number): TrendData[] => {
 const pieColors = ['#22c55e', '#3b82f6', '#ec4899', '#0ea5e9', '#10b981', '#000000', '#f97316', '#8b5cf6'];
 
 export default function Analytics() {
+  const { data: bots, isLoading: isBotsLoading } = useBots();
   const [selectedChannel, setSelectedChannel] = useState('all');
   const [dateRange, setDateRange] = useState<DateRange>({
     from: subDays(new Date(), 30),
@@ -461,6 +464,24 @@ Provide specific, actionable recommendations in a numbered list format.`
       </CardContent>
     </Card>
   );
+
+  if (!isBotsLoading && (!bots || bots.length === 0)) {
+    return (
+      <AppLayout>
+        <div className="space-y-6 animate-fade-in">
+          <div>
+            <h1 className="text-2xl font-display font-bold">Analytics</h1>
+            <p className="text-muted-foreground">Comprehensive insights across all your channels</p>
+          </div>
+          <Card>
+            <CardContent className="py-8">
+              <NoBotPrompt description="Create a bot first to view analytics and performance insights." />
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>

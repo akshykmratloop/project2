@@ -3,6 +3,7 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import type { Flow, FlowFolder, ErrorLog } from '@shared/types';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { NoBotPrompt } from '@/components/NoBotPrompt';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -1242,20 +1243,8 @@ export default function Flows() {
             <p className="text-muted-foreground">Build and manage your bot conversation flows</p>
           </div>
           <Card>
-            <CardContent className="py-16">
-              <div className="text-center text-muted-foreground">
-                <Bot className="w-16 h-16 mx-auto mb-4 opacity-30" />
-                <h3 className="text-lg font-semibold mb-2">No Bots Yet</h3>
-                <p className="text-sm max-w-md mx-auto mb-4">
-                  Create a bot first to start building conversation flows.
-                </p>
-                <Link href="/">
-                  <Button data-testid="button-go-dashboard">
-                    <Plus className="w-4 h-4 mr-2" />
-                    Go to Dashboard
-                  </Button>
-                </Link>
-              </div>
+            <CardContent className="py-8">
+              <NoBotPrompt description="Create a bot first to start building conversation flows." />
             </CardContent>
           </Card>
         </div>

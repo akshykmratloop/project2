@@ -3,8 +3,33 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/com
 import { Button } from '@/components/ui/button';
 import { Sparkles, Brain, Zap, MessageSquare, Settings2, Lightbulb } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { useBots } from '@/hooks/use-bots';
+import { NoBotPrompt } from '@/components/NoBotPrompt';
 
 export default function AICenter() {
+  const { data: bots, isLoading } = useBots();
+
+  if (!isLoading && (!bots || bots.length === 0)) {
+    return (
+      <AppLayout>
+        <div className="space-y-6 animate-fade-in">
+          <div>
+            <h1 className="text-2xl font-display font-bold flex items-center gap-2">
+              <Sparkles className="w-6 h-6 text-primary" />
+              AI Center
+            </h1>
+            <p className="text-muted-foreground">Supercharge your bots with AI capabilities</p>
+          </div>
+          <Card>
+            <CardContent className="py-8">
+              <NoBotPrompt description="Create a bot first to configure AI capabilities and integrations." />
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
+
   return (
     <AppLayout>
       <div className="space-y-6 animate-fade-in">

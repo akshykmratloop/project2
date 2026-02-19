@@ -7,6 +7,8 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Search, MessageSquare, User, Clock, Send } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useBots } from '@/hooks/use-bots';
+import { NoBotPrompt } from '@/components/NoBotPrompt';
 
 interface Conversation {
   id: number;
@@ -24,6 +26,7 @@ const mockConversations: Conversation[] = [
 ];
 
 export default function Inbox() {
+  const { data: bots, isLoading: isBotsLoading } = useBots();
   const [selectedConversation, setSelectedConversation] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -31,6 +34,27 @@ export default function Inbox() {
     c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
     c.lastMessage.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  if (!isBotsLoading && (!bots || bots.length === 0)) {
+    return (
+      <AppLayout>
+        <div className="space-y-6 animate-fade-in">
+          <div>
+            <h2 className="text-2xl font-display font-bold flex items-center gap-2">
+              <MessageSquare className="w-6 h-6" />
+              Inbox
+            </h2>
+            <p className="text-muted-foreground">View and manage your conversations</p>
+          </div>
+          <Card>
+            <CardContent className="py-8">
+              <NoBotPrompt description="Create a bot first to start receiving and managing conversations." />
+            </CardContent>
+          </Card>
+        </div>
+      </AppLayout>
+    );
+  }
 
   return (
     <AppLayout>

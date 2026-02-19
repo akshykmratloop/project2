@@ -8,7 +8,8 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Save, ChevronRight, Settings, Users, Palette, Puzzle, MessageCircle, Mail, Bot, ArrowLeft } from 'lucide-react';
+import { Loader2, Save, ChevronRight, Settings, Users, Palette, Puzzle, MessageCircle, Mail, Bot, ArrowLeft, Wrench } from 'lucide-react';
+import { NoBotPrompt } from '@/components/NoBotPrompt';
 import { SiFacebook, SiWhatsapp, SiInstagram, SiTelegram, SiWechat, SiTiktok } from 'react-icons/si';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
@@ -198,10 +199,19 @@ export default function SettingsPage() {
   if (!bots || bots.length === 0) {
     return (
       <AppLayout>
-        <div className="h-[80vh] flex flex-col items-center justify-center text-center">
-          <Bot className="w-16 h-16 text-muted-foreground mb-4" />
-          <h2 className="text-xl font-semibold mb-2">No Bots Yet</h2>
-          <p className="text-muted-foreground">Create a bot first to configure its settings.</p>
+        <div className="space-y-6 animate-fade-in">
+          <div>
+            <h1 className="text-2xl font-display font-bold flex items-center gap-2">
+              <Wrench className="w-6 h-6" />
+              Settings
+            </h1>
+            <p className="text-muted-foreground">Configure your bot settings and integrations</p>
+          </div>
+          <Card>
+            <CardContent className="py-8">
+              <NoBotPrompt description="Create a bot first to configure its settings and integrations." />
+            </CardContent>
+          </Card>
         </div>
       </AppLayout>
     );

@@ -4,6 +4,7 @@ import { queryClient, apiRequest } from '@/lib/queryClient';
 import { buildUrl, api } from '@shared/routes';
 import type { ContactWithIdentities, ContactIdentity, ChannelType, Tag as TagType } from '@shared/types';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { NoBotPrompt } from '@/components/NoBotPrompt';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -566,13 +567,7 @@ export default function Contacts() {
 
           <ScrollArea className="flex-1 p-4">
             {!botId ? (
-              <div className="text-center py-12">
-                <Users className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-50" />
-                <h3 className="text-lg font-medium mb-2">Create a bot first</h3>
-                <p className="text-muted-foreground">
-                  You need to create a bot before you can manage contacts.
-                </p>
-              </div>
+              <NoBotPrompt description="Create a bot first to manage your contacts and subscriber lists." />
             ) : isLoading ? (
               <div className="space-y-3">
                 {[1, 2, 3, 4, 5].map(i => (
