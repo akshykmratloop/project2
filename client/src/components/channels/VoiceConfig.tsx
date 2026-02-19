@@ -15,8 +15,9 @@ import {
   PhoneForwarded, PhoneOff, Clock, Users,
   Headphones, Mic, Globe, Shield, ExternalLink,
   CheckCircle2, AlertTriangle, Copy, MessageSquare,
-  Zap, BotMessageSquare, Star
+  Zap, BotMessageSquare, Star, ArrowRight
 } from 'lucide-react';
+import { useLocation } from 'wouter';
 import { SiTwilio, SiVonage, SiAsterisk, SiCisco } from 'react-icons/si';
 
 interface VoiceConfigProps {
@@ -44,6 +45,7 @@ const ivrPlatforms = [
 
 export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigProps) {
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const [selectedPlatform, setSelectedPlatform] = useState(bot?.voicePlatform || 'chatterbox');
   const [activeTab, setActiveTab] = useState('platform');
@@ -319,6 +321,18 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
                   </div>
                 </div>
               </button>
+
+              {selectedPlatform === 'chatterbox' && (
+                <Button
+                  className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white"
+                  onClick={() => setLocation('/voice/dashboard')}
+                  data-testid="button-open-vocalflow"
+                >
+                  <Mic className="w-4 h-4 mr-2" />
+                  Open VocalFlow
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              )}
 
               <div className="relative">
                 <div className="absolute inset-0 flex items-center">

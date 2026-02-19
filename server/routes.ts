@@ -1719,5 +1719,266 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
+  // ============================================
+  // VocalFlow - Voice/IVR Module Routes
+  // ============================================
+  const { VoiceCall, VoiceAgent, VoiceFlow, VoiceCampaign } = await import("@shared/schema.js");
+
+  // Voice Dashboard - aggregated stats
+  app.get('/api/voice/dashboard', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const botId = req.query.botId;
+      const filter = { userId };
+      if (botId) filter.botId = botId;
+
+      const totalCalls = await VoiceCall.countDocuments(filter);
+      const completedCalls = await VoiceCall.countDocuments({ ...filter, status: 'completed' });
+      const failedCalls = await VoiceCall.countDocuments({ ...filter, status: { $in: ['failed', 'busy', 'no-answer'] } });
+
+      const agents = await VoiceAgent.find({ userId, isActive: true });
+      const totalAgents = agents.length;
+      const onlineAgents = agents.filter(a => ['online', 'on-call', 'busy'].includes(a.status)).length;
+
+      const durationAgg = await VoiceCall.aggregate([
+        { $match: { ...filter, status: 'completed', duration: { $gt: 0 } } },
+        { $group: { _id: null, avgDuration: { $avg: '$duration' }, totalDuration: { $sum: '$duration' } } }
+      ]);
+      const avgDuration = durationAgg[0]?.avgDuration || 0;
+      const totalDuration = durationAgg[0]?.totalDuration || 0;
+
+      const connectRate = totalCalls > 0 ? Math.round((completedCalls / totalCalls) * 100) : 0;
+
+      const activeCampaigns = await VoiceCampaign.countDocuments({ ...filter, status: 'running' });
+      const activeFlows = await VoiceFlow.countDocuments({ userId, status: 'active' });
+
+      const recentCalls = await VoiceCall.find(filter)
+        .sort({ createdAt: -1 })
+        .limit(10)
+        .lean();
+
+      const sentimentAgg = await VoiceCall.aggregate([
+        { $match: { ...filter, sentiment: { $ne: 'unknown' } } },
+        { $group: { _id: '$sentiment', count: { $sum: 1 } } }
+      ]);
+      const sentimentBreakdown = {};
+      sentimentAgg.forEach(s => { sentimentBreakdown[s._id] = s.count; });
+
+      const hourlyAgg = await VoiceCall.aggregate([
+        { $match: filter },
+        { $group: { _id: { $hour: '$createdAt' }, count: { $sum: 1 } } },
+        { $sort: { '_id': 1 } }
+      ]);
+
+      res.json({
+        totalCalls,
+        completedCalls,
+        failedCalls,
+        connectRate,
+        avgDuration: Math.round(avgDuration),
+        totalDuration,
+        totalAgents,
+        onlineAgents,
+        activeCampaigns,
+        activeFlows,
+        recentCalls,
+        sentimentBreakdown,
+        hourlyDistribution: hourlyAgg.map(h => ({ hour: h._id, count: h.count }))
+      });
+    } catch (err) {
+      console.error('Voice dashboard error:', err);
+      res.status(500).json({ message: 'Failed to load dashboard' });
+    }
+  });
+
+  // Voice Calls CRUD
+  app.get('/api/voice/calls', isAuthenticated, async (req, res) => {
+    const userId = req.user.id;
+    const { botId, status, direction, limit = 50, offset = 0 } = req.query;
+    const filter = { userId };
+    if (botId) filter.botId = botId;
+    if (status) filter.status = status;
+    if (direction) filter.direction = direction;
+    const calls = await VoiceCall.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(Number(offset))
+      .limit(Number(limit))
+      .lean();
+    const total = await VoiceCall.countDocuments(filter);
+    res.json({ calls, total });
+  });
+
+  app.post('/api/voice/calls', isAuthenticated, async (req, res) => {
+    const userId = req.user.id;
+    const call = await VoiceCall.create({ ...req.body, userId });
+    res.status(201).json(call);
+  });
+
+  app.patch('/api/voice/calls/:id', isAuthenticated, async (req, res) => {
+    const call = await VoiceCall.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!call) return res.status(404).json({ message: 'Call not found' });
+    res.json(call);
+  });
+
+  // Voice Agents CRUD
+  app.get('/api/voice/agents', isAuthenticated, async (req, res) => {
+    const userId = req.user.id;
+    const filter = { userId };
+    if (req.query.botId) filter.botId = req.query.botId;
+    const agents = await VoiceAgent.find(filter).sort({ createdAt: -1 }).lean();
+    res.json(agents);
+  });
+
+  app.post('/api/voice/agents', isAuthenticated, async (req, res) => {
+    const userId = req.user.id;
+    const agent = await VoiceAgent.create({ ...req.body, userId });
+    res.status(201).json(agent);
+  });
+
+  app.patch('/api/voice/agents/:id', isAuthenticated, async (req, res) => {
+    const agent = await VoiceAgent.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!agent) return res.status(404).json({ message: 'Agent not found' });
+    res.json(agent);
+  });
+
+  app.delete('/api/voice/agents/:id', isAuthenticated, async (req, res) => {
+    await VoiceAgent.findByIdAndDelete(req.params.id);
+    res.status(204).send();
+  });
+
+  // Voice Flows CRUD
+  app.get('/api/voice/flows', isAuthenticated, async (req, res) => {
+    const userId = req.user.id;
+    const filter = { userId };
+    if (req.query.botId) filter.botId = req.query.botId;
+    const flows = await VoiceFlow.find(filter).sort({ createdAt: -1 }).lean();
+    res.json(flows);
+  });
+
+  app.post('/api/voice/flows', isAuthenticated, async (req, res) => {
+    const userId = req.user.id;
+    const flow = await VoiceFlow.create({ ...req.body, userId });
+    res.status(201).json(flow);
+  });
+
+  app.get('/api/voice/flows/:id', isAuthenticated, async (req, res) => {
+    const flow = await VoiceFlow.findById(req.params.id).lean();
+    if (!flow) return res.status(404).json({ message: 'Flow not found' });
+    res.json(flow);
+  });
+
+  app.patch('/api/voice/flows/:id', isAuthenticated, async (req, res) => {
+    const flow = await VoiceFlow.findByIdAndUpdate(req.params.id, { ...req.body, updatedAt: new Date() }, { new: true });
+    if (!flow) return res.status(404).json({ message: 'Flow not found' });
+    res.json(flow);
+  });
+
+  app.delete('/api/voice/flows/:id', isAuthenticated, async (req, res) => {
+    await VoiceFlow.findByIdAndDelete(req.params.id);
+    res.status(204).send();
+  });
+
+  // Voice Campaigns CRUD
+  app.get('/api/voice/campaigns', isAuthenticated, async (req, res) => {
+    const userId = req.user.id;
+    const filter = { userId };
+    if (req.query.botId) filter.botId = req.query.botId;
+    const campaigns = await VoiceCampaign.find(filter).sort({ createdAt: -1 }).lean();
+    res.json(campaigns);
+  });
+
+  app.post('/api/voice/campaigns', isAuthenticated, async (req, res) => {
+    const userId = req.user.id;
+    const campaign = await VoiceCampaign.create({ ...req.body, userId });
+    res.status(201).json(campaign);
+  });
+
+  app.get('/api/voice/campaigns/:id', isAuthenticated, async (req, res) => {
+    const campaign = await VoiceCampaign.findById(req.params.id).lean();
+    if (!campaign) return res.status(404).json({ message: 'Campaign not found' });
+    res.json(campaign);
+  });
+
+  app.patch('/api/voice/campaigns/:id', isAuthenticated, async (req, res) => {
+    const campaign = await VoiceCampaign.findByIdAndUpdate(req.params.id, { ...req.body, updatedAt: new Date() }, { new: true });
+    if (!campaign) return res.status(404).json({ message: 'Campaign not found' });
+    res.json(campaign);
+  });
+
+  app.delete('/api/voice/campaigns/:id', isAuthenticated, async (req, res) => {
+    await VoiceCampaign.findByIdAndDelete(req.params.id);
+    res.status(204).send();
+  });
+
+  // Voice Analytics - aggregated data over time periods
+  app.get('/api/voice/analytics', isAuthenticated, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const { botId, period = '7d' } = req.query;
+      const filter = { userId };
+      if (botId) filter.botId = botId;
+
+      let startDate = new Date();
+      if (period === '24h') startDate.setHours(startDate.getHours() - 24);
+      else if (period === '7d') startDate.setDate(startDate.getDate() - 7);
+      else if (period === '30d') startDate.setDate(startDate.getDate() - 30);
+      else if (period === '90d') startDate.setDate(startDate.getDate() - 90);
+      filter.createdAt = { $gte: startDate };
+
+      const dailyAgg = await VoiceCall.aggregate([
+        { $match: filter },
+        { $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          totalCalls: { $sum: 1 },
+          completed: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] } },
+          failed: { $sum: { $cond: [{ $in: ['$status', ['failed', 'busy', 'no-answer']] }, 1, 0] } },
+          avgDuration: { $avg: '$duration' },
+          totalDuration: { $sum: '$duration' },
+          inbound: { $sum: { $cond: [{ $eq: ['$direction', 'inbound'] }, 1, 0] } },
+          outbound: { $sum: { $cond: [{ $eq: ['$direction', 'outbound'] }, 1, 0] } }
+        }},
+        { $sort: { _id: 1 } }
+      ]);
+
+      const statusAgg = await VoiceCall.aggregate([
+        { $match: filter },
+        { $group: { _id: '$status', count: { $sum: 1 } } }
+      ]);
+
+      const directionAgg = await VoiceCall.aggregate([
+        { $match: filter },
+        { $group: { _id: '$direction', count: { $sum: 1 } } }
+      ]);
+
+      const sentimentAgg = await VoiceCall.aggregate([
+        { $match: { ...filter, sentiment: { $ne: 'unknown' } } },
+        { $group: { _id: '$sentiment', count: { $sum: 1 } } }
+      ]);
+
+      const agentPerformance = await VoiceCall.aggregate([
+        { $match: { ...filter, agentId: { $ne: null } } },
+        { $group: {
+          _id: '$agentId',
+          agentName: { $first: '$agentName' },
+          totalCalls: { $sum: 1 },
+          avgDuration: { $avg: '$duration' },
+          completed: { $sum: { $cond: [{ $eq: ['$status', 'completed'] }, 1, 0] } }
+        }},
+        { $sort: { totalCalls: -1 } }
+      ]);
+
+      res.json({
+        daily: dailyAgg,
+        statusBreakdown: statusAgg,
+        directionBreakdown: directionAgg,
+        sentimentBreakdown: sentimentAgg,
+        agentPerformance
+      });
+    } catch (err) {
+      console.error('Voice analytics error:', err);
+      res.status(500).json({ message: 'Failed to load analytics' });
+    }
+  });
+
   return httpServer;
 }

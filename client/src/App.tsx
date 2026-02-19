@@ -19,6 +19,11 @@ import ToolConfiguration from "@/pages/ToolConfiguration";
 import LandingPage from "@/pages/LandingPage";
 import AuthPage from "@/pages/AuthPage";
 import LogoShowcase from "@/pages/LogoShowcase";
+import VoiceDashboard from "@/pages/voice/VoiceDashboard";
+import VoiceFlowBuilder from "@/pages/voice/VoiceFlowBuilder";
+import VoiceCampaigns from "@/pages/voice/VoiceCampaigns";
+import VoiceSoftphone from "@/pages/voice/VoiceSoftphone";
+import VoiceAnalytics from "@/pages/voice/VoiceAnalytics";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 
@@ -61,6 +66,11 @@ function Router() {
       <Route path="/settings" component={Settings} />
       <Route path="/bot/:id/flow/:flowId" component={BotBuilder} />
       <Route path="/bot/:id/settings" component={BotSettings} />
+      <Route path="/voice/dashboard" component={VoiceDashboard} />
+      <Route path="/voice/flow-builder" component={VoiceFlowBuilder} />
+      <Route path="/voice/campaigns" component={VoiceCampaigns} />
+      <Route path="/voice/softphone" component={VoiceSoftphone} />
+      <Route path="/voice/analytics" component={VoiceAnalytics} />
       <Route component={NotFound} />
     </Switch>
   );
