@@ -267,6 +267,8 @@ export default function AuthPage() {
           <CardContent className="pt-6">
             {mode === 'login' && (
               <>
+                <SocialButtons />
+                <Divider />
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="email">Email</Label>
@@ -331,6 +333,8 @@ export default function AuthPage() {
 
             {mode === 'register' && (
               <>
+                <SocialButtons />
+                <Divider />
                 <form onSubmit={handleRegister} className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-2">
