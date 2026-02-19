@@ -17,6 +17,7 @@ import Flows from "@/pages/Flows";
 import Tools from "@/pages/Tools";
 import ToolConfiguration from "@/pages/ToolConfiguration";
 import LandingPage from "@/pages/LandingPage";
+import AuthPage from "@/pages/AuthPage";
 import LogoShowcase from "@/pages/LogoShowcase";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -32,18 +33,20 @@ function Router() {
     );
   }
 
-  // If not logged in, show landing page for root
   if (!user) {
     return (
       <Switch>
         <Route path="/" component={LandingPage} />
+        <Route path="/login" component={AuthPage} />
+        <Route path="/register" component={AuthPage} />
+        <Route path="/forgot-password" component={AuthPage} />
+        <Route path="/reset-password" component={AuthPage} />
         <Route path="/logo" component={LogoShowcase} />
         <Route component={NotFound} />
       </Switch>
     );
   }
 
-  // Logged in routes
   return (
     <Switch>
       <Route path="/" component={Analytics} />

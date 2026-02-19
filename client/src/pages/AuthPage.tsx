@@ -1,0 +1,542 @@
+import { useState } from 'react';
+import { useLocation } from 'wouter';
+import { useMutation } from '@tanstack/react-query';
+import { queryClient } from '@/lib/queryClient';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { useToast } from '@/hooks/use-toast';
+import { MessageSquare, Eye, EyeOff, Mail, Lock, User, ArrowLeft, Loader2, Monitor } from 'lucide-react';
+import { SiGoogle, SiApple } from 'react-icons/si';
+
+type AuthMode = 'login' | 'register' | 'forgot-password' | 'reset-password';
+
+export default function AuthPage() {
+  const [mode, setMode] = useState<AuthMode>('login');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [resetToken, setResetToken] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const { toast } = useToast();
+  const [, setLocation] = useLocation();
+
+  const loginMutation = useMutation({
+    mutationFn: async (data: { email: string; password: string }) => {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Login failed');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+      setLocation('/');
+    },
+    onError: (err: Error) => {
+      toast({ title: 'Login failed', description: err.message, variant: 'destructive' });
+    },
+  });
+
+  const registerMutation = useMutation({
+    mutationFn: async (data: { email: string; password: string; firstName: string; lastName: string }) => {
+      const res = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Registration failed');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+      setLocation('/');
+    },
+    onError: (err: Error) => {
+      toast({ title: 'Registration failed', description: err.message, variant: 'destructive' });
+    },
+  });
+
+  const forgotPasswordMutation = useMutation({
+    mutationFn: async (data: { email: string }) => {
+      const res = await fetch('/api/auth/forgot-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to send reset link');
+      }
+      return res.json();
+    },
+    onSuccess: (data) => {
+      toast({ title: 'Check your email', description: data.message });
+    },
+    onError: (err: Error) => {
+      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+    },
+  });
+
+  const resetPasswordMutation = useMutation({
+    mutationFn: async (data: { token: string; password: string }) => {
+      const res = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Failed to reset password');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({ title: 'Password reset', description: 'Your password has been reset. You can now log in.' });
+      setMode('login');
+      setResetToken('');
+      setNewPassword('');
+    },
+    onError: (err: Error) => {
+      toast({ title: 'Error', description: err.message, variant: 'destructive' });
+    },
+  });
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    loginMutation.mutate({ email, password });
+  };
+
+  const handleRegister = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (password !== confirmPassword) {
+      toast({ title: 'Error', description: 'Passwords do not match', variant: 'destructive' });
+      return;
+    }
+    registerMutation.mutate({ email, password, firstName, lastName });
+  };
+
+  const handleForgotPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    forgotPasswordMutation.mutate({ email });
+  };
+
+  const handleResetPassword = (e: React.FormEvent) => {
+    e.preventDefault();
+    resetPasswordMutation.mutate({ token: resetToken, password: newPassword });
+  };
+
+  const handleSocialLogin = (provider: string) => {
+    window.location.href = `/api/auth/${provider}`;
+  };
+
+  const SocialButtons = () => (
+    <div className="space-y-3">
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full h-11 gap-3 font-medium"
+        onClick={() => handleSocialLogin('google')}
+        data-testid="button-login-google"
+      >
+        <SiGoogle className="w-4 h-4 text-[#4285F4]" />
+        Continue with Google
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full h-11 gap-3 font-medium"
+        onClick={() => handleSocialLogin('microsoft')}
+        data-testid="button-login-microsoft"
+      >
+        <Monitor className="w-4 h-4 text-[#00BCF2]" />
+        Continue with Microsoft
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full h-11 gap-3 font-medium"
+        onClick={() => handleSocialLogin('apple')}
+        data-testid="button-login-apple"
+      >
+        <SiApple className="w-4 h-4" />
+        Continue with Apple
+      </Button>
+    </div>
+  );
+
+  const Divider = () => (
+    <div className="relative my-6">
+      <div className="absolute inset-0 flex items-center">
+        <span className="w-full border-t border-border" />
+      </div>
+      <div className="relative flex justify-center text-xs uppercase">
+        <span className="bg-card px-3 text-muted-foreground">or</span>
+      </div>
+    </div>
+  );
+
+  const PasswordField = ({
+    id,
+    value,
+    onChange,
+    show,
+    onToggle,
+    label,
+    placeholder = "Enter your password",
+    testId,
+  }: {
+    id: string;
+    value: string;
+    onChange: (v: string) => void;
+    show: boolean;
+    onToggle: () => void;
+    label: string;
+    placeholder?: string;
+    testId: string;
+  }) => (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input
+          id={id}
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="pl-10 pr-10"
+          required
+          data-testid={testId}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+          onClick={onToggle}
+          tabIndex={-1}
+          data-testid={`button-toggle-${id}`}
+        >
+          {show ? <EyeOff className="w-4 h-4 text-muted-foreground" /> : <Eye className="w-4 h-4 text-muted-foreground" />}
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px]" />
+        <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-purple-500/5 rounded-full blur-[100px]" />
+      </div>
+
+      <div className="w-full max-w-md relative z-10">
+        <div className="text-center mb-8">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <MessageSquare className="w-8 h-8 text-primary fill-primary/20" />
+            <span className="text-2xl font-bold text-foreground">
+              Chatter-Box<span className="text-muted-foreground">.ai</span>
+            </span>
+          </div>
+          <p className="text-muted-foreground text-sm">
+            {mode === 'login' && 'Sign in to your account'}
+            {mode === 'register' && 'Create your account'}
+            {mode === 'forgot-password' && 'Reset your password'}
+            {mode === 'reset-password' && 'Enter your new password'}
+          </p>
+        </div>
+
+        <Card>
+          <CardContent className="pt-6">
+            {mode === 'login' && (
+              <>
+                <SocialButtons />
+                <Divider />
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        id="email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="name@example.com"
+                        className="pl-10"
+                        required
+                        data-testid="input-email"
+                      />
+                    </div>
+                  </div>
+                  <PasswordField
+                    id="password"
+                    value={password}
+                    onChange={setPassword}
+                    show={showPassword}
+                    onToggle={() => setShowPassword(!showPassword)}
+                    label="Password"
+                    testId="input-password"
+                  />
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      className="text-sm text-primary hover:underline"
+                      onClick={() => { setMode('forgot-password'); setEmail(''); }}
+                      data-testid="link-forgot-password"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={loginMutation.isPending}
+                    data-testid="button-login"
+                  >
+                    {loginMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    ) : null}
+                    Sign In
+                  </Button>
+                </form>
+                <p className="text-center text-sm text-muted-foreground mt-6">
+                  Don't have an account?{' '}
+                  <button
+                    type="button"
+                    className="text-primary font-semibold hover:underline"
+                    onClick={() => { setMode('register'); setEmail(''); setPassword(''); }}
+                    data-testid="link-register"
+                  >
+                    Sign up
+                  </button>
+                </p>
+              </>
+            )}
+
+            {mode === 'register' && (
+              <>
+                <SocialButtons />
+                <Divider />
+                <form onSubmit={handleRegister} className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="firstName">First name</Label>
+                      <div className="relative">
+                        <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input
+                          id="firstName"
+                          value={firstName}
+                          onChange={(e) => setFirstName(e.target.value)}
+                          placeholder="John"
+                          className="pl-10"
+                          data-testid="input-first-name"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="lastName">Last name</Label>
+                      <Input
+                        id="lastName"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder="Doe"
+                        data-testid="input-last-name"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="register-email">Email</Label>
+                    <div className="relative">
+                      <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                      <Input
+                        id="register-email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="name@example.com"
+                        className="pl-10"
+                        required
+                        data-testid="input-register-email"
+                      />
+                    </div>
+                  </div>
+                  <PasswordField
+                    id="register-password"
+                    value={password}
+                    onChange={setPassword}
+                    show={showPassword}
+                    onToggle={() => setShowPassword(!showPassword)}
+                    label="Password"
+                    placeholder="Min 6 characters"
+                    testId="input-register-password"
+                  />
+                  <PasswordField
+                    id="confirm-password"
+                    value={confirmPassword}
+                    onChange={setConfirmPassword}
+                    show={showConfirmPassword}
+                    onToggle={() => setShowConfirmPassword(!showConfirmPassword)}
+                    label="Confirm password"
+                    placeholder="Re-enter your password"
+                    testId="input-confirm-password"
+                  />
+                  <Button
+                    type="submit"
+                    className="w-full"
+                    disabled={registerMutation.isPending}
+                    data-testid="button-register"
+                  >
+                    {registerMutation.isPending ? (
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                    ) : null}
+                    Create Account
+                  </Button>
+                </form>
+                <p className="text-center text-sm text-muted-foreground mt-6">
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    className="text-primary font-semibold hover:underline"
+                    onClick={() => { setMode('login'); setEmail(''); setPassword(''); setConfirmPassword(''); }}
+                    data-testid="link-sign-in"
+                  >
+                    Sign in
+                  </button>
+                </p>
+              </>
+            )}
+
+            {mode === 'forgot-password' && (
+              <form onSubmit={handleForgotPassword} className="space-y-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setMode('login')}
+                    data-testid="button-back-to-login"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </Button>
+                  <span className="font-semibold text-foreground">Forgot password</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Enter the email address associated with your account and we'll send you a link to reset your password.
+                </p>
+                <div className="space-y-2">
+                  <Label htmlFor="forgot-email">Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                    <Input
+                      id="forgot-email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="name@example.com"
+                      className="pl-10"
+                      required
+                      data-testid="input-forgot-email"
+                    />
+                  </div>
+                </div>
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={forgotPasswordMutation.isPending}
+                  data-testid="button-send-reset"
+                >
+                  {forgotPasswordMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : null}
+                  Send Reset Link
+                </Button>
+                <p className="text-center text-sm text-muted-foreground mt-4">
+                  Have a reset code?{' '}
+                  <button
+                    type="button"
+                    className="text-primary font-semibold hover:underline"
+                    onClick={() => setMode('reset-password')}
+                    data-testid="link-enter-reset-code"
+                  >
+                    Enter reset code
+                  </button>
+                </p>
+              </form>
+            )}
+
+            {mode === 'reset-password' && (
+              <form onSubmit={handleResetPassword} className="space-y-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setMode('forgot-password')}
+                    data-testid="button-back-to-forgot"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </Button>
+                  <span className="font-semibold text-foreground">Reset password</span>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="reset-token">Reset code</Label>
+                  <Input
+                    id="reset-token"
+                    value={resetToken}
+                    onChange={(e) => setResetToken(e.target.value)}
+                    placeholder="Paste your reset code"
+                    required
+                    data-testid="input-reset-token"
+                  />
+                </div>
+                <PasswordField
+                  id="new-password"
+                  value={newPassword}
+                  onChange={setNewPassword}
+                  show={showNewPassword}
+                  onToggle={() => setShowNewPassword(!showNewPassword)}
+                  label="New password"
+                  placeholder="Min 6 characters"
+                  testId="input-new-password"
+                />
+                <Button
+                  type="submit"
+                  className="w-full"
+                  disabled={resetPasswordMutation.isPending}
+                  data-testid="button-reset-password"
+                >
+                  {resetPasswordMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : null}
+                  Reset Password
+                </Button>
+              </form>
+            )}
+          </CardContent>
+        </Card>
+
+        <p className="text-center text-xs text-muted-foreground mt-6">
+          By continuing, you agree to our Terms of Service and Privacy Policy.
+        </p>
+      </div>
+    </div>
+  );
+}

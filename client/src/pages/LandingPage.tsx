@@ -21,11 +21,16 @@ export default function LandingPage() {
                 <Button>Go to Dashboard</Button>
               </Link>
             ) : (
-              <a href="/api/login">
-                <Button className="font-semibold shadow-lg shadow-primary/25">
-                  Get Started
-                </Button>
-              </a>
+              <div className="flex items-center gap-3">
+                <Link href="/login">
+                  <Button variant="outline">Sign In</Button>
+                </Link>
+                <Link href="/register">
+                  <Button className="font-semibold shadow-lg shadow-primary/25">
+                    Get Started
+                  </Button>
+                </Link>
+              </div>
             )}
           </div>
         </div>
@@ -52,12 +57,12 @@ export default function LandingPage() {
               Design complex conversation flows with a drag-and-drop builder. Integrate OpenAI to make your bots truly intelligent. No coding required.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <a href={user ? "/" : "/api/login"}>
+              <Link href={user ? "/" : "/register"}>
                 <Button size="lg" className="h-14 px-8 text-lg rounded-full shadow-xl shadow-primary/20 hover:scale-105 transition-transform">
                   Start Building Free
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Button>
-              </a>
+              </Link>
               <Button size="lg" variant="outline" className="h-14 px-8 text-lg rounded-full border-2">
                 View Demo
               </Button>
