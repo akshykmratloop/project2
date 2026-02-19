@@ -212,6 +212,42 @@ const botSchema = new Schema({
   tiktokLiveAutoReply: { type: Array, default: [] },
   tiktokMentionAutoReply: String,
 
+  // Voice / IVR Channel Settings
+  voiceEnabled: { type: Boolean, default: false },
+  voicePlatform: { type: String, default: 'chatterbox' },
+  voicePhoneNumber: String,
+  voiceWelcomeMessage: { type: String, default: 'Thank you for calling. Please listen to the following options.' },
+  voiceType: { type: String, default: 'alice' },
+  voiceLanguage: { type: String, default: 'en-US' },
+  voiceWelcomeFlowId: Number,
+  voiceRecordCalls: { type: Boolean, default: false },
+  voiceTranscribeEnabled: { type: Boolean, default: false },
+  voiceMaxCallDuration: { type: Number, default: 3600 },
+  voiceFallbackNumber: String,
+  voiceMenuOptions: { type: Array, default: [] },
+
+  // Chatter-Box.ai Native Voice
+  cbVoicePhoneNumber: String,
+  cbApiKey: String,
+  cbAiAssistEnabled: { type: Boolean, default: true },
+  cbSentimentAnalysis: { type: Boolean, default: false },
+  cbSmartRouting: { type: Boolean, default: true },
+  cbQueueMusic: { type: String, default: 'default' },
+
+  // Third-party Voice Provider Credentials
+  twilioAccountSid: String,
+  twilioAuthToken: String,
+  vonageApiKey: String,
+  vonageApiSecret: String,
+  vonageAppId: String,
+  asteriskHost: String,
+  asteriskPort: { type: String, default: '5060' },
+  asteriskUsername: String,
+  asteriskPassword: String,
+  ciscoHost: String,
+  ciscoUsername: String,
+  ciscoPassword: String,
+
   // Third-party Integrations
   integrations: { type: Object, default: {} },
   connectedIntegrations: { type: Array, default: [] },

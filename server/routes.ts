@@ -14,7 +14,14 @@ function sanitizeBot(bot) {
     xApiKey, 
     xApiSecret, 
     xAccessToken, 
-    xAccessSecret, 
+    xAccessSecret,
+    cbApiKey,
+    twilioAccountSid,
+    twilioAuthToken,
+    vonageApiKey,
+    vonageApiSecret,
+    asteriskPassword,
+    ciscoPassword,
     ...safeBotData 
   } = bot;
   

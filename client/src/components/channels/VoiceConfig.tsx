@@ -14,7 +14,8 @@ import {
   Settings2, GitBranch, Volume2, PhoneCall,
   PhoneForwarded, PhoneOff, Clock, Users,
   Headphones, Mic, Globe, Shield, ExternalLink,
-  CheckCircle2, AlertTriangle, Copy
+  CheckCircle2, AlertTriangle, Copy, MessageSquare,
+  Zap, BotMessageSquare, Star
 } from 'lucide-react';
 import { SiTwilio, SiVonage, SiAsterisk, SiCisco } from 'react-icons/si';
 
@@ -34,17 +35,26 @@ interface IVRMenuOption {
 }
 
 const ivrPlatforms = [
-  { id: 'twilio', name: 'Twilio', icon: SiTwilio, color: '#F22F46', description: 'Programmable voice with global reach' },
-  { id: 'vonage', name: 'Vonage', icon: SiVonage, color: '#7B2481', description: 'Communication APIs for voice' },
-  { id: 'asterisk', name: 'Asterisk', icon: SiAsterisk, color: '#F47920', description: 'Open-source telephony platform' },
-  { id: 'cisco', name: 'Cisco', icon: SiCisco, color: '#049FD9', description: 'Enterprise contact center' },
+  { id: 'chatterbox', name: 'Chatter-Box.ai', icon: null, color: '#6366f1', description: 'Our built-in Voice/IVR with AI-powered call handling', featured: true },
+  { id: 'twilio', name: 'Twilio', icon: SiTwilio, color: '#F22F46', description: 'Programmable voice with global reach', featured: false },
+  { id: 'vonage', name: 'Vonage', icon: SiVonage, color: '#7B2481', description: 'Communication APIs for voice', featured: false },
+  { id: 'asterisk', name: 'Asterisk', icon: SiAsterisk, color: '#F47920', description: 'Open-source telephony platform', featured: false },
+  { id: 'cisco', name: 'Cisco', icon: SiCisco, color: '#049FD9', description: 'Enterprise contact center', featured: false },
 ];
 
 export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigProps) {
   const { toast } = useToast();
 
-  const [selectedPlatform, setSelectedPlatform] = useState(bot?.voicePlatform || 'twilio');
+  const [selectedPlatform, setSelectedPlatform] = useState(bot?.voicePlatform || 'chatterbox');
   const [activeTab, setActiveTab] = useState('platform');
+
+  const [cbPhoneNumber, setCbPhoneNumber] = useState(bot?.cbVoicePhoneNumber || '');
+  const [cbApiKey, setCbApiKey] = useState('');
+  const [showCbApiKey, setShowCbApiKey] = useState(false);
+  const [cbAiAssistEnabled, setCbAiAssistEnabled] = useState(bot?.cbAiAssistEnabled ?? true);
+  const [cbSentimentAnalysis, setCbSentimentAnalysis] = useState(bot?.cbSentimentAnalysis ?? false);
+  const [cbSmartRouting, setCbSmartRouting] = useState(bot?.cbSmartRouting ?? true);
+  const [cbQueueMusic, setCbQueueMusic] = useState(bot?.cbQueueMusic || 'default');
 
   const [twilioAccountSid, setTwilioAccountSid] = useState('');
   const [twilioAuthToken, setTwilioAuthToken] = useState('');
@@ -86,7 +96,13 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
 
   useEffect(() => {
     if (bot) {
-      setSelectedPlatform(bot.voicePlatform || 'twilio');
+      setSelectedPlatform(bot.voicePlatform || 'chatterbox');
+      setCbPhoneNumber(bot.cbVoicePhoneNumber || '');
+      setCbApiKey('');
+      setCbAiAssistEnabled(bot.cbAiAssistEnabled ?? true);
+      setCbSentimentAnalysis(bot.cbSentimentAnalysis ?? false);
+      setCbSmartRouting(bot.cbSmartRouting ?? true);
+      setCbQueueMusic(bot.cbQueueMusic || 'default');
       setTwilioPhoneNumber(bot.voicePhoneNumber || '');
       setTwilioAccountSid('');
       setTwilioAuthToken('');
@@ -139,7 +155,6 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
     const data: any = {
       voiceEnabled: true,
       voicePlatform: selectedPlatform,
-      voicePhoneNumber: twilioPhoneNumber,
       voiceWelcomeMessage: welcomeMessage,
       voiceType,
       voiceLanguage: language,
@@ -151,7 +166,15 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
       voiceMenuOptions: menuOptions,
     };
 
-    if (selectedPlatform === 'twilio') {
+    if (selectedPlatform === 'chatterbox') {
+      data.cbVoicePhoneNumber = cbPhoneNumber;
+      if (cbApiKey) data.cbApiKey = cbApiKey;
+      data.cbAiAssistEnabled = cbAiAssistEnabled;
+      data.cbSentimentAnalysis = cbSentimentAnalysis;
+      data.cbSmartRouting = cbSmartRouting;
+      data.cbQueueMusic = cbQueueMusic;
+    } else if (selectedPlatform === 'twilio') {
+      data.voicePhoneNumber = twilioPhoneNumber;
       if (twilioAccountSid) data.twilioAccountSid = twilioAccountSid;
       if (twilioAuthToken) data.twilioAuthToken = twilioAuthToken;
     } else if (selectedPlatform === 'vonage') {
@@ -176,8 +199,6 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
     navigator.clipboard.writeText(`${window.location.origin}/api/webhooks/voice`);
     toast({ title: 'Copied', description: 'Webhook URL copied to clipboard.' });
   };
-
-  const currentPlatform = ivrPlatforms.find(p => p.id === selectedPlatform);
 
   return (
     <div className="space-y-6">
@@ -249,9 +270,67 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
               </CardTitle>
               <CardDescription>Choose your preferred voice telephony provider</CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="space-y-4">
+              {/* Chatter-Box.ai Featured Platform */}
+              <button
+                onClick={() => setSelectedPlatform('chatterbox')}
+                className={`w-full text-left rounded-lg border-2 transition-all ${
+                  selectedPlatform === 'chatterbox'
+                    ? 'border-violet-500 bg-gradient-to-r from-violet-500/10 via-indigo-500/10 to-purple-500/10'
+                    : 'border-border hover-elevate'
+                }`}
+                data-testid="platform-chatterbox"
+              >
+                <div className="p-5">
+                  <div className="flex items-start gap-4">
+                    <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shrink-0">
+                      <BotMessageSquare className="w-7 h-7 text-white" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="font-bold text-lg">Chatter-Box.ai Voice</h4>
+                        <Badge variant="default" className="bg-violet-500 text-white text-xs">Recommended</Badge>
+                        {selectedPlatform === 'chatterbox' && (
+                          <CheckCircle2 className="w-5 h-5 text-violet-500" />
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1">
+                        Our built-in Voice/IVR solution with AI-powered call handling, smart routing, and real-time sentiment analysis
+                      </p>
+                      <div className="flex items-center gap-4 mt-3 flex-wrap">
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Zap className="w-3.5 h-3.5 text-violet-500" />
+                          <span>AI Call Assistant</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Users className="w-3.5 h-3.5 text-violet-500" />
+                          <span>Smart Routing</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Headphones className="w-3.5 h-3.5 text-violet-500" />
+                          <span>Sentiment Analysis</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                          <Star className="w-3.5 h-3.5 text-violet-500" />
+                          <span>No Setup Required</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </button>
+
+              <div className="relative">
+                <div className="absolute inset-0 flex items-center">
+                  <span className="w-full border-t" />
+                </div>
+                <div className="relative flex justify-center text-xs uppercase">
+                  <span className="bg-card px-2 text-muted-foreground">or connect a third-party provider</span>
+                </div>
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
-                {ivrPlatforms.map((platform) => {
+                {ivrPlatforms.filter(p => !p.featured).map((platform) => {
                   const Icon = platform.icon;
                   const isSelected = selectedPlatform === platform.id;
                   return (
@@ -269,7 +348,7 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
                         className="w-12 h-12 rounded-xl flex items-center justify-center"
                         style={{ backgroundColor: `${platform.color}15` }}
                       >
-                        <Icon className="w-6 h-6" style={{ color: platform.color }} />
+                        {Icon && <Icon className="w-6 h-6" style={{ color: platform.color }} />}
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2">
@@ -289,6 +368,160 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
         </TabsContent>
 
         <TabsContent value="credentials" className="mt-4 space-y-4">
+          {selectedPlatform === 'chatterbox' && (
+            <Card className="bg-gradient-to-br from-violet-950 via-indigo-950 to-purple-950 border-violet-700 text-white">
+              <CardHeader className="border-b border-violet-700/50 pb-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center">
+                    <BotMessageSquare className="w-5 h-5 text-white" />
+                  </div>
+                  <span className="font-semibold text-lg">Chatter-Box.ai Voice Configuration</span>
+                </div>
+              </CardHeader>
+              <CardContent className="pt-4 space-y-5">
+                <div className="p-3 rounded-lg bg-violet-500/10 border border-violet-500/30">
+                  <div className="flex items-start gap-2">
+                    <Zap className="w-4 h-4 text-violet-400 mt-0.5 shrink-0" />
+                    <div className="text-sm">
+                      <p className="font-medium text-violet-300">Built-in Platform</p>
+                      <p className="text-violet-400/80">
+                        Our native Voice/IVR connects directly with your Chatter-Box.ai workspace. AI features, analytics, and routing are included automatically.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-violet-300">Phone Number</Label>
+                  <Input
+                    value={cbPhoneNumber}
+                    onChange={(e) => setCbPhoneNumber(e.target.value)}
+                    placeholder="+1234567890"
+                    className="bg-violet-900/50 border-violet-600 text-white font-mono"
+                    data-testid="input-cb-phone"
+                  />
+                  <p className="text-xs text-violet-400/70">Your Chatter-Box.ai assigned phone number</p>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-violet-300">API Key (Optional)</Label>
+                  <div className="relative">
+                    <Input
+                      type={showCbApiKey ? 'text' : 'password'}
+                      value={cbApiKey}
+                      onChange={(e) => setCbApiKey(e.target.value)}
+                      placeholder="cbx_voice_xxxxxxxxxxxxxxxx"
+                      className="bg-violet-900/50 border-violet-600 text-white font-mono pr-10"
+                      data-testid="input-cb-api-key"
+                    />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 text-violet-400 hover:text-white"
+                      onClick={() => setShowCbApiKey(!showCbApiKey)}
+                      data-testid="button-toggle-cb-key"
+                    >
+                      {showCbApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-violet-400/70">Only needed for advanced API access. Standard features work without it.</p>
+                </div>
+
+                <div className="border-t border-violet-700/50 pt-4 space-y-4">
+                  <h4 className="text-sm font-semibold text-violet-300">AI Features</h4>
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-violet-900/30">
+                      <div className="flex items-center gap-3">
+                        <div className="p-1.5 rounded-md bg-violet-500/20">
+                          <BotMessageSquare className="w-4 h-4 text-violet-400" />
+                        </div>
+                        <div>
+                          <h5 className="text-sm font-medium text-white">AI Call Assistant</h5>
+                          <p className="text-xs text-violet-400/70">AI handles common questions before routing to agents</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={cbAiAssistEnabled}
+                        onCheckedChange={setCbAiAssistEnabled}
+                        data-testid="switch-cb-ai-assist"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-violet-900/30">
+                      <div className="flex items-center gap-3">
+                        <div className="p-1.5 rounded-md bg-violet-500/20">
+                          <Headphones className="w-4 h-4 text-violet-400" />
+                        </div>
+                        <div>
+                          <h5 className="text-sm font-medium text-white">Sentiment Analysis</h5>
+                          <p className="text-xs text-violet-400/70">Detect caller emotion and urgency in real-time</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={cbSentimentAnalysis}
+                        onCheckedChange={setCbSentimentAnalysis}
+                        data-testid="switch-cb-sentiment"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between p-3 rounded-lg bg-violet-900/30">
+                      <div className="flex items-center gap-3">
+                        <div className="p-1.5 rounded-md bg-violet-500/20">
+                          <Users className="w-4 h-4 text-violet-400" />
+                        </div>
+                        <div>
+                          <h5 className="text-sm font-medium text-white">Smart Routing</h5>
+                          <p className="text-xs text-violet-400/70">Route calls to the best available agent based on skills and load</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={cbSmartRouting}
+                        onCheckedChange={setCbSmartRouting}
+                        data-testid="switch-cb-routing"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label className="text-violet-300">Queue Hold Music</Label>
+                  <Select value={cbQueueMusic} onValueChange={setCbQueueMusic}>
+                    <SelectTrigger className="bg-violet-900/50 border-violet-600 text-white" data-testid="select-cb-queue-music">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="default">Default (Jazz)</SelectItem>
+                      <SelectItem value="classical">Classical</SelectItem>
+                      <SelectItem value="ambient">Ambient</SelectItem>
+                      <SelectItem value="upbeat">Upbeat</SelectItem>
+                      <SelectItem value="silent">Silent (No Music)</SelectItem>
+                      <SelectItem value="custom">Custom Upload</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="border-t border-violet-700/50 pt-4">
+                  <Label className="text-violet-300 mb-2 block">Webhook URL</Label>
+                  <div className="flex gap-2">
+                    <code className="flex-1 text-xs bg-violet-900/50 px-3 py-2 rounded border border-violet-700 text-green-400 flex items-center">
+                      {window.location.origin}/api/webhooks/voice
+                    </code>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      onClick={copyWebhookUrl}
+                      className="border-violet-600 text-violet-400 hover:text-white"
+                      data-testid="button-copy-cb-webhook"
+                    >
+                      <Copy className="w-4 h-4" />
+                    </Button>
+                  </div>
+                  <p className="text-xs text-violet-400/70 mt-1">Incoming voice calls are automatically routed through this endpoint</p>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           {selectedPlatform === 'twilio' && (
             <Card className="bg-zinc-900 dark:bg-zinc-950 border-zinc-700 text-white">
               <CardHeader className="border-b border-zinc-700 pb-3">
