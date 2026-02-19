@@ -937,6 +937,96 @@ const voiceCampaignSchema = new Schema({
 
 export const VoiceCampaign = mongoose.models.VoiceCampaign || mongoose.model('VoiceCampaign', voiceCampaignSchema);
 
+// SIP Trunk Schema
+const sipTrunkSchema = new Schema({
+  userId: { type: String, required: true },
+  name: { type: String, required: true },
+  provider: { type: String, enum: ['airtel_business', 'jio_enterprise', 'vi_business', 'custom'], required: true },
+  status: { type: String, enum: ['active', 'inactive', 'configuring', 'error'], default: 'configuring' },
+  host: { type: String, required: true },
+  port: { type: Number, default: 5060 },
+  transport: { type: String, enum: ['udp', 'tcp', 'tls'], default: 'udp' },
+  username: String,
+  password: String,
+  realm: String,
+  domain: String,
+  outboundProxy: String,
+  registrationEnabled: { type: Boolean, default: true },
+  registrationInterval: { type: Number, default: 3600 },
+  registrationExpires: { type: Number, default: 3600 },
+  codecPreferences: { type: [String], default: ['G.711 (PCMU)', 'G.711 (PCMA)', 'G.729'] },
+  dtmfMode: { type: String, enum: ['rfc2833', 'inband', 'info'], default: 'rfc2833' },
+  maxChannels: { type: Number, default: 30 },
+  activeChannels: { type: Number, default: 0 },
+  callerIdName: String,
+  callerIdNumber: String,
+  providerConfig: {
+    accountId: String,
+    circuitId: String,
+    region: { type: String, default: 'IN' },
+    supportContact: String,
+    contractId: String,
+    bandwidthMbps: Number,
+    qosEnabled: { type: Boolean, default: true }
+  },
+  lastRegisteredAt: Date,
+  lastErrorMessage: String,
+  notes: String,
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const SIPTrunk = mongoose.models.SIPTrunk || mongoose.model('SIPTrunk', sipTrunkSchema);
+
+// Virtual Number Schema
+const virtualNumberSchema = new Schema({
+  userId: { type: String, required: true },
+  number: { type: String, required: true },
+  displayNumber: String,
+  countryCode: { type: String, default: '+91' },
+  provider: { type: String, enum: ['airtel_business', 'jio_enterprise', 'vi_business', 'custom'], required: true },
+  numberType: { type: String, enum: ['did', 'tollfree', 'mobile', 'landline', 'virtual'], default: 'did' },
+  status: { type: String, enum: ['available', 'assigned', 'reserved', 'porting', 'suspended', 'released'], default: 'available' },
+  sipTrunkId: { type: Schema.Types.ObjectId, ref: 'SIPTrunk' },
+  assignedBotId: String,
+  assignedBotName: String,
+  assignedAgentId: String,
+  assignedAgentName: String,
+  assignedFlowId: String,
+  capabilities: {
+    voice: { type: Boolean, default: true },
+    sms: { type: Boolean, default: false },
+    fax: { type: Boolean, default: false },
+    mms: { type: Boolean, default: false }
+  },
+  routing: {
+    type: { type: String, enum: ['flow', 'agent', 'queue', 'external'], default: 'flow' },
+    destination: String,
+    fallbackNumber: String,
+    ringTimeout: { type: Number, default: 30 },
+    voicemailEnabled: { type: Boolean, default: false }
+  },
+  porting: {
+    status: { type: String, enum: ['none', 'requested', 'pending', 'approved', 'completed', 'rejected'], default: 'none' },
+    requestedAt: Date,
+    completedAt: Date,
+    fromProvider: String,
+    toProvider: String,
+    portingReference: String,
+    notes: String
+  },
+  region: String,
+  city: String,
+  monthlyRate: { type: Number, default: 0 },
+  currency: { type: String, default: 'INR' },
+  tags: { type: [String], default: [] },
+  notes: String,
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const VirtualNumber = mongoose.models.VirtualNumber || mongoose.model('VirtualNumber', virtualNumberSchema);
+
 // Zod validation schemas for API requests
 export const insertBotSchema = z.object({
   name: z.string().min(1),

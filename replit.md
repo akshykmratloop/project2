@@ -37,6 +37,9 @@ Preferred communication style: Simple, everyday language.
   - `contacts`: Unified contact profiles with channel identities
   - `tags`, `customfields`, `triggers`, `webhooks`, `magiclinks`, `dripcampaigns`, `entrypoints`: Automation tools
   - `errorlogs`: Error tracking
+  - `voicecalls`, `voiceagents`, `voiceflows`, `voicecampaigns`: VocalFlow IVR module
+  - `siptrunks`: SIP trunk configurations for Indian telecom providers (Airtel, Jio, Vi)
+  - `virtualnumbers`: Virtual phone number pool with DID, toll-free, and mobile types
 
 ### Multi-Channel Contact System
 The platform uses a unified contact identity system where:

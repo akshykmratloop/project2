@@ -26,6 +26,7 @@ import VoiceSoftphone from "@/pages/voice/VoiceSoftphone";
 import VoiceAnalytics from "@/pages/voice/VoiceAnalytics";
 import VoiceCallLogs from "@/pages/voice/VoiceCallLogs";
 import VoiceSettings from "@/pages/voice/VoiceSettings";
+import VoiceNumbers from "@/pages/voice/VoiceNumbers";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 
@@ -75,6 +76,7 @@ function Router() {
       <Route path="/voice/analytics" component={VoiceAnalytics} />
       <Route path="/voice/call-logs" component={VoiceCallLogs} />
       <Route path="/voice/settings" component={VoiceSettings} />
+      <Route path="/voice/numbers" component={VoiceNumbers} />
       <Route component={NotFound} />
     </Switch>
   );
