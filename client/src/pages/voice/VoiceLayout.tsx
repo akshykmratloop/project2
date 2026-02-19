@@ -10,6 +10,8 @@ import {
   ArrowLeft,
   Mic,
   Circle,
+  ClipboardList,
+  Settings2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -20,7 +22,9 @@ const voiceNavItems = [
   { name: "Flow Builder", href: "/voice/flow-builder", icon: GitBranch },
   { name: "Campaigns", href: "/voice/campaigns", icon: Megaphone },
   { name: "Softphone", href: "/voice/softphone", icon: Phone },
+  { name: "Call Logs", href: "/voice/call-logs", icon: ClipboardList },
   { name: "Analytics", href: "/voice/analytics", icon: BarChart3 },
+  { name: "Settings", href: "/voice/settings", icon: Settings2 },
 ];
 
 export function VoiceLayout({ children }) {
