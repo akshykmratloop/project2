@@ -58,12 +58,7 @@ export default function VoiceAnalytics() {
   const [period, setPeriod] = useState('7d');
 
   const { data: analytics, isLoading } = useQuery({
-    queryKey: ['/api/voice/analytics', period],
-    queryFn: async () => {
-      const res = await fetch(`/api/voice/analytics?period=${period}`, { credentials: 'include' });
-      if (!res.ok) throw new Error('Failed to load analytics');
-      return res.json();
-    },
+    queryKey: [`/api/voice/analytics?period=${period}`],
   });
 
   const totalCalls = analytics?.daily?.reduce((sum, d) => sum + d.totalCalls, 0) || 0;

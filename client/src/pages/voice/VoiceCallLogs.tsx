@@ -105,12 +105,7 @@ export default function VoiceCallLogs() {
   queryParams.set("offset", String(page * PAGE_SIZE));
 
   const { data, isLoading } = useQuery({
-    queryKey: ["/api/voice/calls", statusFilter, directionFilter, search, dateRange, page],
-    queryFn: async () => {
-      const res = await fetch(`/api/voice/calls?${queryParams.toString()}`, { credentials: "include" });
-      if (!res.ok) throw new Error("Failed to load call logs");
-      return res.json();
-    },
+    queryKey: [`/api/voice/calls?${queryParams.toString()}`],
   });
 
   const calls = data?.calls || [];

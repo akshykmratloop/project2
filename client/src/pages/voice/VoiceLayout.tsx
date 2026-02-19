@@ -56,7 +56,7 @@ export function VoiceLayout({ children }) {
                       "flex items-center gap-3 px-4 py-2.5 rounded-lg transition-all duration-200 cursor-pointer group",
                       active
                         ? "bg-primary text-primary-foreground font-medium"
-                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        : "text-muted-foreground hover-elevate"
                     )}
                     data-testid={`voice-nav-${item.name.toLowerCase().replace(/\s+/g, '-')}`}
                   >

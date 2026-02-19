@@ -130,10 +130,10 @@ export default function VoiceSoftphone() {
     queryKey: ['/api/voice/agents'],
   });
 
-  const { data: recentCalls = [], isLoading: callsLoading } = useQuery({
-    queryKey: ['/api/voice/calls', { limit: 20 }],
-    queryFn: () => fetch('/api/voice/calls?limit=20', { credentials: 'include' }).then(r => r.json()),
+  const { data: recentCallsData, isLoading: callsLoading } = useQuery({
+    queryKey: ['/api/voice/calls?limit=20'],
   });
+  const recentCalls = recentCallsData?.calls || [];
 
   const createAgentMutation = useMutation({
     mutationFn: (data) => apiRequest('POST', '/api/voice/agents', data),
