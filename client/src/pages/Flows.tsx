@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
-import type { Flow, FlowFolder, ErrorLog } from '@shared/schema';
+import type { Flow, FlowFolder, ErrorLog } from '@shared/types';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -73,12 +73,12 @@ const channelColors: Record<string, string> = {
 
 type ViewMode = 'list' | 'grid' | 'detail';
 
-function FlowsTab({ botId }: { botId: number }) {
+function FlowsTab({ botId }: { botId: string }) {
   const { toast } = useToast();
   const [, navigate] = useLocation();
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFolder, setSelectedFolder] = useState<number | 'all' | 'unfiled'>('all');
-  const [selectedFlows, setSelectedFlows] = useState<number[]>([]);
+  const [selectedFolder, setSelectedFolder] = useState<string | 'all' | 'unfiled'>('all');
+  const [selectedFlows, setSelectedFlows] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     if (typeof window === 'undefined') return 'list';
     const saved = localStorage.getItem('flows-view-mode');
@@ -93,12 +93,12 @@ function FlowsTab({ botId }: { botId: number }) {
   const [newFolderName, setNewFolderName] = useState('');
   const [newFolderParent, setNewFolderParent] = useState<string>('');
 
-  const [renameDialog, setRenameDialog] = useState<{ open: boolean; flowId: number; name: string }>({ open: false, flowId: 0, name: '' });
-  const [moveDialog, setMoveDialog] = useState<{ open: boolean; flowId: number }>({ open: false, flowId: 0 });
+  const [renameDialog, setRenameDialog] = useState<{ open: boolean; flowId: string; name: string }>({ open: false, flowId: '', name: '' });
+  const [moveDialog, setMoveDialog] = useState<{ open: boolean; flowId: string }>({ open: false, flowId: '' });
   
-  const [folderRenameDialog, setFolderRenameDialog] = useState<{ open: boolean; folderId: number; name: string }>({ open: false, folderId: 0, name: '' });
-  const [folderDeleteDialog, setFolderDeleteDialog] = useState<{ open: boolean; folderId: number; name: string; flowCount: number }>({ open: false, folderId: 0, name: '', flowCount: 0 });
-  const [folderMoveDialog, setFolderMoveDialog] = useState<{ open: boolean; folderId: number }>({ open: false, folderId: 0 });
+  const [folderRenameDialog, setFolderRenameDialog] = useState<{ open: boolean; folderId: string; name: string }>({ open: false, folderId: '', name: '' });
+  const [folderDeleteDialog, setFolderDeleteDialog] = useState<{ open: boolean; folderId: string; name: string; flowCount: number }>({ open: false, folderId: '', name: '', flowCount: 0 });
+  const [folderMoveDialog, setFolderMoveDialog] = useState<{ open: boolean; folderId: string }>({ open: false, folderId: '' });
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -119,7 +119,7 @@ function FlowsTab({ botId }: { botId: number }) {
   });
 
   const createFlowMutation = useMutation({
-    mutationFn: async ({ name, folderId }: { name: string; folderId: number | null }) => {
+    mutationFn: async ({ name, folderId }: { name: string; folderId: string | null }) => {
       const res = await fetch(`/api/bots/${botId}/flows`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -146,7 +146,7 @@ function FlowsTab({ botId }: { botId: number }) {
   });
 
   const updateStatusMutation = useMutation({
-    mutationFn: async ({ flowId, isEnabled }: { flowId: number; isEnabled: boolean }) => {
+    mutationFn: async ({ flowId, isEnabled }: { flowId: string; isEnabled: boolean }) => {
       return apiRequest('PATCH', `/api/flows/${flowId}/status`, { isEnabled });
     },
     onSuccess: () => {
@@ -155,7 +155,7 @@ function FlowsTab({ botId }: { botId: number }) {
   });
 
   const duplicateMutation = useMutation({
-    mutationFn: async (flowId: number) => {
+    mutationFn: async (flowId: string) => {
       return apiRequest('POST', `/api/flows/${flowId}/duplicate`);
     },
     onSuccess: () => {
@@ -165,29 +165,29 @@ function FlowsTab({ botId }: { botId: number }) {
   });
 
   const renameMutation = useMutation({
-    mutationFn: async ({ flowId, name }: { flowId: number; name: string }) => {
+    mutationFn: async ({ flowId, name }: { flowId: string; name: string }) => {
       return apiRequest('PATCH', `/api/flows/${flowId}/rename`, { name });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'flows'] });
       toast({ title: 'Flow renamed' });
-      setRenameDialog({ open: false, flowId: 0, name: '' });
+      setRenameDialog({ open: false, flowId: '', name: '' });
     },
   });
 
   const moveMutation = useMutation({
-    mutationFn: async ({ flowId, folderId }: { flowId: number; folderId: number | null }) => {
+    mutationFn: async ({ flowId, folderId }: { flowId: string; folderId: string | null }) => {
       return apiRequest('PATCH', `/api/flows/${flowId}/folder`, { folderId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'flows'] });
       toast({ title: 'Flow moved' });
-      setMoveDialog({ open: false, flowId: 0 });
+      setMoveDialog({ open: false, flowId: '' });
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: async (flowId: number) => {
+    mutationFn: async (flowId: string) => {
       return apiRequest('DELETE', `/api/flows/${flowId}`);
     },
     onSuccess: () => {
@@ -197,10 +197,10 @@ function FlowsTab({ botId }: { botId: number }) {
   });
 
   const reorderFlowsMutation = useMutation({
-    mutationFn: async (flowIds: number[]) => {
+    mutationFn: async (flowIds: string[]) => {
       return apiRequest('PATCH', `/api/bots/${botId}/flows/reorder`, { flowIds });
     },
-    onMutate: async (flowIds: number[]) => {
+    onMutate: async (flowIds: string[]) => {
       await queryClient.cancelQueries({ queryKey: ['/api/bots', botId, 'flows'] });
       const previousFlows = queryClient.getQueryData<Flow[]>(['/api/bots', botId, 'flows']);
       if (previousFlows) {
@@ -241,7 +241,7 @@ function FlowsTab({ botId }: { botId: number }) {
   };
 
   const createFolderMutation = useMutation({
-    mutationFn: async ({ name, parentId }: { name: string; parentId: number | null }) => {
+    mutationFn: async ({ name, parentId }: { name: string; parentId: string | null }) => {
       return apiRequest('POST', `/api/bots/${botId}/folders`, { name, parentId });
     },
     onSuccess: () => {
@@ -254,25 +254,25 @@ function FlowsTab({ botId }: { botId: number }) {
   });
 
   const renameFolderMutation = useMutation({
-    mutationFn: async ({ folderId, name }: { folderId: number; name: string }) => {
+    mutationFn: async ({ folderId, name }: { folderId: string; name: string }) => {
       return apiRequest('PATCH', `/api/folders/${folderId}`, { name });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'folders'] });
       toast({ title: 'Folder renamed' });
-      setFolderRenameDialog({ open: false, folderId: 0, name: '' });
+      setFolderRenameDialog({ open: false, folderId: '', name: '' });
     },
   });
 
   const deleteFolderMutation = useMutation({
-    mutationFn: async (folderId: number) => {
+    mutationFn: async (folderId: string) => {
       return apiRequest('DELETE', `/api/folders/${folderId}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'folders'] });
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'flows'] });
       toast({ title: 'Folder deleted' });
-      setFolderDeleteDialog({ open: false, folderId: 0, name: '', flowCount: 0 });
+      setFolderDeleteDialog({ open: false, folderId: '', name: '', flowCount: 0 });
       if (selectedFolder === folderDeleteDialog.folderId) {
         setSelectedFolder('all');
       }
@@ -280,21 +280,21 @@ function FlowsTab({ botId }: { botId: number }) {
   });
 
   const moveFolderMutation = useMutation({
-    mutationFn: async ({ folderId, parentId }: { folderId: number; parentId: number | null }) => {
+    mutationFn: async ({ folderId, parentId }: { folderId: string; parentId: string | null }) => {
       return apiRequest('PATCH', `/api/folders/${folderId}`, { parentId });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'folders'] });
       toast({ title: 'Folder moved' });
-      setFolderMoveDialog({ open: false, folderId: 0 });
+      setFolderMoveDialog({ open: false, folderId: '' });
     },
   });
 
   const reorderFoldersMutation = useMutation({
-    mutationFn: async (folderIds: number[]) => {
+    mutationFn: async (folderIds: string[]) => {
       return apiRequest('PATCH', `/api/bots/${botId}/folders/reorder`, { folderIds });
     },
-    onMutate: async (folderIds: number[]) => {
+    onMutate: async (folderIds: string[]) => {
       await queryClient.cancelQueries({ queryKey: ['/api/bots', botId, 'folders'] });
       const previousFolders = queryClient.getQueryData<FlowFolder[]>(['/api/bots', botId, 'folders']);
       if (previousFolders) {
@@ -339,22 +339,22 @@ function FlowsTab({ botId }: { botId: number }) {
     return matchesSearch && matchesFolder;
   }) || [];
 
-  const copyShareLink = (flowId: number) => {
+  const copyShareLink = (flowId: string) => {
     const url = `${window.location.origin}/bot/${botId}/flow/${flowId}`;
     navigator.clipboard.writeText(url);
     toast({ title: 'Link copied to clipboard' });
   };
 
-  const getDefaultFolderId = (): number | null => {
+  const getDefaultFolderId = (): string | null => {
     if (selectedFolder === 'all' || selectedFolder === 'unfiled') return null;
     return selectedFolder;
   };
 
-  const buildFolderTree = (parentId: number | null = null): FlowFolder[] => {
+  const buildFolderTree = (parentId: string | null = null): FlowFolder[] => {
     return folders?.filter(f => f.parentId === parentId) || [];
   };
 
-  const getDescendantIds = (folderId: number): number[] => {
+  const getDescendantIds = (folderId: string): string[] => {
     const children = folders?.filter(f => f.parentId === folderId) || [];
     return children.flatMap(child => [child.id, ...getDescendantIds(child.id)]);
   };
@@ -924,7 +924,7 @@ function FlowsTab({ botId }: { botId: number }) {
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setRenameDialog({ open: false, flowId: 0, name: '' })}>
+            <Button variant="ghost" onClick={() => setRenameDialog({ open: false, flowId: '', name: '' })}>
               Cancel
             </Button>
             <Button 
@@ -980,7 +980,7 @@ function FlowsTab({ botId }: { botId: number }) {
             />
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setFolderRenameDialog({ open: false, folderId: 0, name: '' })}>
+            <Button variant="ghost" onClick={() => setFolderRenameDialog({ open: false, folderId: '', name: '' })}>
               Cancel
             </Button>
             <Button 
@@ -1008,7 +1008,7 @@ function FlowsTab({ botId }: { botId: number }) {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setFolderDeleteDialog({ open: false, folderId: 0, name: '', flowCount: 0 })}>
+            <Button variant="ghost" onClick={() => setFolderDeleteDialog({ open: false, folderId: '', name: '', flowCount: 0 })}>
               Cancel
             </Button>
             <Button 
@@ -1057,7 +1057,7 @@ function FlowsTab({ botId }: { botId: number }) {
   );
 }
 
-function ErrorLogsTab({ botId }: { botId: number }) {
+function ErrorLogsTab({ botId }: { botId: string }) {
   const [channelFilter, setChannelFilter] = useState<string>('all');
   const [page, setPage] = useState(0);
   const limit = 20;
@@ -1084,7 +1084,7 @@ function ErrorLogsTab({ botId }: { botId: number }) {
   const total = data?.total || 0;
   const totalPages = Math.ceil(total / limit);
 
-  const getFlowName = (flowId: number | null) => {
+  const getFlowName = (flowId: string | null) => {
     if (!flowId || !flowsList) return 'Unknown';
     const flow = flowsList.find(f => f.id === flowId);
     return flow?.name || 'Unknown';

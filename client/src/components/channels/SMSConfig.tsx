@@ -26,7 +26,7 @@ import {
   Send,
   Loader2
 } from 'lucide-react';
-import type { Bot, Flow } from '@shared/schema';
+import type { Bot, Flow } from '@shared/types';
 
 interface SMSConfigProps {
   bot: Bot;

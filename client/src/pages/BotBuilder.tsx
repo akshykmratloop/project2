@@ -79,7 +79,7 @@ function getLayoutedElements(nodes: Node[], edges: Edge[], direction = 'TB') {
   return { nodes: newNodes, edges };
 }
 
-function BuilderContent({ botId, flowId }: { botId: number; flowId: number }) {
+function BuilderContent({ botId, flowId }: { botId: string; flowId: string }) {
   const reactFlowWrapper = useRef<HTMLDivElement>(null);
   const [nodes, setNodes, onNodesChange] = useNodesState([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState([]);
@@ -316,8 +316,8 @@ function BuilderContent({ botId, flowId }: { botId: number; flowId: number }) {
 
 export default function BotBuilder() {
   const [, params] = useRoute('/bot/:id/flow/:flowId');
-  const botId = params ? parseInt(params.id) : 0;
-  const flowId = params ? parseInt(params.flowId) : 0;
+  const botId = params?.id || '';
+  const flowId = params?.flowId || '';
 
   return (
     <ReactFlowProvider>

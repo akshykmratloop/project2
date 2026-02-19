@@ -39,8 +39,8 @@ interface Channel {
 
 export default function SettingsPage() {
   const { data: bots, isLoading: isBotsLoading } = useBots();
-  const [selectedBotId, setSelectedBotId] = useState<number | null>(null);
-  const { data: bot, isLoading: isBotLoading } = useBot(selectedBotId || 0);
+  const [selectedBotId, setSelectedBotId] = useState<string | null>(null);
+  const { data: bot, isLoading: isBotLoading } = useBot(selectedBotId || '');
   const { mutate: updateBot, isPending: isSaving } = useUpdateBot();
   const { toast } = useToast();
   

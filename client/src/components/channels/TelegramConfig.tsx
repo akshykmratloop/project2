@@ -32,7 +32,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { SiTelegram } from 'react-icons/si';
-import type { Bot, Flow } from '@shared/schema';
+import type { Bot, Flow } from '@shared/types';
 
 interface TelegramConfigProps {
   bot: Bot;

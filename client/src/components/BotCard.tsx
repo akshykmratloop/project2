@@ -1,4 +1,4 @@
-import type { Bot } from "@shared/schema";
+import type { Bot } from "@shared/types";
 import { Link } from "wouter";
 import { 
   Card, 

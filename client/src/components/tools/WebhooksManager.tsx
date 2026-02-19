@@ -10,10 +10,10 @@ import { Webhook, Plus, Trash2, Copy, Check, Play, Pause, Eye, EyeOff, AlertCirc
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
-import type { Webhook as WebhookType } from '@shared/schema';
+import type { Webhook as WebhookType } from '@shared/types';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -31,8 +31,8 @@ const availableEvents = [
 export default function WebhooksManager() {
   const { toast } = useToast();
   const [showCreateDialog, setShowCreateDialog] = useState(false);
-  const [showSecretFor, setShowSecretFor] = useState<number | null>(null);
-  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [showSecretFor, setShowSecretFor] = useState<string | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedBotId, setSelectedBotId] = useState<string>('');
 
   const [newWebhook, setNewWebhook] = useState({
@@ -72,7 +72,7 @@ export default function WebhooksManager() {
   });
 
   const updateWebhookMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<WebhookType> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<WebhookType> }) => {
       return apiRequest('PATCH', `/api/webhooks/${id}`, data);
     },
     onSuccess: () => {
@@ -85,7 +85,7 @@ export default function WebhooksManager() {
   });
 
   const deleteWebhookMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/webhooks/${id}`);
     },
     onSuccess: () => {
@@ -125,11 +125,11 @@ export default function WebhooksManager() {
     });
   };
 
-  const deleteWebhook = (id: number) => {
+  const deleteWebhook = (id: string) => {
     deleteWebhookMutation.mutate(id);
   };
 
-  const copySecret = async (id: number, secret: string) => {
+  const copySecret = async (id: string, secret: string) => {
     await navigator.clipboard.writeText(secret);
     setCopiedId(id);
     toast({ title: 'Secret copied to clipboard' });

@@ -10,10 +10,10 @@ import { Layers, Plus, Trash2, Edit, Play, Pause, Search, Loader2, Clock, Users,
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
-import type { DripCampaign } from '@shared/schema';
+import type { DripCampaign } from '@shared/types';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -63,7 +63,7 @@ export default function DripCampaignsManager() {
   });
 
   const updateCampaignMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<DripCampaign> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<DripCampaign> }) => {
       return apiRequest('PATCH', `/api/drip-campaigns/${id}`, data);
     },
     onSuccess: () => {
@@ -78,7 +78,7 @@ export default function DripCampaignsManager() {
   });
 
   const deleteCampaignMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/drip-campaigns/${id}`);
     },
     onSuccess: () => {
@@ -127,7 +127,7 @@ export default function DripCampaignsManager() {
     });
   };
 
-  const deleteCampaign = (id: number) => {
+  const deleteCampaign = (id: string) => {
     deleteCampaignMutation.mutate(id);
   };
 

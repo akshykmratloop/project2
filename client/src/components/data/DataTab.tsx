@@ -15,10 +15,10 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/queryClient';
 import { Plus, Tag, Database, Trash2, Edit, Lock, Hash, Calendar, ToggleLeft, List, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { Tag as TagType, CustomFieldDefinition } from '@shared/schema';
+import type { Tag as TagType, CustomFieldDefinition } from '@shared/types';
 
 interface DataTabProps {
-  botId: number;
+  botId: string;
   defaultTab?: 'tags' | 'fields';
 }
 
@@ -98,7 +98,7 @@ export function DataTab({ botId, defaultTab = 'tags' }: DataTabProps) {
   });
 
   const updateTag = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: any }) => apiRequest('PATCH', `/api/tags/${id}`, data),
+    mutationFn: ({ id, data }: { id: string; data: any }) => apiRequest('PATCH', `/api/tags/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'tags'] });
       setIsTagDialogOpen(false);
@@ -110,7 +110,7 @@ export function DataTab({ botId, defaultTab = 'tags' }: DataTabProps) {
   });
 
   const deleteTag = useMutation({
-    mutationFn: (id: number) => apiRequest('DELETE', `/api/tags/${id}`),
+    mutationFn: (id: string) => apiRequest('DELETE', `/api/tags/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'tags'] });
       toast({ title: 'Tag deleted successfully' });
@@ -130,7 +130,7 @@ export function DataTab({ botId, defaultTab = 'tags' }: DataTabProps) {
   });
 
   const updateField = useMutation({
-    mutationFn: ({ id, data }: { id: number; data: any }) => apiRequest('PATCH', `/api/fields/${id}`, data),
+    mutationFn: ({ id, data }: { id: string; data: any }) => apiRequest('PATCH', `/api/fields/${id}`, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'fields'] });
       setIsFieldDialogOpen(false);
@@ -142,7 +142,7 @@ export function DataTab({ botId, defaultTab = 'tags' }: DataTabProps) {
   });
 
   const deleteField = useMutation({
-    mutationFn: (id: number) => apiRequest('DELETE', `/api/fields/${id}`),
+    mutationFn: (id: string) => apiRequest('DELETE', `/api/fields/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/bots', botId, 'fields'] });
       toast({ title: 'Field deleted successfully' });

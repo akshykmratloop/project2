@@ -2,11 +2,11 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 
 export interface Bot {
-  id: number;
+  id: string;
   userId: string;
   name: string;
   description?: string;
-  messengerWelcomeFlowId?: number;
+  messengerWelcomeFlowId?: string;
   messengerGreeting?: string;
   messengerConversationStarters?: any[];
   messengerPersistentMenu?: any[];
@@ -16,11 +16,11 @@ export interface Bot {
   whatsappBusinessAccountId?: string;
   whatsappAccessToken?: string;
   whatsappVerifyToken?: string;
-  whatsappWelcomeFlowId?: number;
+  whatsappWelcomeFlowId?: string;
   whatsappGreeting?: string;
   whatsappQuickReplies?: any[];
   whatsappBusinessProfile?: any;
-  instagramWelcomeFlowId?: number;
+  instagramWelcomeFlowId?: string;
   instagramIcebreakers?: any[];
   instagramStoryReplies?: any[];
   instagramAutoReplyKeywords?: any[];
@@ -47,12 +47,12 @@ export interface Bot {
   webchatAuthorizedDomains?: string[];
   webchatConversationStarters?: any[];
   webchatCustomCss?: string;
-  webchatWelcomeFlowId?: number;
+  webchatWelcomeFlowId?: string;
   smsEnabled?: boolean;
   smsTwilioAccountSid?: string;
   smsTwilioAuthToken?: string;
   smsTwilioPhoneNumber?: string;
-  smsWelcomeFlowId?: number;
+  smsWelcomeFlowId?: string;
   smsWelcomeMessage?: string;
   smsOptInKeywords?: string[];
   smsOptOutKeywords?: string[];
@@ -85,14 +85,14 @@ export interface Bot {
   emailAutoReplyEnabled?: boolean;
   emailAutoReplyMessage?: string;
   emailAutoReplySubject?: string;
-  emailWelcomeFlowId?: number;
+  emailWelcomeFlowId?: string;
   emailTemplates?: any[];
   emailForwardingRules?: any[];
   emailFilters?: any[];
   telegramEnabled?: boolean;
   telegramBotToken?: string;
   telegramBotUsername?: string;
-  telegramWelcomeFlowId?: number;
+  telegramWelcomeFlowId?: string;
   telegramWelcomeMessage?: string;
   telegramCommands?: any[];
   telegramInlineKeyboards?: any[];
@@ -108,7 +108,7 @@ export interface Bot {
   wechatAppSecret?: string;
   wechatToken?: string;
   wechatEncodingAesKey?: string;
-  wechatWelcomeFlowId?: number;
+  wechatWelcomeFlowId?: string;
   wechatWelcomeMessage?: string;
   wechatMenus?: any[];
   wechatAutoReplies?: any[];
@@ -123,7 +123,7 @@ export interface Bot {
   tiktokAccessToken?: string;
   tiktokRefreshToken?: string;
   tiktokOpenId?: string;
-  tiktokWelcomeFlowId?: number;
+  tiktokWelcomeFlowId?: string;
   tiktokAutoReplyEnabled?: boolean;
   tiktokCommentAutoReply?: any[];
   tiktokDmAutoReply?: string;
@@ -155,7 +155,7 @@ export function useBots() {
   });
 }
 
-export function useBot(id: number) {
+export function useBot(id: string) {
   return useQuery<Bot | null>({
     queryKey: [api.bots.get.path, id],
     queryFn: async () => {
@@ -166,7 +166,7 @@ export function useBot(id: number) {
       if (!res.ok) throw new Error("Failed to fetch bot");
       return res.json();
     },
-    enabled: !!id && !isNaN(id),
+    enabled: !!id,
   });
 }
 
@@ -198,7 +198,7 @@ export function useCreateBot() {
 export function useDeleteBot() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       const url = buildUrl(api.bots.delete.path, { id });
       const res = await fetch(url, { 
         method: api.bots.delete.method, 
@@ -218,7 +218,7 @@ export function useDeleteBot() {
 export function useUpdateBot() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<CreateBotRequest> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<CreateBotRequest> }) => {
       const url = buildUrl(api.bots.get.path, { id });
       const res = await fetch(url, {
         method: 'PATCH',

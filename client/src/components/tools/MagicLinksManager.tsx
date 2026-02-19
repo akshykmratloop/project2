@@ -9,16 +9,16 @@ import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import { Copy, Check, Link2, ExternalLink, Plus, Trash2, Loader2, BarChart2, MousePointer, Users } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import type { MagicLink } from '@shared/schema';
+import type { MagicLink } from '@shared/types';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
 export default function MagicLinksManager() {
   const { toast } = useToast();
-  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedBotId, setSelectedBotId] = useState<string>('');
   const [linkName, setLinkName] = useState('');
   const [shortCode, setShortCode] = useState('');
@@ -61,7 +61,7 @@ export default function MagicLinksManager() {
   });
 
   const deleteMagicLinkMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/magic-links/${id}`);
     },
     onSuccess: () => {
@@ -89,7 +89,7 @@ export default function MagicLinksManager() {
     });
   };
 
-  const deleteMagicLink = (id: number) => {
+  const deleteMagicLink = (id: string) => {
     deleteMagicLinkMutation.mutate(id);
   };
 
@@ -97,7 +97,7 @@ export default function MagicLinksManager() {
     return `${window.location.origin}/m/${shortCode}`;
   };
 
-  const copyUrl = async (id: number, shortCode: string) => {
+  const copyUrl = async (id: string, shortCode: string) => {
     await navigator.clipboard.writeText(getMagicLinkUrl(shortCode));
     setCopiedId(id);
     toast({ title: 'Link copied to clipboard!' });

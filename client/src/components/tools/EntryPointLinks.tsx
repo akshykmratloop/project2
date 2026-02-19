@@ -11,10 +11,10 @@ import { Copy, Check, Link, ExternalLink, Plus, Trash2, Loader2, BarChart2 } fro
 import { useToast } from '@/hooks/use-toast';
 import { SiMessenger, SiWhatsapp, SiInstagram, SiTelegram } from 'react-icons/si';
 import { Globe, MessageCircle } from 'lucide-react';
-import type { EntryPoint } from '@shared/schema';
+import type { EntryPoint } from '@shared/types';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
   telegramBotUsername?: string;
 }
@@ -39,7 +39,7 @@ const channelColors: Record<string, string> = {
 
 export default function EntryPointLinks() {
   const { toast } = useToast();
-  const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const [selectedBotId, setSelectedBotId] = useState<string>('');
   const [selectedChannel, setSelectedChannel] = useState<string>('webchat');
   const [linkName, setLinkName] = useState('');
@@ -74,7 +74,7 @@ export default function EntryPointLinks() {
   });
 
   const deleteEntryPointMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/entry-points/${id}`);
     },
     onSuccess: () => {
@@ -145,11 +145,11 @@ export default function EntryPointLinks() {
     });
   };
 
-  const deleteEntryPoint = (id: number) => {
+  const deleteEntryPoint = (id: string) => {
     deleteEntryPointMutation.mutate(id);
   };
 
-  const copyUrl = async (id: number, url: string) => {
+  const copyUrl = async (id: string, url: string) => {
     await navigator.clipboard.writeText(url);
     setCopiedId(id);
     toast({ title: 'URL copied to clipboard!' });

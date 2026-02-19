@@ -33,7 +33,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { SiTiktok } from 'react-icons/si';
-import type { Bot, Flow } from '@shared/schema';
+import type { Bot, Flow } from '@shared/types';
 
 interface TikTokConfigProps {
   bot: Bot;

@@ -11,10 +11,10 @@ import { Database, Plus, Trash2, Edit, Search, Type, Hash, Calendar, ToggleLeft,
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
-import type { CustomFieldDefinition } from '@shared/schema';
+import type { CustomFieldDefinition } from '@shared/types';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -86,7 +86,7 @@ export default function CustomFieldsManager() {
   });
 
   const updateFieldMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: any }) => {
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
       return apiRequest('PATCH', `/api/fields/${id}`, data);
     },
     onSuccess: () => {
@@ -101,7 +101,7 @@ export default function CustomFieldsManager() {
   });
 
   const deleteFieldMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/fields/${id}`);
     },
     onSuccess: () => {
@@ -175,7 +175,7 @@ export default function CustomFieldsManager() {
     });
   };
 
-  const deleteField = (id: number) => {
+  const deleteField = (id: string) => {
     deleteFieldMutation.mutate(id);
   };
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
 import { buildUrl, api } from '@shared/routes';
-import type { ContactWithIdentities, ContactIdentity, ChannelType, Tag as TagType } from '@shared/schema';
+import type { ContactWithIdentities, ContactIdentity, ChannelType, Tag as TagType } from '@shared/types';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -136,7 +136,7 @@ function ContactDetail({
   onUpdate
 }: { 
   contact: ContactWithIdentities;
-  botId: number;
+  botId: string;
   onClose: () => void;
   onUpdate: () => void;
 }) {

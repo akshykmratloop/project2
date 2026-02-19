@@ -28,7 +28,7 @@ interface Channel {
 
 export default function BotSettings() {
   const [, params] = useRoute('/bot/:id/settings');
-  const botId = params ? parseInt(params.id) : 0;
+  const botId = params?.id || '';
   
   const { data: bot, isLoading } = useBot(botId);
   const { mutate: updateBot, isPending: isSaving } = useUpdateBot();

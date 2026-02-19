@@ -31,7 +31,7 @@ import {
   Layers
 } from 'lucide-react';
 import { SiWechat } from 'react-icons/si';
-import type { Bot, Flow } from '@shared/schema';
+import type { Bot, Flow } from '@shared/types';
 
 interface WeChatConfigProps {
   bot: Bot;

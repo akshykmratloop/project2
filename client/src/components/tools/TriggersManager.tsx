@@ -11,10 +11,10 @@ import { Zap, Plus, Trash2, Edit, Play, Pause, Search, Loader2, ArrowRight, Mess
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
-import type { Trigger } from '@shared/schema';
+import type { Trigger } from '@shared/types';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -76,7 +76,7 @@ export default function TriggersManager() {
   });
 
   const updateTriggerMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<Trigger> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<Trigger> }) => {
       return apiRequest('PATCH', `/api/triggers/${id}`, data);
     },
     onSuccess: () => {
@@ -91,7 +91,7 @@ export default function TriggersManager() {
   });
 
   const deleteTriggerMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/triggers/${id}`);
     },
     onSuccess: () => {
@@ -144,7 +144,7 @@ export default function TriggersManager() {
     });
   };
 
-  const deleteTrigger = (id: number) => {
+  const deleteTrigger = (id: string) => {
     deleteTriggerMutation.mutate(id);
   };
 

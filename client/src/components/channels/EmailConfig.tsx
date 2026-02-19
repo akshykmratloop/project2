@@ -29,7 +29,7 @@ import {
   EyeOff
 } from 'lucide-react';
 import { SiGoogle } from 'react-icons/si';
-import type { Bot, Flow } from '@shared/schema';
+import type { Bot, Flow } from '@shared/types';
 
 interface EmailConfigProps {
   bot: Bot;

@@ -10,10 +10,10 @@ import { Tags, Plus, Trash2, Edit, Users, Search, Loader2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { queryClient, apiRequest } from '@/lib/queryClient';
-import type { Tag } from '@shared/schema';
+import type { Tag } from '@shared/types';
 
 interface Bot {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -62,7 +62,7 @@ export default function TagsManager() {
   });
 
   const updateTagMutation = useMutation({
-    mutationFn: async ({ id, data }: { id: number; data: Partial<Tag> }) => {
+    mutationFn: async ({ id, data }: { id: string; data: Partial<Tag> }) => {
       return apiRequest('PATCH', `/api/tags/${id}`, data);
     },
     onSuccess: () => {
@@ -77,7 +77,7 @@ export default function TagsManager() {
   });
 
   const deleteTagMutation = useMutation({
-    mutationFn: async (id: number) => {
+    mutationFn: async (id: string) => {
       return apiRequest('DELETE', `/api/tags/${id}`);
     },
     onSuccess: () => {
@@ -120,7 +120,7 @@ export default function TagsManager() {
     });
   };
 
-  const deleteTag = (id: number) => {
+  const deleteTag = (id: string) => {
     deleteTagMutation.mutate(id);
   };
 

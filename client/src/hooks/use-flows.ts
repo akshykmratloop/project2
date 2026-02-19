@@ -6,7 +6,7 @@ type UpdateFlowData = {
   name?: string;
 };
 
-export function useFlow(botId: number, flowId: number) {
+export function useFlow(botId: string, flowId: string) {
   return useQuery({
     queryKey: ['/api/bots', botId, 'flows', flowId],
     queryFn: async () => {
@@ -16,11 +16,11 @@ export function useFlow(botId: number, flowId: number) {
       if (!res.ok) throw new Error("Failed to fetch flow");
       return res.json();
     },
-    enabled: !!botId && !isNaN(botId) && !!flowId && !isNaN(flowId),
+    enabled: !!botId && !!flowId,
   });
 }
 
-export function useUpdateFlow(botId: number, flowId: number) {
+export function useUpdateFlow(botId: string, flowId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: UpdateFlowData) => {

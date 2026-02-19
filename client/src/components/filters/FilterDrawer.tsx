@@ -11,10 +11,10 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
 import { Filter, X, Tag, Database, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import type { Tag as TagType, CustomFieldDefinition } from '@shared/schema';
+import type { Tag as TagType, CustomFieldDefinition } from '@shared/types';
 
 export interface TagFilter {
-  tagId: number;
+  tagId: string;
   tagName: string;
   tagColor: string;
   include: boolean;

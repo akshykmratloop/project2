@@ -12,7 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { SiMessenger, SiWhatsapp, SiInstagram, SiTelegram, SiWechat, SiTiktok } from 'react-icons/si';
 import { Mail, MessageCircle, Globe } from 'lucide-react';
 interface BotWithComputed {
-  id: number;
+  id: string;
   hasMetaIntegration?: boolean;
   telegramEnabled?: boolean;
   smsEnabled?: boolean;
