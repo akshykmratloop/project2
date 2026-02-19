@@ -34,10 +34,18 @@ export const FOOTPRINT_EVENTS = [
 // User Schema
 const userSchema = new Schema({
   id: { type: String, required: true, unique: true },
-  email: String,
+  email: { type: String, sparse: true },
+  passwordHash: String,
   firstName: String,
   lastName: String,
   profileImageUrl: String,
+  authProvider: { type: String, enum: ['email', 'google', 'microsoft', 'apple', 'replit'], default: 'email' },
+  googleId: { type: String, sparse: true },
+  microsoftId: { type: String, sparse: true },
+  appleId: { type: String, sparse: true },
+  resetToken: String,
+  resetTokenExpiry: Date,
+  emailVerified: { type: Boolean, default: false },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });

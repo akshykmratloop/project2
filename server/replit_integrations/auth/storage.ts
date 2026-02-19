@@ -8,7 +8,10 @@ class AuthStorage {
     return {
       ...obj,
       id: obj.id,
-      _id: undefined
+      _id: undefined,
+      passwordHash: undefined,
+      resetToken: undefined,
+      resetTokenExpiry: undefined,
     };
   }
 
@@ -29,7 +32,10 @@ class AuthStorage {
     return {
       ...obj,
       id: obj.id,
-      _id: undefined
+      _id: undefined,
+      passwordHash: undefined,
+      resetToken: undefined,
+      resetTokenExpiry: undefined,
     };
   }
 }

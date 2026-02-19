@@ -4,6 +4,8 @@ export interface User {
   firstName: string | null;
   lastName: string | null;
   profileImageUrl: string | null;
+  authProvider: 'email' | 'google' | 'microsoft' | 'apple' | 'replit';
+  emailVerified: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -14,4 +16,8 @@ export interface UpsertUser {
   firstName?: string | null;
   lastName?: string | null;
   profileImageUrl?: string | null;
+  authProvider?: string;
+  googleId?: string;
+  microsoftId?: string;
+  appleId?: string;
 }
