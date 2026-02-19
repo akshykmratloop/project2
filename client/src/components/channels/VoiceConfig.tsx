@@ -324,7 +324,7 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
 
               {selectedPlatform === 'chatterbox' && (
                 <Button
-                  className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white"
+                  className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-violet-700"
                   onClick={() => setLocation('/voice/dashboard')}
                   data-testid="button-open-vocalflow"
                 >
