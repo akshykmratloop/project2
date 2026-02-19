@@ -12,6 +12,106 @@ import { SiGoogle, SiApple } from 'react-icons/si';
 
 type AuthMode = 'login' | 'register' | 'forgot-password' | 'reset-password';
 
+function PasswordField({
+  id,
+  value,
+  onChange,
+  show,
+  onToggle,
+  label,
+  placeholder = "Enter your password",
+  testId,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  show: boolean;
+  onToggle: () => void;
+  label: string;
+  placeholder?: string;
+  testId: string;
+}) {
+  return (
+    <div className="space-y-2">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+        <Input
+          id={id}
+          type={show ? 'text' : 'password'}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          className="pl-10 pr-10"
+          required
+          data-testid={testId}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
+          onClick={onToggle}
+          tabIndex={-1}
+          data-testid={`button-toggle-${id}`}
+        >
+          {show ? <EyeOff className="w-4 h-4 text-muted-foreground" /> : <Eye className="w-4 h-4 text-muted-foreground" />}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function SocialButtons({ onSocialLogin }: { onSocialLogin: (provider: string) => void }) {
+  return (
+    <div className="space-y-3">
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full h-11 gap-3 font-medium"
+        onClick={() => onSocialLogin('google')}
+        data-testid="button-login-google"
+      >
+        <SiGoogle className="w-4 h-4 text-[#4285F4]" />
+        Continue with Google
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full h-11 gap-3 font-medium"
+        onClick={() => onSocialLogin('microsoft')}
+        data-testid="button-login-microsoft"
+      >
+        <Monitor className="w-4 h-4 text-[#00BCF2]" />
+        Continue with Microsoft
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        className="w-full h-11 gap-3 font-medium"
+        onClick={() => onSocialLogin('apple')}
+        data-testid="button-login-apple"
+      >
+        <SiApple className="w-4 h-4" />
+        Continue with Apple
+      </Button>
+    </div>
+  );
+}
+
+function Divider() {
+  return (
+    <div className="relative my-6">
+      <div className="absolute inset-0 flex items-center">
+        <span className="w-full border-t border-border" />
+      </div>
+      <div className="relative flex justify-center text-xs uppercase">
+        <span className="bg-card px-3 text-muted-foreground">or</span>
+      </div>
+    </div>
+  );
+}
+
 export default function AuthPage() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [email, setEmail] = useState('');
@@ -146,100 +246,6 @@ export default function AuthPage() {
     window.location.href = `/api/auth/${provider}`;
   };
 
-  const SocialButtons = () => (
-    <div className="space-y-3">
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full h-11 gap-3 font-medium"
-        onClick={() => handleSocialLogin('google')}
-        data-testid="button-login-google"
-      >
-        <SiGoogle className="w-4 h-4 text-[#4285F4]" />
-        Continue with Google
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full h-11 gap-3 font-medium"
-        onClick={() => handleSocialLogin('microsoft')}
-        data-testid="button-login-microsoft"
-      >
-        <Monitor className="w-4 h-4 text-[#00BCF2]" />
-        Continue with Microsoft
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full h-11 gap-3 font-medium"
-        onClick={() => handleSocialLogin('apple')}
-        data-testid="button-login-apple"
-      >
-        <SiApple className="w-4 h-4" />
-        Continue with Apple
-      </Button>
-    </div>
-  );
-
-  const Divider = () => (
-    <div className="relative my-6">
-      <div className="absolute inset-0 flex items-center">
-        <span className="w-full border-t border-border" />
-      </div>
-      <div className="relative flex justify-center text-xs uppercase">
-        <span className="bg-card px-3 text-muted-foreground">or</span>
-      </div>
-    </div>
-  );
-
-  const PasswordField = ({
-    id,
-    value,
-    onChange,
-    show,
-    onToggle,
-    label,
-    placeholder = "Enter your password",
-    testId,
-  }: {
-    id: string;
-    value: string;
-    onChange: (v: string) => void;
-    show: boolean;
-    onToggle: () => void;
-    label: string;
-    placeholder?: string;
-    testId: string;
-  }) => (
-    <div className="space-y-2">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="relative">
-        <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input
-          id={id}
-          type={show ? 'text' : 'password'}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          className="pl-10 pr-10"
-          required
-          data-testid={testId}
-        />
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7"
-          onClick={onToggle}
-          tabIndex={-1}
-          data-testid={`button-toggle-${id}`}
-        >
-          {show ? <EyeOff className="w-4 h-4 text-muted-foreground" /> : <Eye className="w-4 h-4 text-muted-foreground" />}
-        </Button>
-      </div>
-    </div>
-  );
-
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
@@ -267,7 +273,7 @@ export default function AuthPage() {
           <CardContent className="pt-6">
             {mode === 'login' && (
               <>
-                <SocialButtons />
+                <SocialButtons onSocialLogin={handleSocialLogin} />
                 <Divider />
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-2">
@@ -333,7 +339,7 @@ export default function AuthPage() {
 
             {mode === 'register' && (
               <>
-                <SocialButtons />
+                <SocialButtons onSocialLogin={handleSocialLogin} />
                 <Divider />
                 <form onSubmit={handleRegister} className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
