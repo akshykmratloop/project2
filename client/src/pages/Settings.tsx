@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Save, ChevronRight, Settings, Users, Palette, Puzzle, MessageCircle, Mail, Bot, ArrowLeft, Wrench } from 'lucide-react';
+import { Loader2, Save, ChevronRight, Settings, Users, Palette, Puzzle, MessageCircle, Mail, Bot, ArrowLeft, Wrench, Phone } from 'lucide-react';
 import { NoBotPrompt } from '@/components/NoBotPrompt';
 import { SiFacebook, SiWhatsapp, SiInstagram, SiTelegram, SiWechat, SiTiktok } from 'react-icons/si';
 import { useToast } from '@/hooks/use-toast';
@@ -24,6 +24,7 @@ import { EmailConfig } from '@/components/channels/EmailConfig';
 import { TelegramConfig } from '@/components/channels/TelegramConfig';
 import { WeChatConfig } from '@/components/channels/WeChatConfig';
 import { TikTokConfig } from '@/components/channels/TikTokConfig';
+import { VoiceConfig } from '@/components/channels/VoiceConfig';
 import IntegrationsTab from '@/components/integrations/IntegrationsTab';
 import AdminsTab from '@/components/admin/AdminsTab';
 import CustomizationsTab from '@/components/customizations/CustomizationsTab';
@@ -181,6 +182,13 @@ export default function SettingsPage() {
       icon: <Mail className="w-5 h-5" />,
       color: 'text-cyan-500',
       configured: !!(bot as any)?.emailEnabled,
+    },
+    {
+      id: 'voice',
+      name: 'Voice / IVR',
+      icon: <Phone className="w-5 h-5" />,
+      color: 'text-violet-500',
+      configured: !!(bot as any)?.voiceEnabled,
     },
   ];
 
@@ -844,6 +852,44 @@ export default function SettingsPage() {
                               {
                                 onSuccess: () => {
                                   toast({ title: 'Saved', description: 'TikTok settings updated successfully.' });
+                                },
+                                onError: () => {
+                                  toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
+                                },
+                              }
+                            );
+                          }}
+                          isSaving={isSaving}
+                        />
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {selectedChannel === 'voice' && (
+                    <Card>
+                      <CardContent className="pt-6">
+                        <div className="flex items-center gap-2 mb-6">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => setSelectedChannel(null)}
+                            data-testid="button-back-voice"
+                          >
+                            <ArrowLeft className="w-4 h-4" />
+                          </Button>
+                          <span className="text-sm text-muted-foreground">Back to Channels</span>
+                        </div>
+
+                        <VoiceConfig
+                          bot={bot}
+                          flows={flows as any[] || []}
+                          onSave={(data) => {
+                            if (!selectedBotId) return;
+                            updateBot(
+                              { id: selectedBotId, data },
+                              {
+                                onSuccess: () => {
+                                  toast({ title: 'Saved', description: 'Voice / IVR settings updated successfully.' });
                                 },
                                 onError: () => {
                                   toast({ title: 'Error', description: 'Failed to save settings.', variant: 'destructive' });
