@@ -828,6 +828,115 @@ const messageSchema = new Schema({
 
 export const Message = mongoose.models.Message || mongoose.model('Message', messageSchema);
 
+// ============================================
+// VocalFlow - IVR Voice Module Schemas
+// ============================================
+
+// Voice Call Log Schema
+const voiceCallSchema = new Schema({
+  botId: { type: String, required: true },
+  userId: { type: String, required: true },
+  callSid: String,
+  callerNumber: String,
+  calledNumber: String,
+  direction: { type: String, enum: ['inbound', 'outbound'], default: 'inbound' },
+  status: { type: String, enum: ['queued', 'ringing', 'in-progress', 'completed', 'failed', 'busy', 'no-answer', 'canceled'], default: 'queued' },
+  duration: { type: Number, default: 0 },
+  recordingUrl: String,
+  transcription: String,
+  sentiment: { type: String, enum: ['positive', 'neutral', 'negative', 'unknown'], default: 'unknown' },
+  agentId: String,
+  agentName: String,
+  campaignId: String,
+  flowId: String,
+  flowPath: { type: Array, default: [] },
+  ivrInputs: { type: Array, default: [] },
+  tags: { type: Array, default: [] },
+  notes: String,
+  metadata: { type: Object, default: {} },
+  startedAt: { type: Date, default: Date.now },
+  answeredAt: Date,
+  endedAt: Date,
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const VoiceCall = mongoose.models.VoiceCall || mongoose.model('VoiceCall', voiceCallSchema);
+
+// Voice Agent Schema
+const voiceAgentSchema = new Schema({
+  botId: { type: String, required: true },
+  userId: { type: String, required: true },
+  name: { type: String, required: true },
+  email: String,
+  extension: String,
+  status: { type: String, enum: ['online', 'offline', 'busy', 'away', 'on-call'], default: 'offline' },
+  skills: { type: Array, default: [] },
+  maxConcurrentCalls: { type: Number, default: 1 },
+  currentCalls: { type: Number, default: 0 },
+  totalCallsHandled: { type: Number, default: 0 },
+  avgHandleTime: { type: Number, default: 0 },
+  avatar: String,
+  isActive: { type: Boolean, default: true },
+  lastActiveAt: Date,
+  createdAt: { type: Date, default: Date.now }
+});
+
+export const VoiceAgent = mongoose.models.VoiceAgent || mongoose.model('VoiceAgent', voiceAgentSchema);
+
+// Voice IVR Flow Schema
+const voiceFlowSchema = new Schema({
+  botId: { type: String, required: true },
+  userId: { type: String, required: true },
+  name: { type: String, required: true },
+  description: String,
+  status: { type: String, enum: ['draft', 'active', 'paused', 'archived'], default: 'draft' },
+  nodes: { type: Array, default: [] },
+  edges: { type: Array, default: [] },
+  welcomeMessage: String,
+  voiceType: { type: String, default: 'alice' },
+  language: { type: String, default: 'en-US' },
+  isDefault: { type: Boolean, default: false },
+  totalCalls: { type: Number, default: 0 },
+  avgDuration: { type: Number, default: 0 },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const VoiceFlow = mongoose.models.VoiceFlow || mongoose.model('VoiceFlow', voiceFlowSchema);
+
+// Voice Campaign Schema
+const voiceCampaignSchema = new Schema({
+  botId: { type: String, required: true },
+  userId: { type: String, required: true },
+  name: { type: String, required: true },
+  description: String,
+  type: { type: String, enum: ['outbound', 'blast', 'survey', 'reminder'], default: 'outbound' },
+  status: { type: String, enum: ['draft', 'scheduled', 'running', 'paused', 'completed', 'canceled'], default: 'draft' },
+  flowId: String,
+  callerNumber: String,
+  contacts: { type: Array, default: [] },
+  totalContacts: { type: Number, default: 0 },
+  contactsReached: { type: Number, default: 0 },
+  contactsAnswered: { type: Number, default: 0 },
+  avgDuration: { type: Number, default: 0 },
+  scheduledAt: Date,
+  startedAt: Date,
+  completedAt: Date,
+  settings: {
+    maxRetries: { type: Number, default: 2 },
+    retryInterval: { type: Number, default: 3600 },
+    callsPerMinute: { type: Number, default: 5 },
+    maxConcurrent: { type: Number, default: 3 },
+    timeZone: { type: String, default: 'America/New_York' },
+    callWindowStart: { type: String, default: '09:00' },
+    callWindowEnd: { type: String, default: '17:00' }
+  },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const VoiceCampaign = mongoose.models.VoiceCampaign || mongoose.model('VoiceCampaign', voiceCampaignSchema);
+
 // Zod validation schemas for API requests
 export const insertBotSchema = z.object({
   name: z.string().min(1),
