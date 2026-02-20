@@ -17,7 +17,9 @@ import {
   Wrench,
   PanelLeftClose,
   PanelLeft,
+  Shield,
 } from "lucide-react";
+import { useAdminRole } from "@/hooks/use-whitelabel";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +54,7 @@ interface NavSection {
 export function AppLayout({ children }: AppLayoutProps) {
   const [location] = useLocation();
   const { user, logout } = useAuth();
+  const { isSuperAdmin, isPartnerAdmin } = useAdminRole();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     const saved = localStorage.getItem('sidebar-collapsed');
@@ -92,6 +95,13 @@ export function AppLayout({ children }: AppLayoutProps) {
         { name: "Settings", href: "/settings", icon: Settings },
       ],
     },
+    ...((isSuperAdmin || isPartnerAdmin) ? [{
+      title: "Admin",
+      items: [
+        ...(isSuperAdmin ? [{ name: "Super Admin", href: "/admin", icon: Shield }] : []),
+        ...(isPartnerAdmin ? [{ name: "White-Label", href: "/admin/customize", icon: Shield }] : []),
+      ],
+    }] : []),
   ];
 
   const isActive = (href: string) => {

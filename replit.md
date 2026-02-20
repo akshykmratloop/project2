@@ -150,3 +150,37 @@ The flow builder uses a fixed left panel design inspired by modern chatbot platf
 - Each block has: `id`, `type`, `payload` (type-specific data)
 - Actions stored in `actions[]` array with `id`, `type`, `config`
 - Move up/down reordering updates blocks array order
+
+### White-Label System
+The platform supports white-label deployment allowing partners to fully customize the platform appearance.
+
+**Key Components:**
+- `shared/schema.ts`: WhitelabelPartner model with branding (lightTheme/darkTheme), typography, logos, layout config
+- `server/routes.ts`: 15+ admin API routes under `/api/admin/` for partner CRUD, branding, layout, reports, user roles
+- `client/src/hooks/use-whitelabel.ts`: WhiteLabelProvider context + useWhiteLabelData hook for runtime CSS variable injection + useAdminRole hook
+- `client/src/pages/admin/SuperAdminDashboard.tsx`: Overview stats, partner management, customer listing
+- `client/src/pages/admin/WhiteLabelCustomizer.tsx`: 4-section editor (Color Theme, Typography, Logo & Icons, Panel & Layout)
+
+**User Roles:**
+- `user`: Standard platform user
+- `partner_admin`: White-label partner administrator (can customize their own branding)
+- `super_admin`: Platform super administrator (full access to all partners and users)
+- First user self-promotes via `POST /api/admin/promote`; subsequent promotions require super_admin
+
+**Theming:**
+- CSS variables injected at runtime via `useWhiteLabelData` hook
+- Separate light/dark theme objects with HSL color format
+- Google Fonts integration (20+ fonts) plus custom font URL support
+- Logo and favicon upload via Object Storage
+
+**Admin Routes (all under /api/admin/):**
+- `GET /partners` - List all partners (super_admin)
+- `POST /partners` - Create partner (super_admin)
+- `GET /partners/:id` - Get partner details
+- `PUT /partners/:id` - Update partner
+- `DELETE /partners/:id` - Delete partner (super_admin)
+- `PUT /partners/:id/branding` - Update branding/theme
+- `PUT /partners/:id/layout` - Update layout config
+- `GET /report/overview` - Admin dashboard stats
+- `GET /customers` - List all customers
+- `POST /promote` - Promote user to admin role

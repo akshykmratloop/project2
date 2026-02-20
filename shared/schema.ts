@@ -31,6 +31,96 @@ export const FOOTPRINT_EVENTS = [
   "channel_linked"
 ];
 
+// White-Label Partner Schema
+const whitelabelPartnerSchema = new Schema({
+  name: { type: String, required: true },
+  slug: { type: String, required: true, unique: true },
+  ownerId: { type: String, required: true },
+  status: { type: String, enum: ['active', 'inactive', 'suspended', 'trial'], default: 'trial' },
+  domain: String,
+  subdomain: String,
+  contactEmail: String,
+  contactPhone: String,
+  companyName: String,
+  companyWebsite: String,
+  branding: {
+    logoUrl: String,
+    faviconUrl: String,
+    appName: { type: String, default: 'Chatter-Box.ai' },
+    tagline: String,
+    lightTheme: {
+      primary: { type: String, default: '195 90% 42%' },
+      primaryForeground: { type: String, default: '0 0% 100%' },
+      background: { type: String, default: '210 25% 98%' },
+      foreground: { type: String, default: '215 25% 12%' },
+      card: { type: String, default: '0 0% 100%' },
+      cardForeground: { type: String, default: '215 25% 12%' },
+      secondary: { type: String, default: '210 20% 96%' },
+      secondaryForeground: { type: String, default: '215 25% 12%' },
+      muted: { type: String, default: '210 20% 96%' },
+      mutedForeground: { type: String, default: '215 16% 50%' },
+      accent: { type: String, default: '195 80% 95%' },
+      accentForeground: { type: String, default: '195 90% 30%' },
+      destructive: { type: String, default: '0 84% 60%' },
+      destructiveForeground: { type: String, default: '0 0% 100%' },
+      border: { type: String, default: '210 20% 90%' },
+      input: { type: String, default: '210 20% 90%' },
+      ring: { type: String, default: '195 90% 42%' },
+      radius: { type: String, default: '0.625rem' }
+    },
+    darkTheme: {
+      primary: { type: String, default: '195 85% 50%' },
+      primaryForeground: { type: String, default: '215 28% 10%' },
+      background: { type: String, default: '215 28% 10%' },
+      foreground: { type: String, default: '210 20% 96%' },
+      card: { type: String, default: '215 28% 13%' },
+      cardForeground: { type: String, default: '210 20% 96%' },
+      secondary: { type: String, default: '215 25% 18%' },
+      secondaryForeground: { type: String, default: '210 20% 96%' },
+      muted: { type: String, default: '215 25% 18%' },
+      mutedForeground: { type: String, default: '215 20% 60%' },
+      accent: { type: String, default: '215 25% 18%' },
+      accentForeground: { type: String, default: '195 85% 60%' },
+      destructive: { type: String, default: '0 62% 40%' },
+      destructiveForeground: { type: String, default: '210 20% 96%' },
+      border: { type: String, default: '215 25% 20%' },
+      input: { type: String, default: '215 25% 20%' },
+      ring: { type: String, default: '195 85% 50%' },
+      radius: { type: String, default: '0.625rem' }
+    },
+    fontFamily: { type: String, default: 'Plus Jakarta Sans' },
+    fontFamilyDisplay: { type: String, default: 'Outfit' },
+    customFontUrl: String,
+    customCss: String
+  },
+  layout: {
+    sidebarPosition: { type: String, enum: ['left', 'right'], default: 'left' },
+    sidebarWidth: { type: Number, default: 240 },
+    sidebarCollapsed: { type: Boolean, default: false },
+    headerHeight: { type: Number, default: 64 },
+    panelOrder: { type: [String], default: ['dashboard', 'inbox', 'contacts', 'broadcasts', 'ai-center', 'flows', 'tools', 'voice', 'analytics', 'settings'] },
+    hiddenPanels: { type: [String], default: [] },
+    dashboardWidgets: { type: [Object], default: [] },
+    compactMode: { type: Boolean, default: false }
+  },
+  limits: {
+    maxUsers: { type: Number, default: 50 },
+    maxBots: { type: Number, default: 10 },
+    maxContacts: { type: Number, default: 10000 },
+    maxFlows: { type: Number, default: 100 }
+  },
+  stats: {
+    totalUsers: { type: Number, default: 0 },
+    totalBots: { type: Number, default: 0 },
+    totalContacts: { type: Number, default: 0 },
+    totalFlows: { type: Number, default: 0 }
+  },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const WhitelabelPartner = mongoose.models.WhitelabelPartner || mongoose.model('WhitelabelPartner', whitelabelPartnerSchema);
+
 // User Schema
 const userSchema = new Schema({
   id: { type: String, required: true, unique: true },
@@ -43,6 +133,8 @@ const userSchema = new Schema({
   googleId: { type: String, sparse: true },
   microsoftId: { type: String, sparse: true },
   appleId: { type: String, sparse: true },
+  role: { type: String, enum: ['user', 'partner_admin', 'super_admin'], default: 'user' },
+  partnerId: { type: Schema.Types.ObjectId, ref: 'WhitelabelPartner' },
   resetToken: String,
   resetTokenExpiry: Date,
   emailVerified: { type: Boolean, default: false },

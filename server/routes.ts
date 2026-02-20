@@ -5,6 +5,21 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { registerChatRoutes } from "./replit_integrations/chat/index.js";
 import { registerImageRoutes } from "./replit_integrations/image/index.js";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage/index.js";
+import { WhitelabelPartner, User, Bot, Flow, Contact } from "@shared/schema.js";
+
+function isSuperAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'super_admin') {
+    return res.status(403).json({ message: 'Super admin access required' });
+  }
+  next();
+}
+
+function isPartnerAdmin(req, res, next) {
+  if (!req.user || (req.user.role !== 'partner_admin' && req.user.role !== 'super_admin')) {
+    return res.status(403).json({ message: 'Partner admin access required' });
+  }
+  next();
+}
 
 function sanitizeBot(bot) {
   if (!bot) return null;
@@ -2173,6 +2188,283 @@ export async function registerRoutes(httpServer, app) {
     );
     if (!num) return res.status(404).json({ message: 'Number not found' });
     res.json(num);
+  });
+
+  // ============================================
+  // WHITE-LABEL PARTNER ROUTES
+  // ============================================
+
+  // Get current user's partner branding (for runtime theming)
+  app.get('/api/whitelabel/branding', isAuthenticated, async (req, res) => {
+    try {
+      if (req.user.partnerId) {
+        const partner = await WhitelabelPartner.findById(req.user.partnerId);
+        if (partner && partner.status === 'active') {
+          return res.json({ partner: { branding: partner.branding, layout: partner.layout, name: partner.name, slug: partner.slug } });
+        }
+      }
+      res.json({ partner: null });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Partner admin: get own partner config
+  app.get('/api/whitelabel/my-partner', isAuthenticated, isPartnerAdmin, async (req, res) => {
+    try {
+      const partner = await WhitelabelPartner.findById(req.user.partnerId);
+      if (!partner) return res.status(404).json({ message: 'Partner not found' });
+      res.json(partner);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Partner admin: update branding
+  app.patch('/api/whitelabel/my-partner/branding', isAuthenticated, isPartnerAdmin, async (req, res) => {
+    try {
+      const partner = await WhitelabelPartner.findByIdAndUpdate(
+        req.user.partnerId,
+        { branding: req.body, updatedAt: new Date() },
+        { new: true }
+      );
+      if (!partner) return res.status(404).json({ message: 'Partner not found' });
+      res.json(partner);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Partner admin: update layout
+  app.patch('/api/whitelabel/my-partner/layout', isAuthenticated, isPartnerAdmin, async (req, res) => {
+    try {
+      const partner = await WhitelabelPartner.findByIdAndUpdate(
+        req.user.partnerId,
+        { layout: req.body, updatedAt: new Date() },
+        { new: true }
+      );
+      if (!partner) return res.status(404).json({ message: 'Partner not found' });
+      res.json(partner);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Partner admin: get own users
+  app.get('/api/whitelabel/my-partner/users', isAuthenticated, isPartnerAdmin, async (req, res) => {
+    try {
+      const users = await User.find({ partnerId: req.user.partnerId }).select('-passwordHash -resetToken');
+      res.json(users);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // ============================================
+  // SUPER ADMIN ROUTES
+  // ============================================
+
+  // Promote user to super admin (one-time setup route)
+  app.post('/api/admin/promote', isAuthenticated, async (req, res) => {
+    try {
+      const user = await User.findOne({ id: req.user.id });
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      const adminCount = await User.countDocuments({ role: 'super_admin' });
+      if (adminCount === 0) {
+        user.role = 'super_admin';
+        await user.save();
+        return res.json({ message: 'You are now a super admin', role: 'super_admin' });
+      }
+      if (req.user.role !== 'super_admin') {
+        return res.status(403).json({ message: 'Only existing super admins can promote users' });
+      }
+      const { userId } = req.body;
+      if (!userId) return res.status(400).json({ message: 'userId required' });
+      const target = await User.findOne({ id: userId });
+      if (!target) return res.status(404).json({ message: 'Target user not found' });
+      target.role = 'super_admin';
+      await target.save();
+      res.json({ message: 'User promoted to super admin' });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Get current user's role info
+  app.get('/api/admin/me', isAuthenticated, async (req, res) => {
+    try {
+      const user = await User.findOne({ id: req.user.id }).select('role partnerId');
+      res.json({ role: user?.role || 'user', partnerId: user?.partnerId || null });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Admin: get dashboard stats
+  app.get('/api/admin/stats', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const [totalUsers, totalPartners, totalBots, totalFlows, totalContacts] = await Promise.all([
+        User.countDocuments(),
+        WhitelabelPartner.countDocuments(),
+        Bot.countDocuments(),
+        Flow.countDocuments(),
+        Contact.countDocuments()
+      ]);
+      const activePartners = await WhitelabelPartner.countDocuments({ status: 'active' });
+      const directUsers = await User.countDocuments({ partnerId: null });
+      const partnerUsers = await User.countDocuments({ partnerId: { $ne: null } });
+      const recentUsers = await User.find().sort({ createdAt: -1 }).limit(10).select('-passwordHash -resetToken');
+      const recentPartners = await WhitelabelPartner.find().sort({ createdAt: -1 }).limit(10);
+      res.json({
+        totalUsers, totalPartners, activePartners, totalBots, totalFlows, totalContacts,
+        directUsers, partnerUsers, recentUsers, recentPartners
+      });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Admin: list all partners
+  app.get('/api/admin/partners', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const partners = await WhitelabelPartner.find().sort({ createdAt: -1 });
+      const enriched = await Promise.all(partners.map(async (p) => {
+        const userCount = await User.countDocuments({ partnerId: p._id });
+        const botCount = await Bot.countDocuments({ userId: { $in: await User.find({ partnerId: p._id }).distinct('id') } });
+        return { ...p.toObject(), userCount, botCount };
+      }));
+      res.json(enriched);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Admin: create partner
+  app.post('/api/admin/partners', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const { name, slug, contactEmail, contactPhone, companyName, companyWebsite, ownerId } = req.body;
+      if (!name || !slug) return res.status(400).json({ message: 'Name and slug are required' });
+      const existing = await WhitelabelPartner.findOne({ slug });
+      if (existing) return res.status(409).json({ message: 'Slug already taken' });
+      const partner = await WhitelabelPartner.create({
+        name, slug, ownerId: ownerId || req.user.id,
+        contactEmail, contactPhone, companyName, companyWebsite,
+        status: 'active'
+      });
+      if (ownerId && ownerId !== req.user.id) {
+        await User.findOneAndUpdate({ id: ownerId }, { role: 'partner_admin', partnerId: partner._id });
+      }
+      res.status(201).json(partner);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Admin: get single partner
+  app.get('/api/admin/partners/:id', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const partner = await WhitelabelPartner.findById(req.params.id);
+      if (!partner) return res.status(404).json({ message: 'Partner not found' });
+      const users = await User.find({ partnerId: partner._id }).select('-passwordHash -resetToken');
+      const userIds = users.map(u => u.id);
+      const bots = await Bot.countDocuments({ userId: { $in: userIds } });
+      const flows = await Flow.countDocuments({ botId: { $in: await Bot.find({ userId: { $in: userIds } }).distinct('_id') } });
+      res.json({ ...partner.toObject(), users, botCount: bots, flowCount: flows });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Admin: update partner
+  app.patch('/api/admin/partners/:id', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const partner = await WhitelabelPartner.findByIdAndUpdate(
+        req.params.id,
+        { ...req.body, updatedAt: new Date() },
+        { new: true }
+      );
+      if (!partner) return res.status(404).json({ message: 'Partner not found' });
+      res.json(partner);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Admin: delete partner
+  app.delete('/api/admin/partners/:id', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const partner = await WhitelabelPartner.findByIdAndDelete(req.params.id);
+      if (!partner) return res.status(404).json({ message: 'Partner not found' });
+      await User.updateMany({ partnerId: partner._id }, { $unset: { partnerId: 1 }, role: 'user' });
+      res.json({ message: 'Partner deleted' });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Admin: list all direct customers (users without partner)
+  app.get('/api/admin/customers', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 50;
+      const search = req.query.search || '';
+      const query = { partnerId: null };
+      if (search) {
+        query.$or = [
+          { email: { $regex: search, $options: 'i' } },
+          { firstName: { $regex: search, $options: 'i' } },
+          { lastName: { $regex: search, $options: 'i' } }
+        ];
+      }
+      const total = await User.countDocuments(query);
+      const users = await User.find(query)
+        .select('-passwordHash -resetToken')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit);
+      const enriched = await Promise.all(users.map(async (u) => {
+        const botCount = await Bot.countDocuments({ userId: u.id });
+        return { ...u.toObject(), botCount };
+      }));
+      res.json({ users: enriched, total, page, pages: Math.ceil(total / limit) });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Admin: assign user to partner
+  app.post('/api/admin/users/:userId/assign-partner', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const { partnerId, role } = req.body;
+      const user = await User.findOneAndUpdate(
+        { id: req.params.userId },
+        { partnerId: partnerId || null, role: role || (partnerId ? 'user' : 'user') },
+        { new: true }
+      ).select('-passwordHash -resetToken');
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      res.json(user);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Admin: update user role
+  app.patch('/api/admin/users/:userId/role', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const { role } = req.body;
+      if (!['user', 'partner_admin', 'super_admin'].includes(role)) {
+        return res.status(400).json({ message: 'Invalid role' });
+      }
+      const user = await User.findOneAndUpdate(
+        { id: req.params.userId },
+        { role },
+        { new: true }
+      ).select('-passwordHash -resetToken');
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      res.json(user);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
   });
 
   return httpServer;

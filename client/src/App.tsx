@@ -27,8 +27,16 @@ import VoiceAnalytics from "@/pages/voice/VoiceAnalytics";
 import VoiceCallLogs from "@/pages/voice/VoiceCallLogs";
 import VoiceSettings from "@/pages/voice/VoiceSettings";
 import VoiceNumbers from "@/pages/voice/VoiceNumbers";
+import SuperAdminDashboard from "@/pages/admin/SuperAdminDashboard";
+import WhiteLabelCustomizer from "@/pages/admin/WhiteLabelCustomizer";
 import { useAuth } from "@/hooks/use-auth";
+import { useWhiteLabelData } from "@/hooks/use-whitelabel";
 import { Loader2 } from "lucide-react";
+
+function WhiteLabelWrapper({ children }) {
+  useWhiteLabelData();
+  return children;
+}
 
 function Router() {
   const { user, isLoading } = useAuth();
@@ -56,29 +64,34 @@ function Router() {
   }
 
   return (
-    <Switch>
-      <Route path="/" component={Analytics} />
-      <Route path="/dashboard" component={Dashboard} />
-      <Route path="/inbox" component={Inbox} />
-      <Route path="/contacts" component={Contacts} />
-      <Route path="/broadcasts" component={Broadcasts} />
-      <Route path="/ai-center" component={AICenter} />
-      <Route path="/flows" component={Flows} />
-      <Route path="/tools" component={Tools} />
-      <Route path="/tools/:toolId" component={ToolConfiguration} />
-      <Route path="/settings" component={Settings} />
-      <Route path="/bot/:id/flow/:flowId" component={BotBuilder} />
-      <Route path="/bot/:id/settings" component={BotSettings} />
-      <Route path="/voice/dashboard" component={VoiceDashboard} />
-      <Route path="/voice/flow-builder" component={VoiceFlowBuilder} />
-      <Route path="/voice/campaigns" component={VoiceCampaigns} />
-      <Route path="/voice/softphone" component={VoiceSoftphone} />
-      <Route path="/voice/analytics" component={VoiceAnalytics} />
-      <Route path="/voice/call-logs" component={VoiceCallLogs} />
-      <Route path="/voice/settings" component={VoiceSettings} />
-      <Route path="/voice/numbers" component={VoiceNumbers} />
-      <Route component={NotFound} />
-    </Switch>
+    <WhiteLabelWrapper>
+      <Switch>
+        <Route path="/" component={Analytics} />
+        <Route path="/dashboard" component={Dashboard} />
+        <Route path="/inbox" component={Inbox} />
+        <Route path="/contacts" component={Contacts} />
+        <Route path="/broadcasts" component={Broadcasts} />
+        <Route path="/ai-center" component={AICenter} />
+        <Route path="/flows" component={Flows} />
+        <Route path="/tools" component={Tools} />
+        <Route path="/tools/:toolId" component={ToolConfiguration} />
+        <Route path="/settings" component={Settings} />
+        <Route path="/bot/:id/flow/:flowId" component={BotBuilder} />
+        <Route path="/bot/:id/settings" component={BotSettings} />
+        <Route path="/voice/dashboard" component={VoiceDashboard} />
+        <Route path="/voice/flow-builder" component={VoiceFlowBuilder} />
+        <Route path="/voice/campaigns" component={VoiceCampaigns} />
+        <Route path="/voice/softphone" component={VoiceSoftphone} />
+        <Route path="/voice/analytics" component={VoiceAnalytics} />
+        <Route path="/voice/call-logs" component={VoiceCallLogs} />
+        <Route path="/voice/settings" component={VoiceSettings} />
+        <Route path="/voice/numbers" component={VoiceNumbers} />
+        <Route path="/admin" component={SuperAdminDashboard} />
+        <Route path="/admin/partners/:id/customize" component={WhiteLabelCustomizer} />
+        <Route path="/admin/customize" component={WhiteLabelCustomizer} />
+        <Route component={NotFound} />
+      </Switch>
+    </WhiteLabelWrapper>
   );
 }
 

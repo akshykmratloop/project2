@@ -18,6 +18,8 @@ export function registerAuthRoutes(app) {
         profileImageUrl: obj.profileImageUrl,
         authProvider: obj.authProvider || 'email',
         emailVerified: obj.emailVerified || false,
+        role: obj.role || 'user',
+        partnerId: obj.partnerId || null,
         createdAt: obj.createdAt,
         updatedAt: obj.updatedAt,
       });
