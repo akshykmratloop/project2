@@ -36,7 +36,7 @@ interface IVRMenuOption {
 }
 
 const ivrPlatforms = [
-  { id: 'chatterbox', name: 'Chatter-Box.ai', icon: null, color: '#6366f1', description: 'Our built-in Voice/IVR with AI-powered call handling', featured: true },
+  { id: 'xclusivedesk', name: 'XclusiveDesk', icon: null, color: '#6366f1', description: 'Cloud IVR & call center solutions with smart routing', featured: true },
   { id: 'twilio', name: 'Twilio', icon: SiTwilio, color: '#F22F46', description: 'Programmable voice with global reach', featured: false },
   { id: 'vonage', name: 'Vonage', icon: SiVonage, color: '#7B2481', description: 'Communication APIs for voice', featured: false },
   { id: 'asterisk', name: 'Asterisk', icon: SiAsterisk, color: '#F47920', description: 'Open-source telephony platform', featured: false },
@@ -47,7 +47,7 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
-  const [selectedPlatform, setSelectedPlatform] = useState(bot?.voicePlatform || 'chatterbox');
+  const [selectedPlatform, setSelectedPlatform] = useState(bot?.voicePlatform || 'xclusivedesk');
   const [activeTab, setActiveTab] = useState('platform');
 
   const [cbPhoneNumber, setCbPhoneNumber] = useState(bot?.cbVoicePhoneNumber || '');
@@ -98,7 +98,7 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
 
   useEffect(() => {
     if (bot) {
-      setSelectedPlatform(bot.voicePlatform || 'chatterbox');
+      setSelectedPlatform(bot.voicePlatform || 'xclusivedesk');
       setCbPhoneNumber(bot.cbVoicePhoneNumber || '');
       setCbApiKey('');
       setCbAiAssistEnabled(bot.cbAiAssistEnabled ?? true);
@@ -168,7 +168,7 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
       voiceMenuOptions: menuOptions,
     };
 
-    if (selectedPlatform === 'chatterbox') {
+    if (selectedPlatform === 'xclusivedesk') {
       data.cbVoicePhoneNumber = cbPhoneNumber;
       if (cbApiKey) data.cbApiKey = cbApiKey;
       data.cbAiAssistEnabled = cbAiAssistEnabled;
@@ -273,48 +273,48 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
               <CardDescription>Choose your preferred voice telephony provider</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              {/* Chatter-Box.ai Featured Platform */}
+              {/* XclusiveDesk Featured Platform */}
               <button
-                onClick={() => setSelectedPlatform('chatterbox')}
+                onClick={() => setSelectedPlatform('xclusivedesk')}
                 className={`w-full text-left rounded-lg border-2 transition-all ${
-                  selectedPlatform === 'chatterbox'
+                  selectedPlatform === 'xclusivedesk'
                     ? 'border-violet-500 bg-gradient-to-r from-violet-500/10 via-indigo-500/10 to-purple-500/10'
                     : 'border-border hover-elevate'
                 }`}
-                data-testid="platform-chatterbox"
+                data-testid="platform-xclusivedesk"
               >
                 <div className="p-5">
                   <div className="flex items-start gap-4">
                     <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center shrink-0">
-                      <BotMessageSquare className="w-7 h-7 text-white" />
+                      <Phone className="w-7 h-7 text-white" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="font-bold text-lg">Chatter-Box.ai Voice</h4>
+                        <h4 className="font-bold text-lg">XclusiveDesk</h4>
                         <Badge variant="default" className="bg-violet-500 text-white text-xs">Recommended</Badge>
-                        {selectedPlatform === 'chatterbox' && (
+                        {selectedPlatform === 'xclusivedesk' && (
                           <CheckCircle2 className="w-5 h-5 text-violet-500" />
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground mt-1">
-                        Our built-in Voice/IVR solution with AI-powered call handling, smart routing, and real-time sentiment analysis
+                        Cloud IVR & Call Center solution with click-to-call, smart routing, toll-free numbers, and call recording
                       </p>
                       <div className="flex items-center gap-4 mt-3 flex-wrap">
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Zap className="w-3.5 h-3.5 text-violet-500" />
-                          <span>AI Call Assistant</span>
+                          <PhoneCall className="w-3.5 h-3.5 text-violet-500" />
+                          <span>Click to Call</span>
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Users className="w-3.5 h-3.5 text-violet-500" />
-                          <span>Smart Routing</span>
+                          <GitBranch className="w-3.5 h-3.5 text-violet-500" />
+                          <span>Multi-level IVR</span>
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Headphones className="w-3.5 h-3.5 text-violet-500" />
-                          <span>Sentiment Analysis</span>
+                          <Mic className="w-3.5 h-3.5 text-violet-500" />
+                          <span>Call Recording</span>
                         </div>
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                          <Star className="w-3.5 h-3.5 text-violet-500" />
-                          <span>No Setup Required</span>
+                          <Shield className="w-3.5 h-3.5 text-violet-500" />
+                          <span>API & Webhook</span>
                         </div>
                       </div>
                     </div>
@@ -322,16 +322,22 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
                 </div>
               </button>
 
-              {selectedPlatform === 'chatterbox' && (
-                <Button
-                  className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-violet-700"
-                  onClick={() => setLocation('/voice/dashboard')}
-                  data-testid="button-open-vocalflow"
+              {selectedPlatform === 'xclusivedesk' && (
+                <a
+                  href="https://www.xclusivedesk.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full"
                 >
-                  <Mic className="w-4 h-4 mr-2" />
-                  Open VocalFlow
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
+                  <Button
+                    className="w-full bg-gradient-to-r from-violet-600 to-indigo-600 text-white border-violet-700"
+                    data-testid="button-open-xclusivedesk"
+                  >
+                    <ExternalLink className="w-4 h-4 mr-2" />
+                    Visit XclusiveDesk
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </a>
               )}
 
               <div className="relative">
@@ -382,14 +388,14 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
         </TabsContent>
 
         <TabsContent value="credentials" className="mt-4 space-y-4">
-          {selectedPlatform === 'chatterbox' && (
+          {selectedPlatform === 'xclusivedesk' && (
             <Card className="bg-gradient-to-br from-violet-950 via-indigo-950 to-purple-950 border-violet-700 text-white">
               <CardHeader className="border-b border-violet-700/50 pb-3">
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-violet-500 to-indigo-600 flex items-center justify-center">
-                    <BotMessageSquare className="w-5 h-5 text-white" />
+                    <Phone className="w-5 h-5 text-white" />
                   </div>
-                  <span className="font-semibold text-lg">Chatter-Box.ai Voice Configuration</span>
+                  <span className="font-semibold text-lg">XclusiveDesk Voice Configuration</span>
                 </div>
               </CardHeader>
               <CardContent className="pt-4 space-y-5">
@@ -397,9 +403,9 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
                   <div className="flex items-start gap-2">
                     <Zap className="w-4 h-4 text-violet-400 mt-0.5 shrink-0" />
                     <div className="text-sm">
-                      <p className="font-medium text-violet-300">Built-in Platform</p>
+                      <p className="font-medium text-violet-300">XclusiveDesk Cloud IVR</p>
                       <p className="text-violet-400/80">
-                        Our native Voice/IVR connects directly with your Chatter-Box.ai workspace. AI features, analytics, and routing are included automatically.
+                        Connect your XclusiveDesk account for cloud IVR, click-to-call, toll-free numbers, and call center solutions with 24/7 support.
                       </p>
                     </div>
                   </div>
@@ -414,7 +420,7 @@ export function VoiceConfig({ bot, flows = [], onSave, isSaving }: VoiceConfigPr
                     className="bg-violet-900/50 border-violet-600 text-white font-mono"
                     data-testid="input-cb-phone"
                   />
-                  <p className="text-xs text-violet-400/70">Your Chatter-Box.ai assigned phone number</p>
+                  <p className="text-xs text-violet-400/70">Your XclusiveDesk assigned phone number</p>
                 </div>
 
                 <div className="space-y-2">
