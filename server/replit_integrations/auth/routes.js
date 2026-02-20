@@ -19,6 +19,7 @@ export function registerAuthRoutes(app) {
         authProvider: obj.authProvider || 'email',
         emailVerified: obj.emailVerified || false,
         role: obj.role || 'user',
+        assignedRoleId: obj.assignedRoleId || null,
         partnerId: obj.partnerId || null,
         createdAt: obj.createdAt,
         updatedAt: obj.updatedAt,

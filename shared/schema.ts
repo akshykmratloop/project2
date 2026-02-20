@@ -134,6 +134,7 @@ const userSchema = new Schema({
   microsoftId: { type: String, sparse: true },
   appleId: { type: String, sparse: true },
   role: { type: String, enum: ['user', 'partner_admin', 'super_admin'], default: 'user' },
+  assignedRoleId: { type: Schema.Types.ObjectId, ref: 'AccessRole' },
   partnerId: { type: Schema.Types.ObjectId, ref: 'WhitelabelPartner' },
   resetToken: String,
   resetTokenExpiry: Date,
@@ -1118,6 +1119,35 @@ const virtualNumberSchema = new Schema({
 });
 
 export const VirtualNumber = mongoose.models.VirtualNumber || mongoose.model('VirtualNumber', virtualNumberSchema);
+
+// Access Role Schema - Custom roles with feature permissions
+const accessRoleSchema = new Schema({
+  name: { type: String, required: true },
+  description: String,
+  createdBy: { type: String, required: true },
+  isSystem: { type: Boolean, default: false },
+  permissions: {
+    analytics: { view: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    dashboard: { view: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    inbox: { view: { type: Boolean, default: false }, reply: { type: Boolean, default: false }, assign: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    contacts: { view: { type: Boolean, default: false }, create: { type: Boolean, default: false }, edit: { type: Boolean, default: false }, delete: { type: Boolean, default: false }, merge: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    flows: { view: { type: Boolean, default: false }, create: { type: Boolean, default: false }, edit: { type: Boolean, default: false }, delete: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    bots: { view: { type: Boolean, default: false }, create: { type: Boolean, default: false }, edit: { type: Boolean, default: false }, delete: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    broadcasts: { view: { type: Boolean, default: false }, create: { type: Boolean, default: false }, send: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    aiCenter: { view: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    tools: { view: { type: Boolean, default: false }, configure: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    settings: { view: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    admins: { view: { type: Boolean, default: false }, inviteMembers: { type: Boolean, default: false }, manageRoles: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    voice: { view: { type: Boolean, default: false }, campaigns: { type: Boolean, default: false }, settings: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    whiteLabel: { view: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    integrations: { view: { type: Boolean, default: false }, connect: { type: Boolean, default: false }, manage: { type: Boolean, default: false } },
+    billing: { view: { type: Boolean, default: false }, manage: { type: Boolean, default: false } }
+  },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+export const AccessRole = mongoose.models.AccessRole || mongoose.model('AccessRole', accessRoleSchema);
 
 // Zod validation schemas for API requests
 export const insertBotSchema = z.object({

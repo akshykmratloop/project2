@@ -5,7 +5,7 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { registerChatRoutes } from "./replit_integrations/chat/index.js";
 import { registerImageRoutes } from "./replit_integrations/image/index.js";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage/index.js";
-import { WhitelabelPartner, User, Bot, Flow, Contact } from "@shared/schema.js";
+import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole } from "@shared/schema.js";
 
 function isSuperAdmin(req, res, next) {
   if (!req.user || req.user.role !== 'super_admin') {
@@ -17,6 +17,13 @@ function isSuperAdmin(req, res, next) {
 function isPartnerAdmin(req, res, next) {
   if (!req.user || (req.user.role !== 'partner_admin' && req.user.role !== 'super_admin')) {
     return res.status(403).json({ message: 'Partner admin access required' });
+  }
+  next();
+}
+
+function isAdmin(req, res, next) {
+  if (!req.user || (req.user.role !== 'super_admin' && req.user.role !== 'partner_admin')) {
+    return res.status(403).json({ message: 'Admin access required' });
   }
   next();
 }
@@ -2462,6 +2469,113 @@ export async function registerRoutes(httpServer, app) {
       ).select('-passwordHash -resetToken');
       if (!user) return res.status(404).json({ message: 'User not found' });
       res.json(user);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // ============================================
+  // ACCESS ROLE ROUTES
+  // ============================================
+
+  // List all access roles (admin only)
+  app.get('/api/access-roles', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const roles = await AccessRole.find().sort({ isSystem: -1, name: 1 });
+      res.json(roles);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Get single access role
+  app.get('/api/access-roles/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const role = await AccessRole.findById(req.params.id);
+      if (!role) return res.status(404).json({ message: 'Role not found' });
+      res.json(role);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Create access role
+  app.post('/api/access-roles', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { name, description, permissions } = req.body;
+      if (!name) return res.status(400).json({ message: 'Role name is required' });
+      const existing = await AccessRole.findOne({ name });
+      if (existing) return res.status(409).json({ message: 'A role with this name already exists' });
+      const role = new AccessRole({
+        name,
+        description: description || '',
+        permissions: permissions || {},
+        createdBy: req.user.id
+      });
+      await role.save();
+      res.status(201).json(role);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Update access role
+  app.put('/api/access-roles/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const role = await AccessRole.findById(req.params.id);
+      if (!role) return res.status(404).json({ message: 'Role not found' });
+      if (role.isSystem) return res.status(403).json({ message: 'System roles cannot be modified' });
+      const { name, description, permissions } = req.body;
+      if (name) role.name = name;
+      if (description !== undefined) role.description = description;
+      if (permissions) role.permissions = permissions;
+      role.updatedAt = new Date();
+      await role.save();
+      res.json(role);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Delete access role
+  app.delete('/api/access-roles/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const role = await AccessRole.findById(req.params.id);
+      if (!role) return res.status(404).json({ message: 'Role not found' });
+      if (role.isSystem) return res.status(403).json({ message: 'System roles cannot be deleted' });
+      await User.updateMany({ assignedRoleId: role._id }, { $unset: { assignedRoleId: 1 } });
+      await AccessRole.findByIdAndDelete(req.params.id);
+      res.json({ message: 'Role deleted' });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Assign role to user
+  app.put('/api/users/:userId/role', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { roleId } = req.body;
+      const update = roleId ? { assignedRoleId: roleId } : { $unset: { assignedRoleId: 1 } };
+      const user = await User.findOneAndUpdate(
+        { id: req.params.userId },
+        update,
+        { new: true }
+      ).select('-passwordHash -resetToken').populate('assignedRoleId');
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      res.json(user);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  // Get all users with their roles (for admin panel)
+  app.get('/api/admin/users', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const users = await User.find()
+        .select('-passwordHash -resetToken')
+        .populate('assignedRoleId')
+        .sort({ createdAt: -1 });
+      res.json(users);
     } catch (err) {
       res.status(500).json({ message: err.message });
     }

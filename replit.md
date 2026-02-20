@@ -184,3 +184,29 @@ The platform supports white-label deployment allowing partners to fully customiz
 - `GET /report/overview` - Admin dashboard stats
 - `GET /customers` - List all customers
 - `POST /promote` - Promote user to admin role
+
+### Access Roles & Permissions System
+Custom role-based access control allowing admins to create access profiles with granular feature permissions.
+
+**Schema:** `AccessRole` model in `shared/schema.ts` with:
+- `name`, `description`, `createdBy`, `isSystem` flag
+- `permissions` object with 15 feature categories, each containing action-level booleans (view, create, edit, delete, manage, etc.)
+
+**Feature Categories:** Analytics, Dashboard, Inbox, Contacts, Flows, Bots, Broadcasts, AI Center, Tools, Settings, Admin Panel, Voice/IVR, White-Label, Integrations, Billing
+
+**User Assignment:** Users have `assignedRoleId` field referencing AccessRole. Assigned via Settings > Admins section.
+
+**API Routes (admin-only):**
+- `GET /api/access-roles` - List all roles
+- `POST /api/access-roles` - Create role with permissions grid
+- `PUT /api/access-roles/:id` - Update role
+- `DELETE /api/access-roles/:id` - Delete role (unassigns from users)
+- `PUT /api/users/:userId/role` - Assign/remove role from user
+- `GET /api/admin/users` - List all users with populated roles
+
+**UI Location:** Settings > Admins tab > "Roles & Permissions" section
+- Permission grid with checkboxes for each feature/action combination
+- Select All / Clear All bulk actions
+- Role cards showing permission count and assigned user count
+- Duplicate, edit, delete actions per role
+- User listing with "Assign Role" button and role dropdown
