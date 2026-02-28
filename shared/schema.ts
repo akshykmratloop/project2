@@ -1192,6 +1192,16 @@ aiUsageLogSchema.index({ tenantId: 1, createdAt: -1 });
 
 export const AIUsageLog = mongoose.models.AIUsageLog || mongoose.model('AIUsageLog', aiUsageLogSchema);
 
+const featureFlagSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
+  featureName: { type: String, required: true },
+  enabled: { type: Boolean, default: false }
+});
+
+featureFlagSchema.index({ tenantId: 1, featureName: 1 }, { unique: true });
+
+export const FeatureFlag = mongoose.models.FeatureFlag || mongoose.model('FeatureFlag', featureFlagSchema);
+
 // Zod validation schemas for API requests
 export const insertBotSchema = z.object({
   name: z.string().min(1),
