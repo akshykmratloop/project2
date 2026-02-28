@@ -7,6 +7,7 @@ import { registerImageRoutes } from "./replit_integrations/image/index.js";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage/index.js";
 import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole } from "@shared/schema.js";
 import { tenantMiddleware } from "./tenantMiddleware.js";
+import { requireFeature } from "./featureMiddleware.ts";
 import { registerPlatformRoutes } from "./routes/platform.ts";
 
 function isSuperAdmin(req, res, next) {
@@ -1144,19 +1145,19 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Drip Campaigns
-  app.get(api.dripCampaigns.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.get(api.dripCampaigns.list.path, isAuthenticated, tenantMiddleware, requireFeature("DRIP_CAMPAIGN"), async (req, res) => {
     const botId = req.params.botId;
     const campaigns = await storage.getDripCampaigns(botId);
     res.json(campaigns);
   });
 
-  app.post(api.dripCampaigns.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.post(api.dripCampaigns.create.path, isAuthenticated, tenantMiddleware, requireFeature("DRIP_CAMPAIGN"), async (req, res) => {
     const botId = req.params.botId;
     const campaign = await storage.createDripCampaign({ ...req.body, botId });
     res.status(201).json(campaign);
   });
 
-  app.get(api.dripCampaigns.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.get(api.dripCampaigns.get.path, isAuthenticated, tenantMiddleware, requireFeature("DRIP_CAMPAIGN"), async (req, res) => {
     const campaignId = req.params.id;
     const campaign = await storage.getDripCampaign(campaignId);
     if (!campaign) {
@@ -1165,13 +1166,13 @@ export async function registerRoutes(httpServer, app) {
     res.json(campaign);
   });
 
-  app.patch(api.dripCampaigns.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.patch(api.dripCampaigns.update.path, isAuthenticated, tenantMiddleware, requireFeature("DRIP_CAMPAIGN"), async (req, res) => {
     const campaignId = req.params.id;
     const updated = await storage.updateDripCampaign(campaignId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.dripCampaigns.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.delete(api.dripCampaigns.delete.path, isAuthenticated, tenantMiddleware, requireFeature("DRIP_CAMPAIGN"), async (req, res) => {
     const campaignId = req.params.id;
     await storage.deleteDripCampaign(campaignId);
     res.status(204).send();
@@ -1348,19 +1349,19 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Broadcasts
-  app.get(api.broadcasts.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.get(api.broadcasts.list.path, isAuthenticated, tenantMiddleware, requireFeature("BROADCAST"), async (req, res) => {
     const botId = req.params.botId;
     const broadcasts = await storage.getBroadcasts(botId);
     res.json(broadcasts);
   });
 
-  app.post(api.broadcasts.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.post(api.broadcasts.create.path, isAuthenticated, tenantMiddleware, requireFeature("BROADCAST"), async (req, res) => {
     const botId = req.params.botId;
     const broadcast = await storage.createBroadcast({ ...req.body, botId });
     res.status(201).json(broadcast);
   });
 
-  app.get(api.broadcasts.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.get(api.broadcasts.get.path, isAuthenticated, tenantMiddleware, requireFeature("BROADCAST"), async (req, res) => {
     const broadcastId = req.params.id;
     const broadcast = await storage.getBroadcast(broadcastId);
     if (!broadcast) {
@@ -1369,13 +1370,13 @@ export async function registerRoutes(httpServer, app) {
     res.json(broadcast);
   });
 
-  app.patch(api.broadcasts.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.patch(api.broadcasts.update.path, isAuthenticated, tenantMiddleware, requireFeature("BROADCAST"), async (req, res) => {
     const broadcastId = req.params.id;
     const updated = await storage.updateBroadcast(broadcastId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.broadcasts.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
+  app.delete(api.broadcasts.delete.path, isAuthenticated, tenantMiddleware, requireFeature("BROADCAST"), async (req, res) => {
     const broadcastId = req.params.id;
     await storage.deleteBroadcast(broadcastId);
     res.status(204).send();
