@@ -123,6 +123,7 @@ export const WhitelabelPartner = mongoose.models.WhitelabelPartner || mongoose.m
 
 // User Schema
 const userSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
   id: { type: String, required: true, unique: true },
   email: { type: String, sparse: true },
   passwordHash: String,
@@ -147,6 +148,7 @@ export const User = mongoose.models.User || mongoose.model('User', userSchema);
 
 // Bot Schema
 const botSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
   userId: { type: String, required: true },
   name: { type: String, required: true },
   description: String,
@@ -365,6 +367,7 @@ export const FlowFolder = mongoose.models.FlowFolder || mongoose.model('FlowFold
 
 // Flow Schema
 const flowSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
   botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
   name: { type: String, default: "Main Flow" },
   folderId: { type: Schema.Types.ObjectId, ref: 'FlowFolder' },
@@ -468,6 +471,7 @@ export const ContactMergeEvent = mongoose.models.ContactMergeEvent || mongoose.m
 
 // Tag Schema
 const tagSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
   botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
   name: { type: String, required: true },
   description: String,
@@ -494,6 +498,7 @@ export const TagAssignment = mongoose.models.TagAssignment || mongoose.model('Ta
 
 // Custom Field Definition Schema
 const customFieldDefinitionSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
   botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
   name: { type: String, required: true },
   description: String,
@@ -669,6 +674,7 @@ export const AbTest = mongoose.models.AbTest || mongoose.model('AbTest', abTestS
 
 // Broadcast Schema
 const broadcastSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
   botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
   name: { type: String, required: true },
   content: { type: Object, default: {} },
@@ -895,6 +901,7 @@ export const GdprRequest = mongoose.models.GdprRequest || mongoose.model('GdprRe
 
 // Conversation Schema
 const conversationSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
   botId: { type: Schema.Types.ObjectId, ref: 'Bot', required: true },
   contactId: { type: Schema.Types.ObjectId, ref: 'Contact', required: true },
   channel: { type: String, enum: CHANNEL_TYPES, required: true },
@@ -909,6 +916,7 @@ export const Conversation = mongoose.models.Conversation || mongoose.model('Conv
 
 // Message Schema
 const messageSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
   conversationId: { type: Schema.Types.ObjectId, ref: 'Conversation', required: true },
   senderId: String,
   senderType: { type: String, enum: ["user", "bot", "agent"], required: true },
