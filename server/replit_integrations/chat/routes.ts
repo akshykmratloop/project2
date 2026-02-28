@@ -1,5 +1,6 @@
 import OpenAI from "openai";
 import { chatStorage } from "./storage.js";
+import { recordUsage } from "../../services/usageService.ts";
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -61,6 +62,10 @@ export function registerChatRoutes(app) {
 
       await chatStorage.createMessage(conversationId, "user", content);
 
+      if (req.tenantId) {
+        recordUsage(req.tenantId, "MESSAGE_SENT").catch(() => {});
+      }
+
       const messages = await chatStorage.getMessagesByConversation(conversationId);
       const chatMessages = messages.map((m) => ({
         role: m.role,
@@ -89,6 +94,11 @@ export function registerChatRoutes(app) {
       }
 
       await chatStorage.createMessage(conversationId, "assistant", fullResponse);
+
+      if (req.tenantId) {
+        recordUsage(req.tenantId, "AI_CALL").catch(() => {});
+        recordUsage(req.tenantId, "MESSAGE_SENT").catch(() => {});
+      }
 
       res.write(`data: ${JSON.stringify({ done: true })}\n\n`);
       res.end();

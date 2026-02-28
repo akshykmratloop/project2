@@ -7,6 +7,7 @@ import {
   Notification, SmartDelay, RandomGenerator, ContactScore, DataExport,
   BulkImport, UtmCampaign, GdprRequest, ErrorLog, User
 } from "@shared/schema.js";
+import { recordUsage } from "./services/usageService.ts";
 
 export class DatabaseStorage {
   // ==========================================
@@ -218,6 +219,9 @@ export class DatabaseStorage {
 
   async createContact(contactData) {
     const contact = await Contact.create(contactData);
+    if (contactData.tenantId) {
+      recordUsage(contactData.tenantId, "ACTIVE_CONTACT").catch(() => {});
+    }
     return this.formatContact(contact);
   }
 
@@ -446,11 +450,16 @@ export class DatabaseStorage {
     }
 
     // Create new contact and identity
+    const bot = await Bot.findById(botId);
     const contact = await Contact.create({
       botId,
       displayName: profileData.channelDisplayName || channelContactId,
       avatarUrl: profileData.channelAvatarUrl
     });
+
+    if (bot?.tenantId) {
+      recordUsage(bot.tenantId, "ACTIVE_CONTACT").catch(() => {});
+    }
 
     await ContactIdentity.create({
       contactId: contact._id,

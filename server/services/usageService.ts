@@ -1,4 +1,4 @@
-import { UsageMeter } from "../../shared/schema.js";
+import { UsageMeter } from "@shared/schema.js";
 
 export async function recordUsage(tenantId, metricType, quantity = 1) {
   const period = new Date().toISOString().slice(0, 7);
