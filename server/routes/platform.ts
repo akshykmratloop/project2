@@ -1,4 +1,4 @@
-import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole } from "@shared/schema.js";
+import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tenant, Conversation, Message } from "@shared/schema.js";
 
 function isSuperAdmin(req, res, next) {
   if (!req.user || req.user.role !== 'SUPER_ADMIN') {
@@ -299,6 +299,115 @@ export function registerPlatformRoutes(app, isAuthenticated) {
         .populate('assignedRoleId')
         .sort({ createdAt: -1 });
       res.json(users);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/platform/tenants', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const tenants = await Tenant.find().sort({ createdAt: -1 });
+      const enriched = await Promise.all(tenants.map(async (t) => {
+        const [userCount, botCount, flowCount, contactCount, conversationCount] = await Promise.all([
+          User.countDocuments({ tenantId: t._id }),
+          Bot.countDocuments({ tenantId: t._id }),
+          Flow.countDocuments({ tenantId: t._id }),
+          Contact.countDocuments({ tenantId: t._id }),
+          Conversation.countDocuments({ tenantId: t._id })
+        ]);
+        return { ...t.toObject(), userCount, botCount, flowCount, contactCount, conversationCount };
+      }));
+      res.json(enriched);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/platform/usage', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const tenants = await Tenant.find().sort({ createdAt: -1 });
+      const usage = await Promise.all(tenants.map(async (t) => {
+        const [users, bots, flows, contacts, conversations, messages] = await Promise.all([
+          User.countDocuments({ tenantId: t._id }),
+          Bot.countDocuments({ tenantId: t._id }),
+          Flow.countDocuments({ tenantId: t._id }),
+          Contact.countDocuments({ tenantId: t._id }),
+          Conversation.countDocuments({ tenantId: t._id }),
+          Message.countDocuments({ tenantId: t._id })
+        ]);
+        return {
+          tenantId: t._id,
+          tenantName: t.name,
+          plan: t.plan,
+          isActive: t.isActive,
+          usageLimits: t.usageLimits,
+          current: { users, bots, flows, contacts, conversations, messages }
+        };
+      }));
+      const totals = {
+        totalUsers: await User.countDocuments(),
+        totalBots: await Bot.countDocuments(),
+        totalFlows: await Flow.countDocuments(),
+        totalContacts: await Contact.countDocuments(),
+        totalConversations: await Conversation.countDocuments(),
+        totalMessages: await Message.countDocuments()
+      };
+      res.json({ tenants: usage, totals });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/platform/revenue', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const tenants = await Tenant.find().sort({ createdAt: -1 });
+      const planCounts = {};
+      tenants.forEach(t => {
+        const plan = t.plan || 'basic';
+        planCounts[plan] = (planCounts[plan] || 0) + 1;
+      });
+      const revenue = tenants.map(t => ({
+        tenantId: t._id,
+        tenantName: t.name,
+        plan: t.plan,
+        isActive: t.isActive,
+        createdAt: t.createdAt
+      }));
+      res.json({
+        totalTenants: tenants.length,
+        activeTenants: tenants.filter(t => t.isActive).length,
+        planDistribution: planCounts,
+        tenants: revenue
+      });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/platform/ai-usage', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const tenants = await Tenant.find().sort({ createdAt: -1 });
+      const aiUsage = await Promise.all(tenants.map(async (t) => {
+        const conversations = await Conversation.countDocuments({ tenantId: t._id });
+        const messages = await Message.countDocuments({ tenantId: t._id });
+        const aiMessages = await Message.countDocuments({ tenantId: t._id, role: 'assistant' });
+        return {
+          tenantId: t._id,
+          tenantName: t.name,
+          plan: t.plan,
+          totalConversations: conversations,
+          totalMessages: messages,
+          aiMessages,
+          humanMessages: messages - aiMessages
+        };
+      }));
+      const totals = {
+        totalConversations: aiUsage.reduce((sum, t) => sum + t.totalConversations, 0),
+        totalMessages: aiUsage.reduce((sum, t) => sum + t.totalMessages, 0),
+        totalAiMessages: aiUsage.reduce((sum, t) => sum + t.aiMessages, 0),
+        totalHumanMessages: aiUsage.reduce((sum, t) => sum + t.humanMessages, 0)
+      };
+      res.json({ tenants: aiUsage, totals });
     } catch (err) {
       res.status(500).json({ message: err.message });
     }
