@@ -1179,6 +1179,19 @@ usageMeterSchema.index({ tenantId: 1, metricType: 1, period: 1 }, { unique: true
 
 export const UsageMeter = mongoose.models.UsageMeter || mongoose.model('UsageMeter', usageMeterSchema);
 
+const aiUsageLogSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
+  modelUsed: { type: String, required: true },
+  tokensUsed: { type: Number, required: true, default: 0 },
+  estimatedCost: { type: Number, required: true, default: 0 },
+  conversationId: { type: String },
+  createdAt: { type: Date, default: Date.now }
+});
+
+aiUsageLogSchema.index({ tenantId: 1, createdAt: -1 });
+
+export const AIUsageLog = mongoose.models.AIUsageLog || mongoose.model('AIUsageLog', aiUsageLogSchema);
+
 // Zod validation schemas for API requests
 export const insertBotSchema = z.object({
   name: z.string().min(1),
