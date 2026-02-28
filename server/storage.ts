@@ -13,12 +13,13 @@ export class DatabaseStorage {
   // BOTS
   // ==========================================
 
-  async createBot(userId, botData) {
-    const bot = await Bot.create({ ...botData, userId });
+  async createBot(userId, botData, tenantId) {
+    const bot = await Bot.create({ ...botData, userId, tenantId });
     
     // Create initial empty flow for the bot
     await Flow.create({
       botId: bot._id,
+      tenantId,
       name: "Main Flow",
       nodes: [],
       edges: []
@@ -27,8 +28,8 @@ export class DatabaseStorage {
     return this.formatBot(bot);
   }
 
-  async getBots(userId) {
-    const bots = await Bot.find({ userId }).sort({ createdAt: -1 });
+  async getBots(userId, tenantId) {
+    const bots = await Bot.find({ userId, tenantId }).sort({ createdAt: -1 });
     return bots.map(b => this.formatBot(b));
   }
 
@@ -133,6 +134,7 @@ export class DatabaseStorage {
 
     const flow = await Flow.create({
       botId: original.botId,
+      tenantId: original.tenantId,
       name: `${original.name} (Copy)`,
       folderId: original.folderId,
       nodes: original.nodes,
@@ -693,7 +695,7 @@ export class DatabaseStorage {
     };
   }
 
-  async seedSystemTagsAndFields(botId) {
+  async seedSystemTagsAndFields(botId, tenantId) {
     // Seed default system tags
     const systemTags = [
       { name: 'New Subscriber', category: 'behavior', color: '#22c55e', isSystem: true },
@@ -705,7 +707,7 @@ export class DatabaseStorage {
     for (const tag of systemTags) {
       const existing = await Tag.findOne({ botId, name: tag.name, isSystem: true });
       if (!existing) {
-        await Tag.create({ ...tag, botId });
+        await Tag.create({ ...tag, botId, tenantId });
       }
     }
   }
@@ -1490,12 +1492,13 @@ export class DatabaseStorage {
     return this.formatFlowTemplate(template);
   }
 
-  async useFlowTemplate(templateId, botId, name) {
+  async useFlowTemplate(templateId, botId, name, tenantId) {
     const template = await FlowTemplate.findById(templateId);
     if (!template) throw new Error('Template not found');
 
     const flow = await Flow.create({
       botId,
+      tenantId,
       name,
       nodes: template.nodes,
       edges: template.edges

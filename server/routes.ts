@@ -6,6 +6,7 @@ import { registerChatRoutes } from "./replit_integrations/chat/index.js";
 import { registerImageRoutes } from "./replit_integrations/image/index.js";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage/index.js";
 import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole } from "@shared/schema.js";
+import { tenantMiddleware } from "./tenantMiddleware.js";
 
 function isSuperAdmin(req, res, next) {
   if (!req.user || req.user.role !== 'super_admin') {
@@ -62,19 +63,19 @@ export async function registerRoutes(httpServer, app) {
   registerObjectStorageRoutes(app);
 
   // Bot Routes
-  app.get(api.bots.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.bots.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const user = req.user;
     const userId = user.id;
-    const bots = await storage.getBots(userId);
+    const bots = await storage.getBots(userId, req.tenantId);
     res.json(bots.map(sanitizeBot));
   });
 
-  app.post(api.bots.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.bots.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     try {
       const user = req.user;
       const userId = user.id;
       const input = api.bots.create.input.parse(req.body);
-      const bot = await storage.createBot(userId, input);
+      const bot = await storage.createBot(userId, input, req.tenantId);
       res.status(201).json(sanitizeBot(bot));
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -87,7 +88,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.get(api.bots.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.bots.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const bot = await storage.getBot(req.params.id);
     if (!bot) {
       return res.status(404).json({ message: 'Bot not found' });
@@ -99,7 +100,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(sanitizeBot(bot));
   });
 
-  app.delete(api.bots.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.bots.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.id;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -114,7 +115,7 @@ export async function registerRoutes(httpServer, app) {
     res.status(204).send();
   });
 
-  app.patch(api.bots.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.bots.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.id;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -140,7 +141,7 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Flow Routes
-  app.get(api.flows.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.flows.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -158,7 +159,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(flow);
   });
 
-  app.put(api.flows.update.path, isAuthenticated, async (req, res) => {
+  app.put(api.flows.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -184,7 +185,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.get(api.flows.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.flows.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -198,7 +199,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(flowsList);
   });
 
-  app.post(api.flows.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.flows.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -210,7 +211,7 @@ export async function registerRoutes(httpServer, app) {
     }
     try {
       const input = api.flows.create.input.parse(req.body);
-      const flow = await storage.createFlow({ ...input, botId });
+      const flow = await storage.createFlow({ ...input, botId, tenantId: req.tenantId });
       res.status(201).json(flow);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -223,7 +224,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.get('/api/bots/:botId/flows/:flowId', isAuthenticated, async (req, res) => {
+  app.get('/api/bots/:botId/flows/:flowId', isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const flowId = req.params.flowId;
     const bot = await storage.getBot(botId);
@@ -241,7 +242,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(flow);
   });
 
-  app.put('/api/bots/:botId/flows/:flowId', isAuthenticated, async (req, res) => {
+  app.put('/api/bots/:botId/flows/:flowId', isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const flowId = req.params.flowId;
     const bot = await storage.getBot(botId);
@@ -271,7 +272,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.patch(api.flows.updateStatus.path, isAuthenticated, async (req, res) => {
+  app.patch(api.flows.updateStatus.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const flowId = req.params.id;
     const flow = await storage.getFlowById(flowId);
     if (!flow) {
@@ -290,7 +291,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
-  app.patch(api.flows.moveToFolder.path, isAuthenticated, async (req, res) => {
+  app.patch(api.flows.moveToFolder.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const flowId = req.params.id;
     const flow = await storage.getFlowById(flowId);
     if (!flow) {
@@ -309,7 +310,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
-  app.post(api.flows.duplicate.path, isAuthenticated, async (req, res) => {
+  app.post(api.flows.duplicate.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const flowId = req.params.id;
     const flow = await storage.getFlowById(flowId);
     if (!flow) {
@@ -327,7 +328,7 @@ export async function registerRoutes(httpServer, app) {
     res.status(201).json(duplicated);
   });
 
-  app.patch(api.flows.rename.path, isAuthenticated, async (req, res) => {
+  app.patch(api.flows.rename.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const flowId = req.params.id;
     const flow = await storage.getFlowById(flowId);
     if (!flow) {
@@ -346,7 +347,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
-  app.delete(api.flows.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.flows.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const flowId = req.params.id;
     const flow = await storage.getFlowById(flowId);
     if (!flow) {
@@ -364,7 +365,7 @@ export async function registerRoutes(httpServer, app) {
     res.status(204).send();
   });
 
-  app.patch('/api/bots/:botId/flows/reorder', isAuthenticated, async (req, res) => {
+  app.patch('/api/bots/:botId/flows/reorder', isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -383,7 +384,7 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Flow Folders
-  app.get(api.flowFolders.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.flowFolders.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -397,7 +398,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(folders);
   });
 
-  app.post(api.flowFolders.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.flowFolders.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -422,7 +423,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.patch(api.flowFolders.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.flowFolders.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const folderId = req.params.id;
     const folder = await storage.getFlowFolder(folderId);
     if (!folder) {
@@ -440,7 +441,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
-  app.delete(api.flowFolders.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.flowFolders.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const folderId = req.params.id;
     const folder = await storage.getFlowFolder(folderId);
     if (!folder) {
@@ -458,7 +459,7 @@ export async function registerRoutes(httpServer, app) {
     res.status(204).send();
   });
 
-  app.patch('/api/bots/:botId/folders/reorder', isAuthenticated, async (req, res) => {
+  app.patch('/api/bots/:botId/folders/reorder', isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -477,7 +478,7 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Error Logs
-  app.get(api.errorLogs.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.errorLogs.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -496,7 +497,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(result);
   });
 
-  app.get(api.errorLogs.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.errorLogs.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const logId = req.params.id;
     const log = await storage.getErrorLog(logId);
     if (!log) {
@@ -538,7 +539,7 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Contacts
-  app.get(api.contacts.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.contacts.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -565,7 +566,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(result);
   });
 
-  app.get(api.contacts.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.contacts.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const contactId = req.params.id;
     const contact = await storage.getContact(contactId);
     if (!contact) {
@@ -582,7 +583,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(contact);
   });
 
-  app.post(api.contacts.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.contacts.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -606,7 +607,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.patch(api.contacts.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.contacts.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const contactId = req.params.id;
     const contact = await storage.getContact(contactId);
     if (!contact) {
@@ -624,7 +625,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
-  app.delete(api.contacts.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.contacts.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const contactId = req.params.id;
     const contact = await storage.getContact(contactId);
     if (!contact) {
@@ -642,7 +643,7 @@ export async function registerRoutes(httpServer, app) {
     res.status(204).send();
   });
 
-  app.post(api.contacts.merge.path, isAuthenticated, async (req, res) => {
+  app.post(api.contacts.merge.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     try {
       const input = api.contacts.merge.input.parse(req.body);
       const user = req.user;
@@ -664,7 +665,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.get(api.contacts.footprints.path, isAuthenticated, async (req, res) => {
+  app.get(api.contacts.footprints.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const contactId = req.params.id;
     const contact = await storage.getContact(contactId);
     if (!contact) {
@@ -683,7 +684,7 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Contact Identities
-  app.get(api.contactIdentities.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.contactIdentities.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const contactId = req.params.contactId;
     const contact = await storage.getContact(contactId);
     if (!contact) {
@@ -701,7 +702,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(identities);
   });
 
-  app.post(api.contactIdentities.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.contactIdentities.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const contactId = req.params.contactId;
     const contact = await storage.getContact(contactId);
     if (!contact) {
@@ -730,7 +731,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.patch(api.contactIdentities.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.contactIdentities.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const identityId = req.params.id;
     const identity = await storage.getContactIdentityById(identityId);
     if (!identity) {
@@ -752,7 +753,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
-  app.delete(api.contactIdentities.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.contactIdentities.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const identityId = req.params.id;
     const identity = await storage.getContactIdentityById(identityId);
     if (!identity) {
@@ -774,7 +775,7 @@ export async function registerRoutes(httpServer, app) {
     res.status(204).send();
   });
 
-  app.post(api.contactIdentities.link.path, isAuthenticated, async (req, res) => {
+  app.post(api.contactIdentities.link.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const identityId = req.params.id;
     const identity = await storage.getContactIdentityById(identityId);
     if (!identity) {
@@ -786,7 +787,7 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Tags
-  app.get(api.tags.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.tags.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -800,7 +801,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(tags);
   });
 
-  app.post(api.tags.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.tags.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -825,7 +826,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.get(api.tags.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.tags.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const tagId = req.params.id;
     const tag = await storage.getTag(tagId);
     if (!tag) {
@@ -842,7 +843,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(tag);
   });
 
-  app.patch(api.tags.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.tags.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const tagId = req.params.id;
     const tag = await storage.getTag(tagId);
     if (!tag) {
@@ -860,7 +861,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
-  app.delete(api.tags.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.tags.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const tagId = req.params.id;
     const tag = await storage.getTag(tagId);
     if (!tag) {
@@ -878,7 +879,7 @@ export async function registerRoutes(httpServer, app) {
     res.status(204).send();
   });
 
-  app.post(api.tags.assign.path, isAuthenticated, async (req, res) => {
+  app.post(api.tags.assign.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const tagId = req.params.id;
     const tag = await storage.getTag(tagId);
     if (!tag) {
@@ -907,21 +908,21 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.delete(api.tags.unassign.path, isAuthenticated, async (req, res) => {
+  app.delete(api.tags.unassign.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const tagId = req.params.id;
     const { entityType, entityId } = req.body;
     await storage.removeTagAssignment(tagId, entityType, entityId);
     res.status(204).send();
   });
 
-  app.get(api.tags.getAssignments.path, isAuthenticated, async (req, res) => {
+  app.get(api.tags.getAssignments.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const { entityType, entityId } = req.params;
     const assignments = await storage.getTagAssignments(entityType, entityId);
     res.json(assignments);
   });
 
   // Custom Fields
-  app.get(api.customFields.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.customFields.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -935,7 +936,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(fields);
   });
 
-  app.post(api.customFields.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.customFields.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bot = await storage.getBot(botId);
     if (!bot) {
@@ -960,7 +961,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  app.get(api.customFields.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.customFields.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const fieldId = req.params.id;
     const field = await storage.getFieldDefinition(fieldId);
     if (!field) {
@@ -969,7 +970,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(field);
   });
 
-  app.patch(api.customFields.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.customFields.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const fieldId = req.params.id;
     const field = await storage.getFieldDefinition(fieldId);
     if (!field) {
@@ -979,19 +980,19 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
-  app.delete(api.customFields.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.customFields.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const fieldId = req.params.id;
     await storage.deleteFieldDefinition(fieldId);
     res.status(204).send();
   });
 
-  app.get(api.customFields.getContactValues.path, isAuthenticated, async (req, res) => {
+  app.get(api.customFields.getContactValues.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const contactId = req.params.contactId;
     const values = await storage.getFieldValues(contactId);
     res.json(values);
   });
 
-  app.put(api.customFields.setContactValue.path, isAuthenticated, async (req, res) => {
+  app.put(api.customFields.setContactValue.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const { contactId, fieldId } = req.params;
     const user = req.user;
     const { value } = req.body;
@@ -999,26 +1000,26 @@ export async function registerRoutes(httpServer, app) {
     res.json(updated);
   });
 
-  app.delete(api.customFields.clearContactValue.path, isAuthenticated, async (req, res) => {
+  app.delete(api.customFields.clearContactValue.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const { contactId, fieldId } = req.params;
     await storage.clearFieldValue(fieldId, contactId);
     res.status(204).send();
   });
 
   // Behavior Rules
-  app.get(api.behaviorRules.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.behaviorRules.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const rules = await storage.getBehaviorRules(botId);
     res.json(rules);
   });
 
-  app.post(api.behaviorRules.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.behaviorRules.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const rule = await storage.createBehaviorRule({ ...req.body, botId });
     res.status(201).json(rule);
   });
 
-  app.get(api.behaviorRules.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.behaviorRules.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const ruleId = req.params.id;
     const rule = await storage.getBehaviorRule(ruleId);
     if (!rule) {
@@ -1027,32 +1028,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(rule);
   });
 
-  app.patch(api.behaviorRules.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.behaviorRules.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const ruleId = req.params.id;
     const updated = await storage.updateBehaviorRule(ruleId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.behaviorRules.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.behaviorRules.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const ruleId = req.params.id;
     await storage.deleteBehaviorRule(ruleId);
     res.status(204).send();
   });
 
   // Webhooks
-  app.get(api.webhooks.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.webhooks.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const webhooks = await storage.getWebhooks(botId);
     res.json(webhooks);
   });
 
-  app.post(api.webhooks.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.webhooks.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const webhook = await storage.createWebhook({ ...req.body, botId });
     res.status(201).json(webhook);
   });
 
-  app.get(api.webhooks.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.webhooks.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const webhookId = req.params.id;
     const webhook = await storage.getWebhook(webhookId);
     if (!webhook) {
@@ -1061,32 +1062,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(webhook);
   });
 
-  app.patch(api.webhooks.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.webhooks.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const webhookId = req.params.id;
     const updated = await storage.updateWebhook(webhookId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.webhooks.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.webhooks.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const webhookId = req.params.id;
     await storage.deleteWebhook(webhookId);
     res.status(204).send();
   });
 
   // Entry Points
-  app.get(api.entryPoints.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.entryPoints.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const entryPoints = await storage.getEntryPoints(botId);
     res.json(entryPoints);
   });
 
-  app.post(api.entryPoints.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.entryPoints.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const entryPoint = await storage.createEntryPoint({ ...req.body, botId });
     res.status(201).json(entryPoint);
   });
 
-  app.get(api.entryPoints.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.entryPoints.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const entryPointId = req.params.id;
     const entryPoint = await storage.getEntryPoint(entryPointId);
     if (!entryPoint) {
@@ -1095,32 +1096,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(entryPoint);
   });
 
-  app.patch(api.entryPoints.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.entryPoints.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const entryPointId = req.params.id;
     const updated = await storage.updateEntryPoint(entryPointId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.entryPoints.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.entryPoints.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const entryPointId = req.params.id;
     await storage.deleteEntryPoint(entryPointId);
     res.status(204).send();
   });
 
   // Triggers
-  app.get(api.triggers.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.triggers.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const triggers = await storage.getTriggers(botId);
     res.json(triggers);
   });
 
-  app.post(api.triggers.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.triggers.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const trigger = await storage.createTrigger({ ...req.body, botId });
     res.status(201).json(trigger);
   });
 
-  app.get(api.triggers.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.triggers.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const triggerId = req.params.id;
     const trigger = await storage.getTrigger(triggerId);
     if (!trigger) {
@@ -1129,32 +1130,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(trigger);
   });
 
-  app.patch(api.triggers.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.triggers.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const triggerId = req.params.id;
     const updated = await storage.updateTrigger(triggerId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.triggers.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.triggers.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const triggerId = req.params.id;
     await storage.deleteTrigger(triggerId);
     res.status(204).send();
   });
 
   // Drip Campaigns
-  app.get(api.dripCampaigns.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.dripCampaigns.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const campaigns = await storage.getDripCampaigns(botId);
     res.json(campaigns);
   });
 
-  app.post(api.dripCampaigns.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.dripCampaigns.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const campaign = await storage.createDripCampaign({ ...req.body, botId });
     res.status(201).json(campaign);
   });
 
-  app.get(api.dripCampaigns.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.dripCampaigns.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const campaignId = req.params.id;
     const campaign = await storage.getDripCampaign(campaignId);
     if (!campaign) {
@@ -1163,32 +1164,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(campaign);
   });
 
-  app.patch(api.dripCampaigns.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.dripCampaigns.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const campaignId = req.params.id;
     const updated = await storage.updateDripCampaign(campaignId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.dripCampaigns.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.dripCampaigns.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const campaignId = req.params.id;
     await storage.deleteDripCampaign(campaignId);
     res.status(204).send();
   });
 
   // Magic Links
-  app.get(api.magicLinks.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.magicLinks.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const links = await storage.getMagicLinks(botId);
     res.json(links);
   });
 
-  app.post(api.magicLinks.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.magicLinks.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const link = await storage.createMagicLink({ ...req.body, botId });
     res.status(201).json(link);
   });
 
-  app.get(api.magicLinks.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.magicLinks.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const linkId = req.params.id;
     const link = await storage.getMagicLink(linkId);
     if (!link) {
@@ -1197,32 +1198,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(link);
   });
 
-  app.patch(api.magicLinks.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.magicLinks.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const linkId = req.params.id;
     const updated = await storage.updateMagicLink(linkId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.magicLinks.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.magicLinks.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const linkId = req.params.id;
     await storage.deleteMagicLink(linkId);
     res.status(204).send();
   });
 
   // Segments
-  app.get(api.segments.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.segments.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const segments = await storage.getSegments(botId);
     res.json(segments);
   });
 
-  app.post(api.segments.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.segments.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const segment = await storage.createSegment({ ...req.body, botId });
     res.status(201).json(segment);
   });
 
-  app.get(api.segments.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.segments.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const segmentId = req.params.id;
     const segment = await storage.getSegment(segmentId);
     if (!segment) {
@@ -1231,32 +1232,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(segment);
   });
 
-  app.patch(api.segments.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.segments.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const segmentId = req.params.id;
     const updated = await storage.updateSegment(segmentId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.segments.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.segments.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const segmentId = req.params.id;
     await storage.deleteSegment(segmentId);
     res.status(204).send();
   });
 
   // Polls
-  app.get(api.polls.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.polls.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const polls = await storage.getPolls(botId);
     res.json(polls);
   });
 
-  app.post(api.polls.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.polls.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const poll = await storage.createPoll({ ...req.body, botId });
     res.status(201).json(poll);
   });
 
-  app.get(api.polls.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.polls.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const pollId = req.params.id;
     const poll = await storage.getPoll(pollId);
     if (!poll) {
@@ -1265,32 +1266,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(poll);
   });
 
-  app.patch(api.polls.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.polls.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const pollId = req.params.id;
     const updated = await storage.updatePoll(pollId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.polls.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.polls.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const pollId = req.params.id;
     await storage.deletePoll(pollId);
     res.status(204).send();
   });
 
   // Surveys
-  app.get(api.surveys.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.surveys.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const surveys = await storage.getSurveys(botId);
     res.json(surveys);
   });
 
-  app.post(api.surveys.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.surveys.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const survey = await storage.createSurvey({ ...req.body, botId });
     res.status(201).json(survey);
   });
 
-  app.get(api.surveys.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.surveys.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const surveyId = req.params.id;
     const survey = await storage.getSurvey(surveyId);
     if (!survey) {
@@ -1299,32 +1300,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(survey);
   });
 
-  app.patch(api.surveys.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.surveys.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const surveyId = req.params.id;
     const updated = await storage.updateSurvey(surveyId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.surveys.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.surveys.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const surveyId = req.params.id;
     await storage.deleteSurvey(surveyId);
     res.status(204).send();
   });
 
   // A/B Tests
-  app.get(api.abTests.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.abTests.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const tests = await storage.getAbTests(botId);
     res.json(tests);
   });
 
-  app.post(api.abTests.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.abTests.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const test = await storage.createAbTest({ ...req.body, botId });
     res.status(201).json(test);
   });
 
-  app.get(api.abTests.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.abTests.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const testId = req.params.id;
     const test = await storage.getAbTest(testId);
     if (!test) {
@@ -1333,32 +1334,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(test);
   });
 
-  app.patch(api.abTests.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.abTests.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const testId = req.params.id;
     const updated = await storage.updateAbTest(testId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.abTests.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.abTests.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const testId = req.params.id;
     await storage.deleteAbTest(testId);
     res.status(204).send();
   });
 
   // Broadcasts
-  app.get(api.broadcasts.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.broadcasts.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const broadcasts = await storage.getBroadcasts(botId);
     res.json(broadcasts);
   });
 
-  app.post(api.broadcasts.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.broadcasts.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const broadcast = await storage.createBroadcast({ ...req.body, botId });
     res.status(201).json(broadcast);
   });
 
-  app.get(api.broadcasts.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.broadcasts.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const broadcastId = req.params.id;
     const broadcast = await storage.getBroadcast(broadcastId);
     if (!broadcast) {
@@ -1367,32 +1368,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(broadcast);
   });
 
-  app.patch(api.broadcasts.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.broadcasts.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const broadcastId = req.params.id;
     const updated = await storage.updateBroadcast(broadcastId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.broadcasts.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.broadcasts.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const broadcastId = req.params.id;
     await storage.deleteBroadcast(broadcastId);
     res.status(204).send();
   });
 
   // Appointments
-  app.get(api.appointments.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.appointments.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const appointments = await storage.getAppointments(botId);
     res.json(appointments);
   });
 
-  app.post(api.appointments.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.appointments.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const appointment = await storage.createAppointment({ ...req.body, botId });
     res.status(201).json(appointment);
   });
 
-  app.get(api.appointments.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.appointments.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const appointmentId = req.params.id;
     const appointment = await storage.getAppointment(appointmentId);
     if (!appointment) {
@@ -1401,32 +1402,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(appointment);
   });
 
-  app.patch(api.appointments.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.appointments.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const appointmentId = req.params.id;
     const updated = await storage.updateAppointment(appointmentId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.appointments.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.appointments.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const appointmentId = req.params.id;
     await storage.deleteAppointment(appointmentId);
     res.status(204).send();
   });
 
   // Keywords
-  app.get(api.keywords.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.keywords.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const keywords = await storage.getKeywords(botId);
     res.json(keywords);
   });
 
-  app.post(api.keywords.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.keywords.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const keyword = await storage.createKeyword({ ...req.body, botId });
     res.status(201).json(keyword);
   });
 
-  app.get(api.keywords.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.keywords.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const keywordId = req.params.id;
     const keyword = await storage.getKeyword(keywordId);
     if (!keyword) {
@@ -1435,26 +1436,26 @@ export async function registerRoutes(httpServer, app) {
     res.json(keyword);
   });
 
-  app.patch(api.keywords.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.keywords.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const keywordId = req.params.id;
     const updated = await storage.updateKeyword(keywordId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.keywords.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.keywords.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const keywordId = req.params.id;
     await storage.deleteKeyword(keywordId);
     res.status(204).send();
   });
 
   // Live Chat Sessions
-  app.get(api.liveChatSessions.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.liveChatSessions.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const sessions = await storage.getLiveChatSessions(botId);
     res.json(sessions);
   });
 
-  app.get(api.liveChatSessions.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.liveChatSessions.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const sessionId = req.params.id;
     const session = await storage.getLiveChatSession(sessionId);
     if (!session) {
@@ -1463,32 +1464,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(session);
   });
 
-  app.post(api.liveChatSessions.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.liveChatSessions.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const session = await storage.createLiveChatSession({ ...req.body, botId });
     res.status(201).json(session);
   });
 
-  app.patch(api.liveChatSessions.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.liveChatSessions.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const sessionId = req.params.id;
     const updated = await storage.updateLiveChatSession(sessionId, req.body);
     res.json(updated);
   });
 
   // Comment Automation
-  app.get(api.commentAutomation.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.commentAutomation.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const automations = await storage.getCommentAutomations(botId);
     res.json(automations);
   });
 
-  app.post(api.commentAutomation.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.commentAutomation.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const automation = await storage.createCommentAutomation({ ...req.body, botId });
     res.status(201).json(automation);
   });
 
-  app.get(api.commentAutomation.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.commentAutomation.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const automationId = req.params.id;
     const automation = await storage.getCommentAutomation(automationId);
     if (!automation) {
@@ -1497,32 +1498,32 @@ export async function registerRoutes(httpServer, app) {
     res.json(automation);
   });
 
-  app.patch(api.commentAutomation.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.commentAutomation.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const automationId = req.params.id;
     const updated = await storage.updateCommentAutomation(automationId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.commentAutomation.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.commentAutomation.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const automationId = req.params.id;
     await storage.deleteCommentAutomation(automationId);
     res.status(204).send();
   });
 
   // JSON API Configs
-  app.get(api.jsonApiConfigs.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.jsonApiConfigs.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const configs = await storage.getJsonApiConfigs(botId);
     res.json(configs);
   });
 
-  app.post(api.jsonApiConfigs.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.jsonApiConfigs.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const config = await storage.createJsonApiConfig({ ...req.body, botId });
     res.status(201).json(config);
   });
 
-  app.get(api.jsonApiConfigs.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.jsonApiConfigs.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const configId = req.params.id;
     const config = await storage.getJsonApiConfig(configId);
     if (!config) {
@@ -1531,46 +1532,46 @@ export async function registerRoutes(httpServer, app) {
     res.json(config);
   });
 
-  app.patch(api.jsonApiConfigs.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.jsonApiConfigs.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const configId = req.params.id;
     const updated = await storage.updateJsonApiConfig(configId, req.body);
     res.json(updated);
   });
 
-  app.delete(api.jsonApiConfigs.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.jsonApiConfigs.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const configId = req.params.id;
     await storage.deleteJsonApiConfig(configId);
     res.status(204).send();
   });
 
   // Bot Notes
-  app.get(api.botNotes.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.botNotes.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const notes = await storage.getBotNotes(botId);
     res.json(notes);
   });
 
-  app.post(api.botNotes.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.botNotes.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const user = req.user;
     const note = await storage.createBotNote({ ...req.body, botId, userId: user.id });
     res.status(201).json(note);
   });
 
-  app.delete(api.botNotes.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.botNotes.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const noteId = req.params.id;
     await storage.deleteBotNote(noteId);
     res.status(204).send();
   });
 
   // Flow Versions
-  app.get(api.flowVersions.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.flowVersions.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const flowId = req.params.flowId;
     const versions = await storage.getFlowVersions(flowId);
     res.json(versions);
   });
 
-  app.post(api.flowVersions.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.flowVersions.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const flowId = req.params.flowId;
     const user = req.user;
     const version = await storage.createFlowVersion({ ...req.body, flowId, createdBy: user.id });
@@ -1592,78 +1593,78 @@ export async function registerRoutes(httpServer, app) {
     res.json(template);
   });
 
-  app.post(api.flowTemplates.use.path, isAuthenticated, async (req, res) => {
+  app.post(api.flowTemplates.use.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const templateId = req.params.id;
     const { botId, name } = req.body;
-    const flow = await storage.useFlowTemplate(templateId, botId, name);
+    const flow = await storage.useFlowTemplate(templateId, botId, name, req.tenantId);
     res.status(201).json(flow);
   });
 
   // Notifications
-  app.get(api.notifications.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.notifications.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const user = req.user;
     const notifications = await storage.getNotifications(user.id);
     res.json(notifications);
   });
 
-  app.patch(api.notifications.markRead.path, isAuthenticated, async (req, res) => {
+  app.patch(api.notifications.markRead.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const notificationId = req.params.id;
     const updated = await storage.markNotificationRead(notificationId);
     res.json(updated);
   });
 
   // Smart Delays
-  app.get(api.smartDelays.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.smartDelays.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const delays = await storage.getSmartDelays(botId);
     res.json(delays);
   });
 
-  app.post(api.smartDelays.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.smartDelays.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const delay = await storage.createSmartDelay({ ...req.body, botId });
     res.status(201).json(delay);
   });
 
-  app.delete(api.smartDelays.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.smartDelays.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const delayId = req.params.id;
     await storage.deleteSmartDelay(delayId);
     res.status(204).send();
   });
 
   // Random Generators
-  app.get(api.randomGenerators.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.randomGenerators.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const generators = await storage.getRandomGenerators(botId);
     res.json(generators);
   });
 
-  app.post(api.randomGenerators.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.randomGenerators.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const generator = await storage.createRandomGenerator({ ...req.body, botId });
     res.status(201).json(generator);
   });
 
-  app.delete(api.randomGenerators.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.randomGenerators.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const generatorId = req.params.id;
     await storage.deleteRandomGenerator(generatorId);
     res.status(204).send();
   });
 
   // Data Exports
-  app.get(api.dataExports.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.dataExports.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const exports = await storage.getDataExports(botId);
     res.json(exports);
   });
 
-  app.post(api.dataExports.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.dataExports.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const dataExport = await storage.createDataExport({ ...req.body, botId });
     res.status(201).json(dataExport);
   });
 
-  app.get(api.dataExports.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.dataExports.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const exportId = req.params.id;
     const dataExport = await storage.getDataExport(exportId);
     if (!dataExport) {
@@ -1673,19 +1674,19 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Bulk Imports
-  app.get(api.bulkImports.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.bulkImports.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const imports = await storage.getBulkImports(botId);
     res.json(imports);
   });
 
-  app.post(api.bulkImports.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.bulkImports.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const bulkImport = await storage.createBulkImport({ ...req.body, botId });
     res.status(201).json(bulkImport);
   });
 
-  app.get(api.bulkImports.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.bulkImports.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const importId = req.params.id;
     const bulkImport = await storage.getBulkImport(importId);
     if (!bulkImport) {
@@ -1695,38 +1696,38 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // UTM Campaigns
-  app.get(api.utmCampaigns.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.utmCampaigns.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const campaigns = await storage.getUtmCampaigns(botId);
     res.json(campaigns);
   });
 
-  app.post(api.utmCampaigns.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.utmCampaigns.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const campaign = await storage.createUtmCampaign({ ...req.body, botId });
     res.status(201).json(campaign);
   });
 
-  app.delete(api.utmCampaigns.delete.path, isAuthenticated, async (req, res) => {
+  app.delete(api.utmCampaigns.delete.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const campaignId = req.params.id;
     await storage.deleteUtmCampaign(campaignId);
     res.status(204).send();
   });
 
   // GDPR Requests
-  app.get(api.gdprRequests.list.path, isAuthenticated, async (req, res) => {
+  app.get(api.gdprRequests.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const requests = await storage.getGdprRequests(botId);
     res.json(requests);
   });
 
-  app.post(api.gdprRequests.create.path, isAuthenticated, async (req, res) => {
+  app.post(api.gdprRequests.create.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
     const request = await storage.createGdprRequest({ ...req.body, botId });
     res.status(201).json(request);
   });
 
-  app.get(api.gdprRequests.get.path, isAuthenticated, async (req, res) => {
+  app.get(api.gdprRequests.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const requestId = req.params.id;
     const request = await storage.getGdprRequest(requestId);
     if (!request) {
@@ -1735,7 +1736,7 @@ export async function registerRoutes(httpServer, app) {
     res.json(request);
   });
 
-  app.patch(api.gdprRequests.update.path, isAuthenticated, async (req, res) => {
+  app.patch(api.gdprRequests.update.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const requestId = req.params.id;
     const updated = await storage.updateGdprRequest(requestId, req.body);
     res.json(updated);
@@ -1747,18 +1748,19 @@ export async function registerRoutes(httpServer, app) {
   const { VoiceCall, VoiceAgent, VoiceFlow, VoiceCampaign, SIPTrunk, VirtualNumber } = await import("@shared/schema.js");
 
   // Voice Dashboard - aggregated stats
-  app.get('/api/voice/dashboard', isAuthenticated, async (req, res) => {
+  app.get('/api/voice/dashboard', isAuthenticated, tenantMiddleware, async (req, res) => {
     try {
       const userId = req.user.id;
+      const tenantId = req.tenantId;
       const botId = req.query.botId;
-      const filter = { userId };
+      const filter = { userId, tenantId };
       if (botId) filter.botId = botId;
 
       const totalCalls = await VoiceCall.countDocuments(filter);
       const completedCalls = await VoiceCall.countDocuments({ ...filter, status: 'completed' });
       const failedCalls = await VoiceCall.countDocuments({ ...filter, status: { $in: ['failed', 'busy', 'no-answer'] } });
 
-      const agents = await VoiceAgent.find({ userId, isActive: true });
+      const agents = await VoiceAgent.find({ userId, tenantId, isActive: true });
       const totalAgents = agents.length;
       const onlineAgents = agents.filter(a => ['online', 'on-call', 'busy'].includes(a.status)).length;
 
@@ -1772,7 +1774,7 @@ export async function registerRoutes(httpServer, app) {
       const connectRate = totalCalls > 0 ? Math.round((completedCalls / totalCalls) * 100) : 0;
 
       const activeCampaigns = await VoiceCampaign.countDocuments({ ...filter, status: 'running' });
-      const activeFlows = await VoiceFlow.countDocuments({ userId, status: 'active' });
+      const activeFlows = await VoiceFlow.countDocuments({ userId, tenantId, status: 'active' });
 
       const recentCalls = await VoiceCall.find(filter)
         .sort({ createdAt: -1 })
@@ -1814,10 +1816,10 @@ export async function registerRoutes(httpServer, app) {
   });
 
   // Voice Calls CRUD
-  app.get('/api/voice/calls', isAuthenticated, async (req, res) => {
+  app.get('/api/voice/calls', isAuthenticated, tenantMiddleware, async (req, res) => {
     const userId = req.user.id;
     const { botId, status, direction, limit = 50, offset = 0 } = req.query;
-    const filter = { userId };
+    const filter = { userId, tenantId: req.tenantId };
     if (botId) filter.botId = botId;
     if (status) filter.status = status;
     if (direction) filter.direction = direction;
@@ -1830,114 +1832,114 @@ export async function registerRoutes(httpServer, app) {
     res.json({ calls, total });
   });
 
-  app.post('/api/voice/calls', isAuthenticated, async (req, res) => {
+  app.post('/api/voice/calls', isAuthenticated, tenantMiddleware, async (req, res) => {
     const userId = req.user.id;
-    const call = await VoiceCall.create({ ...req.body, userId });
+    const call = await VoiceCall.create({ ...req.body, userId, tenantId: req.tenantId });
     res.status(201).json(call);
   });
 
-  app.patch('/api/voice/calls/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/voice/calls/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     const call = await VoiceCall.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!call) return res.status(404).json({ message: 'Call not found' });
     res.json(call);
   });
 
   // Voice Agents CRUD
-  app.get('/api/voice/agents', isAuthenticated, async (req, res) => {
+  app.get('/api/voice/agents', isAuthenticated, tenantMiddleware, async (req, res) => {
     const userId = req.user.id;
-    const filter = { userId };
+    const filter = { userId, tenantId: req.tenantId };
     if (req.query.botId) filter.botId = req.query.botId;
     const agents = await VoiceAgent.find(filter).sort({ createdAt: -1 }).lean();
     res.json(agents);
   });
 
-  app.post('/api/voice/agents', isAuthenticated, async (req, res) => {
+  app.post('/api/voice/agents', isAuthenticated, tenantMiddleware, async (req, res) => {
     const userId = req.user.id;
-    const agent = await VoiceAgent.create({ ...req.body, userId });
+    const agent = await VoiceAgent.create({ ...req.body, userId, tenantId: req.tenantId });
     res.status(201).json(agent);
   });
 
-  app.patch('/api/voice/agents/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/voice/agents/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     const agent = await VoiceAgent.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!agent) return res.status(404).json({ message: 'Agent not found' });
     res.json(agent);
   });
 
-  app.delete('/api/voice/agents/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/voice/agents/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     await VoiceAgent.findByIdAndDelete(req.params.id);
     res.status(204).send();
   });
 
   // Voice Flows CRUD
-  app.get('/api/voice/flows', isAuthenticated, async (req, res) => {
+  app.get('/api/voice/flows', isAuthenticated, tenantMiddleware, async (req, res) => {
     const userId = req.user.id;
-    const filter = { userId };
+    const filter = { userId, tenantId: req.tenantId };
     if (req.query.botId) filter.botId = req.query.botId;
     const flows = await VoiceFlow.find(filter).sort({ createdAt: -1 }).lean();
     res.json(flows);
   });
 
-  app.post('/api/voice/flows', isAuthenticated, async (req, res) => {
+  app.post('/api/voice/flows', isAuthenticated, tenantMiddleware, async (req, res) => {
     const userId = req.user.id;
-    const flow = await VoiceFlow.create({ ...req.body, userId });
+    const flow = await VoiceFlow.create({ ...req.body, userId, tenantId: req.tenantId });
     res.status(201).json(flow);
   });
 
-  app.get('/api/voice/flows/:id', isAuthenticated, async (req, res) => {
+  app.get('/api/voice/flows/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     const flow = await VoiceFlow.findById(req.params.id).lean();
     if (!flow) return res.status(404).json({ message: 'Flow not found' });
     res.json(flow);
   });
 
-  app.patch('/api/voice/flows/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/voice/flows/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     const flow = await VoiceFlow.findByIdAndUpdate(req.params.id, { ...req.body, updatedAt: new Date() }, { new: true });
     if (!flow) return res.status(404).json({ message: 'Flow not found' });
     res.json(flow);
   });
 
-  app.delete('/api/voice/flows/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/voice/flows/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     await VoiceFlow.findByIdAndDelete(req.params.id);
     res.status(204).send();
   });
 
   // Voice Campaigns CRUD
-  app.get('/api/voice/campaigns', isAuthenticated, async (req, res) => {
+  app.get('/api/voice/campaigns', isAuthenticated, tenantMiddleware, async (req, res) => {
     const userId = req.user.id;
-    const filter = { userId };
+    const filter = { userId, tenantId: req.tenantId };
     if (req.query.botId) filter.botId = req.query.botId;
     const campaigns = await VoiceCampaign.find(filter).sort({ createdAt: -1 }).lean();
     res.json(campaigns);
   });
 
-  app.post('/api/voice/campaigns', isAuthenticated, async (req, res) => {
+  app.post('/api/voice/campaigns', isAuthenticated, tenantMiddleware, async (req, res) => {
     const userId = req.user.id;
-    const campaign = await VoiceCampaign.create({ ...req.body, userId });
+    const campaign = await VoiceCampaign.create({ ...req.body, userId, tenantId: req.tenantId });
     res.status(201).json(campaign);
   });
 
-  app.get('/api/voice/campaigns/:id', isAuthenticated, async (req, res) => {
+  app.get('/api/voice/campaigns/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     const campaign = await VoiceCampaign.findById(req.params.id).lean();
     if (!campaign) return res.status(404).json({ message: 'Campaign not found' });
     res.json(campaign);
   });
 
-  app.patch('/api/voice/campaigns/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/voice/campaigns/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     const campaign = await VoiceCampaign.findByIdAndUpdate(req.params.id, { ...req.body, updatedAt: new Date() }, { new: true });
     if (!campaign) return res.status(404).json({ message: 'Campaign not found' });
     res.json(campaign);
   });
 
-  app.delete('/api/voice/campaigns/:id', isAuthenticated, async (req, res) => {
+  app.delete('/api/voice/campaigns/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     await VoiceCampaign.findByIdAndDelete(req.params.id);
     res.status(204).send();
   });
 
   // Voice Analytics - aggregated data over time periods
-  app.get('/api/voice/analytics', isAuthenticated, async (req, res) => {
+  app.get('/api/voice/analytics', isAuthenticated, tenantMiddleware, async (req, res) => {
     try {
       const userId = req.user.id;
       const { botId, period = '7d' } = req.query;
-      const filter = { userId };
+      const filter = { userId, tenantId: req.tenantId };
       if (botId) filter.botId = botId;
 
       let startDate = new Date();
@@ -2005,30 +2007,30 @@ export async function registerRoutes(httpServer, app) {
   // ============================================
   // SIP Trunk Routes
   // ============================================
-  app.get('/api/voice/sip-trunks', isAuthenticated, async (req, res) => {
-    const trunks = await SIPTrunk.find({ userId: req.user.id }).sort({ createdAt: -1 }).lean();
+  app.get('/api/voice/sip-trunks', isAuthenticated, tenantMiddleware, async (req, res) => {
+    const trunks = await SIPTrunk.find({ userId: req.user.id, tenantId: req.tenantId }).sort({ createdAt: -1 }).lean();
     const safe = trunks.map(t => ({ ...t, password: t.password ? '••••••••' : undefined }));
     res.json(safe);
   });
 
-  app.post('/api/voice/sip-trunks', isAuthenticated, async (req, res) => {
-    const trunk = await SIPTrunk.create({ ...req.body, userId: req.user.id });
+  app.post('/api/voice/sip-trunks', isAuthenticated, tenantMiddleware, async (req, res) => {
+    const trunk = await SIPTrunk.create({ ...req.body, userId: req.user.id, tenantId: req.tenantId });
     const obj = trunk.toObject();
     obj.password = obj.password ? '••••••••' : undefined;
     res.status(201).json(obj);
   });
 
-  app.get('/api/voice/sip-trunks/:id', isAuthenticated, async (req, res) => {
-    const trunk = await SIPTrunk.findOne({ _id: req.params.id, userId: req.user.id }).lean();
+  app.get('/api/voice/sip-trunks/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
+    const trunk = await SIPTrunk.findOne({ _id: req.params.id, userId: req.user.id, tenantId: req.tenantId }).lean();
     if (!trunk) return res.status(404).json({ message: 'SIP Trunk not found' });
     trunk.password = trunk.password ? '••••••••' : undefined;
     res.json(trunk);
   });
 
-  app.patch('/api/voice/sip-trunks/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/voice/sip-trunks/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     const update = { ...req.body, updatedAt: new Date() };
     const trunk = await SIPTrunk.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user.id },
+      { _id: req.params.id, userId: req.user.id, tenantId: req.tenantId },
       update,
       { new: true }
     );
@@ -2038,18 +2040,18 @@ export async function registerRoutes(httpServer, app) {
     res.json(obj);
   });
 
-  app.delete('/api/voice/sip-trunks/:id', isAuthenticated, async (req, res) => {
-    const numbersUsingTrunk = await VirtualNumber.countDocuments({ sipTrunkId: req.params.id, userId: req.user.id });
+  app.delete('/api/voice/sip-trunks/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
+    const numbersUsingTrunk = await VirtualNumber.countDocuments({ sipTrunkId: req.params.id, userId: req.user.id, tenantId: req.tenantId });
     if (numbersUsingTrunk > 0) {
       return res.status(400).json({ message: `Cannot delete: ${numbersUsingTrunk} number(s) are using this trunk` });
     }
-    const trunk = await SIPTrunk.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
+    const trunk = await SIPTrunk.findOneAndDelete({ _id: req.params.id, userId: req.user.id, tenantId: req.tenantId });
     if (!trunk) return res.status(404).json({ message: 'SIP Trunk not found' });
     res.json({ message: 'SIP Trunk deleted' });
   });
 
-  app.post('/api/voice/sip-trunks/:id/test', isAuthenticated, async (req, res) => {
-    const trunk = await SIPTrunk.findOne({ _id: req.params.id, userId: req.user.id });
+  app.post('/api/voice/sip-trunks/:id/test', isAuthenticated, tenantMiddleware, async (req, res) => {
+    const trunk = await SIPTrunk.findOne({ _id: req.params.id, userId: req.user.id, tenantId: req.tenantId });
     if (!trunk) return res.status(404).json({ message: 'SIP Trunk not found' });
     const testResult = {
       success: true,
@@ -2070,9 +2072,9 @@ export async function registerRoutes(httpServer, app) {
   // ============================================
   // Virtual Number Routes
   // ============================================
-  app.get('/api/voice/numbers', isAuthenticated, async (req, res) => {
+  app.get('/api/voice/numbers', isAuthenticated, tenantMiddleware, async (req, res) => {
     const { provider, status, numberType, sipTrunkId, search } = req.query;
-    const filter = { userId: req.user.id };
+    const filter = { userId: req.user.id, tenantId: req.tenantId };
     if (provider) filter.provider = provider;
     if (status) filter.status = status;
     if (numberType) filter.numberType = numberType;
@@ -2082,28 +2084,29 @@ export async function registerRoutes(httpServer, app) {
     const total = await VirtualNumber.countDocuments(filter);
     const stats = {
       total,
-      available: await VirtualNumber.countDocuments({ userId: req.user.id, status: 'available' }),
-      assigned: await VirtualNumber.countDocuments({ userId: req.user.id, status: 'assigned' }),
-      reserved: await VirtualNumber.countDocuments({ userId: req.user.id, status: 'reserved' }),
-      porting: await VirtualNumber.countDocuments({ userId: req.user.id, status: 'porting' })
+      available: await VirtualNumber.countDocuments({ userId: req.user.id, tenantId: req.tenantId, status: 'available' }),
+      assigned: await VirtualNumber.countDocuments({ userId: req.user.id, tenantId: req.tenantId, status: 'assigned' }),
+      reserved: await VirtualNumber.countDocuments({ userId: req.user.id, tenantId: req.tenantId, status: 'reserved' }),
+      porting: await VirtualNumber.countDocuments({ userId: req.user.id, tenantId: req.tenantId, status: 'porting' })
     };
     res.json({ numbers, stats });
   });
 
-  app.post('/api/voice/numbers', isAuthenticated, async (req, res) => {
-    const existing = await VirtualNumber.findOne({ number: req.body.number, userId: req.user.id });
+  app.post('/api/voice/numbers', isAuthenticated, tenantMiddleware, async (req, res) => {
+    const existing = await VirtualNumber.findOne({ number: req.body.number, userId: req.user.id, tenantId: req.tenantId });
     if (existing) return res.status(400).json({ message: 'Number already exists' });
-    const num = await VirtualNumber.create({ ...req.body, userId: req.user.id });
+    const num = await VirtualNumber.create({ ...req.body, userId: req.user.id, tenantId: req.tenantId });
     res.status(201).json(num);
   });
 
-  app.post('/api/voice/numbers/bulk', isAuthenticated, async (req, res) => {
+  app.post('/api/voice/numbers/bulk', isAuthenticated, tenantMiddleware, async (req, res) => {
     const { numbers, provider, sipTrunkId, numberType } = req.body;
     if (!numbers || !Array.isArray(numbers) || numbers.length === 0) {
       return res.status(400).json({ message: 'Numbers array is required' });
     }
     const docs = numbers.map(n => ({
       userId: req.user.id,
+      tenantId: req.tenantId,
       number: n.number || n,
       displayNumber: n.displayNumber || n,
       provider: n.provider || provider,
@@ -2117,16 +2120,16 @@ export async function registerRoutes(httpServer, app) {
     res.status(201).json({ imported: Array.isArray(result) ? result.length : result.insertedCount, errors: result.errors || 0 });
   });
 
-  app.get('/api/voice/numbers/:id', isAuthenticated, async (req, res) => {
-    const num = await VirtualNumber.findOne({ _id: req.params.id, userId: req.user.id }).populate('sipTrunkId', 'name provider status').lean();
+  app.get('/api/voice/numbers/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
+    const num = await VirtualNumber.findOne({ _id: req.params.id, userId: req.user.id, tenantId: req.tenantId }).populate('sipTrunkId', 'name provider status').lean();
     if (!num) return res.status(404).json({ message: 'Number not found' });
     res.json(num);
   });
 
-  app.patch('/api/voice/numbers/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/voice/numbers/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
     const update = { ...req.body, updatedAt: new Date() };
     const num = await VirtualNumber.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user.id },
+      { _id: req.params.id, userId: req.user.id, tenantId: req.tenantId },
       update,
       { new: true }
     ).populate('sipTrunkId', 'name provider status');
@@ -2134,16 +2137,16 @@ export async function registerRoutes(httpServer, app) {
     res.json(num);
   });
 
-  app.delete('/api/voice/numbers/:id', isAuthenticated, async (req, res) => {
-    const num = await VirtualNumber.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
+  app.delete('/api/voice/numbers/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
+    const num = await VirtualNumber.findOneAndDelete({ _id: req.params.id, userId: req.user.id, tenantId: req.tenantId });
     if (!num) return res.status(404).json({ message: 'Number not found' });
     res.json({ message: 'Number deleted' });
   });
 
-  app.post('/api/voice/numbers/:id/assign', isAuthenticated, async (req, res) => {
+  app.post('/api/voice/numbers/:id/assign', isAuthenticated, tenantMiddleware, async (req, res) => {
     const { botId, botName, agentId, agentName, flowId } = req.body;
     const num = await VirtualNumber.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user.id },
+      { _id: req.params.id, userId: req.user.id, tenantId: req.tenantId },
       {
         status: 'assigned',
         assignedBotId: botId || null,
@@ -2159,9 +2162,9 @@ export async function registerRoutes(httpServer, app) {
     res.json(num);
   });
 
-  app.post('/api/voice/numbers/:id/release', isAuthenticated, async (req, res) => {
+  app.post('/api/voice/numbers/:id/release', isAuthenticated, tenantMiddleware, async (req, res) => {
     const num = await VirtualNumber.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user.id },
+      { _id: req.params.id, userId: req.user.id, tenantId: req.tenantId },
       {
         status: 'available',
         assignedBotId: null,
@@ -2177,10 +2180,10 @@ export async function registerRoutes(httpServer, app) {
     res.json(num);
   });
 
-  app.post('/api/voice/numbers/:id/port', isAuthenticated, async (req, res) => {
+  app.post('/api/voice/numbers/:id/port', isAuthenticated, tenantMiddleware, async (req, res) => {
     const { fromProvider, toProvider, portingReference, notes } = req.body;
     const num = await VirtualNumber.findOneAndUpdate(
-      { _id: req.params.id, userId: req.user.id },
+      { _id: req.params.id, userId: req.user.id, tenantId: req.tenantId },
       {
         status: 'porting',
         'porting.status': 'requested',
@@ -2202,7 +2205,7 @@ export async function registerRoutes(httpServer, app) {
   // ============================================
 
   // Get current user's partner branding (for runtime theming)
-  app.get('/api/whitelabel/branding', isAuthenticated, async (req, res) => {
+  app.get('/api/whitelabel/branding', isAuthenticated, tenantMiddleware, async (req, res) => {
     try {
       if (req.user.partnerId) {
         const partner = await WhitelabelPartner.findById(req.user.partnerId);

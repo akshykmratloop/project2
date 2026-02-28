@@ -65,6 +65,7 @@ The platform uses a unified contact identity system where:
 - **API Contract**: Route definitions in `shared/routes.ts` define paths, methods, and response schemas
 - **Credential Security**: Bot credentials (API keys, tokens) are write-only - never returned from API responses
 - **Modular Integrations**: Auth, chat, image, and batch processing are organized as separate integration modules
+- **Multi-Tenant Isolation**: `tenantMiddleware` extracts `tenantId` from authenticated user and attaches to `req.tenantId`; all storage queries filter by `tenantId`; admin routes are exempt from tenant filtering
 
 ## External Dependencies
 
