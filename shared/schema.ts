@@ -1167,6 +1167,18 @@ const tenantSchema = new Schema({
 
 export const Tenant = mongoose.models.Tenant || mongoose.model('Tenant', tenantSchema);
 
+const usageMeterSchema = new Schema({
+  tenantId: { type: Schema.Types.ObjectId, ref: 'Tenant', required: true, index: true },
+  metricType: { type: String, enum: ['AI_CALL', 'MESSAGE_SENT', 'ACTIVE_CONTACT'], required: true },
+  quantity: { type: Number, required: true, default: 0 },
+  period: { type: String, required: true },
+  createdAt: { type: Date, default: Date.now }
+});
+
+usageMeterSchema.index({ tenantId: 1, metricType: 1, period: 1 }, { unique: true });
+
+export const UsageMeter = mongoose.models.UsageMeter || mongoose.model('UsageMeter', usageMeterSchema);
+
 // Zod validation schemas for API requests
 export const insertBotSchema = z.object({
   name: z.string().min(1),
