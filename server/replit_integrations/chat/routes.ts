@@ -1,11 +1,6 @@
-import OpenAI from "openai";
 import { chatStorage } from "./storage.js";
+import { callAIStream } from "../../services/aiService.ts";
 import { recordUsage } from "../../services/usageService.ts";
-
-const openai = new OpenAI({
-  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
-  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
-});
 
 export function registerChatRoutes(app) {
   app.get("/api/conversations", async (req, res) => {
@@ -76,17 +71,17 @@ export function registerChatRoutes(app) {
       res.setHeader("Cache-Control", "no-cache");
       res.setHeader("Connection", "keep-alive");
 
-      const stream = await openai.chat.completions.create({
-        model: "gpt-5.1",
-        messages: chatMessages,
-        stream: true,
-        max_completion_tokens: 2048,
-      });
+      const stream = await callAIStream(
+        req.tenantId,
+        "gpt-5.1",
+        chatMessages,
+        { max_completion_tokens: 2048, conversationId }
+      );
 
       let fullResponse = "";
 
       for await (const chunk of stream) {
-        const content = chunk.choices[0]?.delta?.content || "";
+        const content = chunk.choices?.[0]?.delta?.content || "";
         if (content) {
           fullResponse += content;
           res.write(`data: ${JSON.stringify({ content })}\n\n`);
@@ -96,7 +91,6 @@ export function registerChatRoutes(app) {
       await chatStorage.createMessage(conversationId, "assistant", fullResponse);
 
       if (req.tenantId) {
-        recordUsage(req.tenantId, "AI_CALL").catch(() => {});
         recordUsage(req.tenantId, "MESSAGE_SENT").catch(() => {});
       }
 
