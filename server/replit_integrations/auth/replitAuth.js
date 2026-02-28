@@ -4,6 +4,8 @@ import MongoStore from "connect-mongo";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
+import { Strategy as MicrosoftStrategy } from "passport-microsoft";
+import AppleStrategy from "passport-apple";
 import { User } from "@shared/schema.js";
 
 export function getSession() {
@@ -110,6 +112,117 @@ export async function setupAuth(app) {
     }));
   }
 
+  if (process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET) {
+    passport.use(new MicrosoftStrategy({
+      clientID: process.env.MICROSOFT_CLIENT_ID,
+      clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
+      callbackURL: "/api/auth/microsoft/callback",
+      scope: ["user.read"],
+      tenant: "common",
+    }, async (accessToken, refreshToken, profile, done) => {
+      try {
+        const email = profile.emails?.[0]?.value || profile._json?.mail || profile._json?.userPrincipalName;
+        const microsoftId = profile.id;
+
+        let user = await User.findOne({ microsoftId });
+        if (!user && email) {
+          user = await User.findOne({ email });
+        }
+
+        if (user) {
+          user.microsoftId = microsoftId;
+          user.firstName = user.firstName || profile.name?.givenName;
+          user.lastName = user.lastName || profile.name?.familyName;
+          user.profileImageUrl = user.profileImageUrl || profile.photos?.[0]?.value || '';
+          user.emailVerified = true;
+          user.updatedAt = new Date();
+          await user.save();
+        } else {
+          user = await User.create({
+            id: crypto.randomUUID(),
+            email,
+            firstName: profile.name?.givenName || profile.displayName || '',
+            lastName: profile.name?.familyName || '',
+            profileImageUrl: profile.photos?.[0]?.value || '',
+            authProvider: 'microsoft',
+            microsoftId,
+            emailVerified: true,
+          });
+        }
+
+        const obj = user.toObject();
+        done(null, {
+          id: obj.id,
+          email: obj.email,
+          firstName: obj.firstName,
+          lastName: obj.lastName,
+          profileImageUrl: obj.profileImageUrl,
+          authProvider: obj.authProvider || 'microsoft',
+          emailVerified: true,
+        });
+      } catch (err) {
+        done(err);
+      }
+    }));
+  }
+
+  if (process.env.APPLE_CLIENT_ID && process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && process.env.APPLE_PRIVATE_KEY) {
+    passport.use(new AppleStrategy({
+      clientID: process.env.APPLE_CLIENT_ID,
+      teamID: process.env.APPLE_TEAM_ID,
+      keyID: process.env.APPLE_KEY_ID,
+      privateKeyString: process.env.APPLE_PRIVATE_KEY,
+      callbackURL: "/api/auth/apple/callback",
+      scope: ["name", "email"],
+      responseMode: "form_post",
+      responseType: "code",
+    }, async (accessToken, refreshToken, idToken, profile, done) => {
+      try {
+        const email = profile.email || idToken?.email;
+        const appleId = profile.id || idToken?.sub;
+
+        let user = await User.findOne({ appleId });
+        if (!user && email) {
+          user = await User.findOne({ email });
+        }
+
+        if (user) {
+          user.appleId = appleId;
+          if (profile.name) {
+            user.firstName = user.firstName || profile.name?.firstName || '';
+            user.lastName = user.lastName || profile.name?.lastName || '';
+          }
+          user.emailVerified = true;
+          user.updatedAt = new Date();
+          await user.save();
+        } else {
+          user = await User.create({
+            id: crypto.randomUUID(),
+            email,
+            firstName: profile.name?.firstName || '',
+            lastName: profile.name?.lastName || '',
+            authProvider: 'apple',
+            appleId,
+            emailVerified: true,
+          });
+        }
+
+        const obj = user.toObject();
+        done(null, {
+          id: obj.id,
+          email: obj.email,
+          firstName: obj.firstName,
+          lastName: obj.lastName,
+          profileImageUrl: obj.profileImageUrl,
+          authProvider: obj.authProvider || 'apple',
+          emailVerified: true,
+        });
+      } catch (err) {
+        done(err);
+      }
+    }));
+  }
+
   app.post("/api/auth/register", async (req, res) => {
     try {
       const { email, password, firstName, lastName } = req.body;
@@ -198,9 +311,17 @@ export async function setupAuth(app) {
     }
   });
 
+  app.get("/api/auth/providers", (req, res) => {
+    res.json({
+      google: !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+      microsoft: !!(process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET),
+      apple: !!(process.env.APPLE_CLIENT_ID && process.env.APPLE_TEAM_ID && process.env.APPLE_KEY_ID && process.env.APPLE_PRIVATE_KEY),
+    });
+  });
+
   app.get("/api/auth/google", (req, res, next) => {
-    if (!process.env.GOOGLE_CLIENT_ID) {
-      return res.status(501).json({ message: "Google login is not configured" });
+    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+      return res.redirect("/login?error=google_not_configured");
     }
     passport.authenticate("google", { scope: ["profile", "email"] })(req, res, next);
   });
@@ -212,12 +333,32 @@ export async function setupAuth(app) {
     })(req, res, next);
   });
 
-  app.get("/api/auth/microsoft", (req, res) => {
-    res.status(501).json({ message: "Microsoft login requires OAuth credentials. Configure MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET." });
+  app.get("/api/auth/microsoft", (req, res, next) => {
+    if (!process.env.MICROSOFT_CLIENT_ID || !process.env.MICROSOFT_CLIENT_SECRET) {
+      return res.redirect("/login?error=microsoft_not_configured");
+    }
+    passport.authenticate("microsoft", { scope: ["user.read"] })(req, res, next);
   });
 
-  app.get("/api/auth/apple", (req, res) => {
-    res.status(501).json({ message: "Apple login requires OAuth credentials. Configure APPLE_CLIENT_ID and APPLE_CLIENT_SECRET." });
+  app.get("/api/auth/microsoft/callback", (req, res, next) => {
+    passport.authenticate("microsoft", {
+      successRedirect: "/",
+      failureRedirect: "/login?error=microsoft_failed",
+    })(req, res, next);
+  });
+
+  app.get("/api/auth/apple", (req, res, next) => {
+    if (!process.env.APPLE_CLIENT_ID || !process.env.APPLE_TEAM_ID || !process.env.APPLE_KEY_ID || !process.env.APPLE_PRIVATE_KEY) {
+      return res.redirect("/login?error=apple_not_configured");
+    }
+    passport.authenticate("apple")(req, res, next);
+  });
+
+  app.post("/api/auth/apple/callback", (req, res, next) => {
+    passport.authenticate("apple", {
+      successRedirect: "/",
+      failureRedirect: "/login?error=apple_failed",
+    })(req, res, next);
   });
 
   app.post("/api/auth/forgot-password", async (req, res) => {

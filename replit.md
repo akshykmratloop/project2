@@ -2,7 +2,7 @@
 
 ## Overview
 
-Chatter-Box.ai is a comprehensive customer experience (CX) platform with AI-powered chatbots, visual flow builder, multi-channel support, and automation tools. Users can design conversation flows visually using React Flow, connect their bots to social platforms (Meta/Facebook, X/Twitter), and leverage AI capabilities through OpenAI integration. The application uses Replit Auth for authentication and MongoDB for data persistence.
+Chatter-Box.ai is a comprehensive customer experience (CX) platform with AI-powered chatbots, visual flow builder, multi-channel support, and automation tools. Users can design conversation flows visually using React Flow, connect their bots to social platforms (Meta/Facebook, X/Twitter), and leverage AI capabilities through OpenAI integration. The application uses custom email/password authentication with Google, Microsoft, and Apple OAuth social login options, and MongoDB for data persistence.
 
 ## User Preferences
 
@@ -21,7 +21,7 @@ Preferred communication style: Simple, everyday language.
 ### Backend Architecture
 - **Framework**: Express.js with JavaScript (using tsx for loading)
 - **API Pattern**: RESTful API with route definitions in `shared/routes.ts`
-- **Authentication**: Replit Auth using OpenID Connect with Passport.js
+- **Authentication**: Custom email/password auth with Google, Microsoft, Apple OAuth via Passport.js
 - **Session Management**: MongoDB-backed sessions via connect-mongo
 
 ### Data Storage
@@ -30,7 +30,7 @@ Preferred communication style: Simple, everyday language.
 - **Schema Location**: `shared/schema.ts` contains all Mongoose models (server-only; client uses `import type` only)
 - **Validation**: `shared/validation.js` contains Zod schemas for request validation
 - **Key Collections**:
-  - `users`: User profiles from Replit Auth
+  - `users`: User profiles with email/password and social OAuth identities
   - `bots`: User-created chatbots with platform credentials
   - `flows` and `flowfolders`: Visual flow builder data
   - `chatconversations` and `chatmessages`: AI chat history
@@ -72,7 +72,13 @@ The platform uses a unified contact identity system where:
 - **Mongoose**: ODM for MongoDB with schema definitions in `shared/schema.ts`
 
 ### Authentication
-- **Replit Auth**: OpenID Connect authentication requiring `REPL_ID`, `ISSUER_URL`, and `SESSION_SECRET` environment variables
+- **Custom Auth**: Email/password authentication with Passport.js and bcryptjs
+- **Social OAuth Providers**: Google, Microsoft, and Apple Sign-In via Passport strategies
+  - Google: `passport-google-oauth20` — requires `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
+  - Microsoft: `passport-microsoft` — requires `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`
+  - Apple: `passport-apple` — requires `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`
+- **Provider Status API**: `GET /api/auth/providers` returns which OAuth providers are configured
+- **Session**: MongoDB-backed sessions via connect-mongo, `SESSION_SECRET` environment variable
 
 ### AI Services
 - **OpenAI API**: Chat completions and image generation via Replit AI Integrations

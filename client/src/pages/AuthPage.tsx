@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { queryClient } from '@/lib/queryClient';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -62,13 +62,13 @@ function PasswordField({
   );
 }
 
-function SocialButtons({ onSocialLogin }: { onSocialLogin: (provider: string) => void }) {
+function SocialButtons({ onSocialLogin, providers }: { onSocialLogin: (provider: string) => void; providers?: { google: boolean; microsoft: boolean; apple: boolean } }) {
   return (
     <div className="space-y-3">
       <Button
         type="button"
         variant="outline"
-        className="w-full h-11 gap-3 font-medium"
+        className={`w-full h-11 gap-3 font-medium ${!providers?.google ? 'opacity-50' : ''}`}
         onClick={() => onSocialLogin('google')}
         data-testid="button-login-google"
       >
@@ -78,7 +78,7 @@ function SocialButtons({ onSocialLogin }: { onSocialLogin: (provider: string) =>
       <Button
         type="button"
         variant="outline"
-        className="w-full h-11 gap-3 font-medium"
+        className={`w-full h-11 gap-3 font-medium ${!providers?.microsoft ? 'opacity-50' : ''}`}
         onClick={() => onSocialLogin('microsoft')}
         data-testid="button-login-microsoft"
       >
@@ -88,7 +88,7 @@ function SocialButtons({ onSocialLogin }: { onSocialLogin: (provider: string) =>
       <Button
         type="button"
         variant="outline"
-        className="w-full h-11 gap-3 font-medium"
+        className={`w-full h-11 gap-3 font-medium ${!providers?.apple ? 'opacity-50' : ''}`}
         onClick={() => onSocialLogin('apple')}
         data-testid="button-login-apple"
       >
@@ -126,6 +126,31 @@ export default function AuthPage() {
   const [showNewPassword, setShowNewPassword] = useState(false);
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+
+  const { data: providers } = useQuery<{ google: boolean; microsoft: boolean; apple: boolean }>({
+    queryKey: ['/api/auth/providers'],
+  });
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const error = params.get('error');
+    if (error) {
+      const errorMessages: Record<string, string> = {
+        google_not_configured: 'Google login is not configured yet. Please ask your administrator to set up Google OAuth credentials.',
+        google_failed: 'Google login failed. Please try again or use email/password.',
+        microsoft_not_configured: 'Microsoft login is not configured yet. Please ask your administrator to set up Microsoft OAuth credentials.',
+        microsoft_failed: 'Microsoft login failed. Please try again or use email/password.',
+        apple_not_configured: 'Apple login is not configured yet. Please ask your administrator to set up Apple OAuth credentials.',
+        apple_failed: 'Apple login failed. Please try again or use email/password.',
+      };
+      toast({
+        title: 'Login Error',
+        description: errorMessages[error] || 'An error occurred during login. Please try again.',
+        variant: 'destructive',
+      });
+      window.history.replaceState({}, '', window.location.pathname);
+    }
+  }, [toast]);
 
   const loginMutation = useMutation({
     mutationFn: async (data: { email: string; password: string }) => {
@@ -273,7 +298,7 @@ export default function AuthPage() {
           <CardContent className="pt-6">
             {mode === 'login' && (
               <>
-                <SocialButtons onSocialLogin={handleSocialLogin} />
+                <SocialButtons onSocialLogin={handleSocialLogin} providers={providers} />
                 <Divider />
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div className="space-y-2">
@@ -339,7 +364,7 @@ export default function AuthPage() {
 
             {mode === 'register' && (
               <>
-                <SocialButtons onSocialLogin={handleSocialLogin} />
+                <SocialButtons onSocialLogin={handleSocialLogin} providers={providers} />
                 <Divider />
                 <form onSubmit={handleRegister} className="space-y-4">
                   <div className="grid grid-cols-2 gap-3">
