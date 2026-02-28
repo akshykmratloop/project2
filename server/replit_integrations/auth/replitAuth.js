@@ -53,6 +53,7 @@ export async function setupAuth(app) {
         profileImageUrl: obj.profileImageUrl,
         authProvider: obj.authProvider,
         emailVerified: obj.emailVerified,
+        tenantId: obj.tenantId,
       });
     } catch (err) {
       cb(null, false);
