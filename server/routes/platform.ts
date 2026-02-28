@@ -1,4 +1,5 @@
 import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tenant, Conversation, Message } from "@shared/schema.js";
+import { getAnalytics } from "../services/analyticsService.ts";
 
 function isSuperAdmin(req, res, next) {
   if (!req.user || req.user.role !== 'SUPER_ADMIN') {
@@ -408,6 +409,30 @@ export function registerPlatformRoutes(app, isAuthenticated) {
         totalHumanMessages: aiUsage.reduce((sum, t) => sum + t.humanMessages, 0)
       };
       res.json({ tenants: aiUsage, totals });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/platform/analytics/:tenantId', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const { tenantId } = req.params;
+      const dateFrom = req.query.from ? new Date(req.query.from as string) : undefined;
+      const dateTo = req.query.to ? new Date(req.query.to as string) : undefined;
+      const analytics = await getAnalytics(tenantId, dateFrom, dateTo);
+      res.json(analytics);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/analytics', isAuthenticated, async (req, res) => {
+    try {
+      if (!req.tenantId) return res.status(400).json({ message: 'Tenant context required' });
+      const dateFrom = req.query.from ? new Date(req.query.from as string) : undefined;
+      const dateTo = req.query.to ? new Date(req.query.to as string) : undefined;
+      const analytics = await getAnalytics(req.tenantId, dateFrom, dateTo);
+      res.json(analytics);
     } catch (err) {
       res.status(500).json({ message: err.message });
     }
