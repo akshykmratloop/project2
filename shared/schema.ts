@@ -1149,6 +1149,16 @@ const accessRoleSchema = new Schema({
 
 export const AccessRole = mongoose.models.AccessRole || mongoose.model('AccessRole', accessRoleSchema);
 
+const tenantSchema = new Schema({
+  name: { type: String, required: true },
+  plan: { type: String, default: 'basic' },
+  isActive: { type: Boolean, default: true },
+  usageLimits: { type: Schema.Types.Mixed, default: {} },
+  branding: { type: Schema.Types.Mixed, default: {} },
+}, { timestamps: true });
+
+export const Tenant = mongoose.models.Tenant || mongoose.model('Tenant', tenantSchema);
+
 // Zod validation schemas for API requests
 export const insertBotSchema = z.object({
   name: z.string().min(1),

@@ -40,6 +40,7 @@ Preferred communication style: Simple, everyday language.
   - `voicecalls`, `voiceagents`, `voiceflows`, `voicecampaigns`: VocalFlow IVR module
   - `siptrunks`: SIP trunk configurations for Indian telecom providers (Airtel, Jio, Vi)
   - `virtualnumbers`: Virtual phone number pool with DID, toll-free, and mobile types
+  - `tenants`: Multi-tenant configuration with plan, usage limits, and branding
 
 ### Multi-Channel Contact System
 The platform uses a unified contact identity system where:
