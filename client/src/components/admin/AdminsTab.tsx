@@ -621,16 +621,34 @@ export default function AdminsTab() {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-medium">{user.firstName ? `${user.firstName} ${user.lastName || ''}` : user.email}</span>
-                          {user.role === 'super_admin' && (
+                          {user.role === 'SUPER_ADMIN' && (
                             <Badge className="bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
                               <Crown className="w-3 h-3 mr-1" />
                               Super Admin
                             </Badge>
                           )}
-                          {user.role === 'partner_admin' && (
+                          {user.role === 'TENANT_OWNER' && (
                             <Badge className="bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">
                               <Shield className="w-3 h-3 mr-1" />
-                              Partner Admin
+                              Tenant Owner
+                            </Badge>
+                          )}
+                          {user.role === 'CX_MANAGER' && (
+                            <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">
+                              <Shield className="w-3 h-3 mr-1" />
+                              CX Manager
+                            </Badge>
+                          )}
+                          {user.role === 'AGENT' && (
+                            <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">
+                              <Shield className="w-3 h-3 mr-1" />
+                              Agent
+                            </Badge>
+                          )}
+                          {user.role === 'ANALYST' && (
+                            <Badge className="bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400">
+                              <Shield className="w-3 h-3 mr-1" />
+                              Analyst
                             </Badge>
                           )}
                         </div>

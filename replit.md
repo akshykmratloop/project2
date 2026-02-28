@@ -170,10 +170,13 @@ The platform supports white-label deployment allowing partners to fully customiz
 - `client/src/pages/admin/WhiteLabelCustomizer.tsx`: 4-section editor (Color Theme, Typography, Logo & Icons, Panel & Layout)
 
 **User Roles:**
-- `user`: Standard platform user
-- `partner_admin`: White-label partner administrator (can customize their own branding)
-- `super_admin`: Platform super administrator (full access to all partners and users)
-- First user self-promotes via `POST /api/admin/promote`; subsequent promotions require super_admin
+- `SUPER_ADMIN`: Platform super administrator (full access to all partners and users)
+- `TENANT_OWNER`: Tenant/white-label partner administrator (can customize their own branding)
+- `ADMIN`: Standard admin user (default role for new users)
+- `CX_MANAGER`: Customer experience manager
+- `AGENT`: Support agent
+- `ANALYST`: Analytics/reporting access
+- First user self-promotes via `POST /api/admin/promote`; subsequent promotions require SUPER_ADMIN
 
 **Theming:**
 - CSS variables injected at runtime via `useWhiteLabelData` hook

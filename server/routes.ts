@@ -9,21 +9,21 @@ import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole } from "@shared
 import { tenantMiddleware } from "./tenantMiddleware.js";
 
 function isSuperAdmin(req, res, next) {
-  if (!req.user || req.user.role !== 'super_admin') {
+  if (!req.user || req.user.role !== 'SUPER_ADMIN') {
     return res.status(403).json({ message: 'Super admin access required' });
   }
   next();
 }
 
 function isPartnerAdmin(req, res, next) {
-  if (!req.user || (req.user.role !== 'partner_admin' && req.user.role !== 'super_admin')) {
+  if (!req.user || (req.user.role !== 'TENANT_OWNER' && req.user.role !== 'SUPER_ADMIN')) {
     return res.status(403).json({ message: 'Partner admin access required' });
   }
   next();
 }
 
 function isAdmin(req, res, next) {
-  if (!req.user || (req.user.role !== 'super_admin' && req.user.role !== 'partner_admin')) {
+  if (!req.user || !['SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN'].includes(req.user.role)) {
     return res.status(403).json({ message: 'Admin access required' });
   }
   next();
@@ -2279,20 +2279,20 @@ export async function registerRoutes(httpServer, app) {
     try {
       const user = await User.findOne({ id: req.user.id });
       if (!user) return res.status(404).json({ message: 'User not found' });
-      const adminCount = await User.countDocuments({ role: 'super_admin' });
+      const adminCount = await User.countDocuments({ role: 'SUPER_ADMIN' });
       if (adminCount === 0) {
-        user.role = 'super_admin';
+        user.role = 'SUPER_ADMIN';
         await user.save();
-        return res.json({ message: 'You are now a super admin', role: 'super_admin' });
+        return res.json({ message: 'You are now a super admin', role: 'SUPER_ADMIN' });
       }
-      if (req.user.role !== 'super_admin') {
+      if (req.user.role !== 'SUPER_ADMIN') {
         return res.status(403).json({ message: 'Only existing super admins can promote users' });
       }
       const { userId } = req.body;
       if (!userId) return res.status(400).json({ message: 'userId required' });
       const target = await User.findOne({ id: userId });
       if (!target) return res.status(404).json({ message: 'Target user not found' });
-      target.role = 'super_admin';
+      target.role = 'SUPER_ADMIN';
       await target.save();
       res.json({ message: 'User promoted to super admin' });
     } catch (err) {
@@ -2362,7 +2362,7 @@ export async function registerRoutes(httpServer, app) {
         status: 'active'
       });
       if (ownerId && ownerId !== req.user.id) {
-        await User.findOneAndUpdate({ id: ownerId }, { role: 'partner_admin', partnerId: partner._id });
+        await User.findOneAndUpdate({ id: ownerId }, { role: 'TENANT_OWNER', partnerId: partner._id });
       }
       res.status(201).json(partner);
     } catch (err) {
@@ -2462,7 +2462,7 @@ export async function registerRoutes(httpServer, app) {
   app.patch('/api/admin/users/:userId/role', isAuthenticated, isSuperAdmin, async (req, res) => {
     try {
       const { role } = req.body;
-      if (!['user', 'partner_admin', 'super_admin'].includes(role)) {
+      if (!['SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN', 'CX_MANAGER', 'AGENT', 'ANALYST'].includes(role)) {
         return res.status(400).json({ message: 'Invalid role' });
       }
       const user = await User.findOneAndUpdate(

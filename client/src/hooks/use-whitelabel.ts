@@ -129,10 +129,10 @@ export function useAdminRole() {
   });
 
   return {
-    role: data?.role || 'user',
+    role: data?.role || 'ADMIN',
     partnerId: data?.partnerId || null,
-    isSuperAdmin: data?.role === 'super_admin',
-    isPartnerAdmin: data?.role === 'partner_admin',
+    isSuperAdmin: data?.role === 'SUPER_ADMIN',
+    isPartnerAdmin: data?.role === 'TENANT_OWNER',
     isLoading
   };
 }

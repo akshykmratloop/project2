@@ -507,9 +507,12 @@ export default function SuperAdminDashboard() {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value="user">User</SelectItem>
-                                <SelectItem value="partner_admin">Partner Admin</SelectItem>
-                                <SelectItem value="super_admin">Super Admin</SelectItem>
+                                <SelectItem value="ADMIN">Admin</SelectItem>
+                                <SelectItem value="CX_MANAGER">CX Manager</SelectItem>
+                                <SelectItem value="AGENT">Agent</SelectItem>
+                                <SelectItem value="ANALYST">Analyst</SelectItem>
+                                <SelectItem value="TENANT_OWNER">Tenant Owner</SelectItem>
+                                <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
                               </SelectContent>
                             </Select>
                           </td>

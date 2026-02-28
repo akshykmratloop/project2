@@ -134,7 +134,7 @@ const userSchema = new Schema({
   googleId: { type: String, sparse: true },
   microsoftId: { type: String, sparse: true },
   appleId: { type: String, sparse: true },
-  role: { type: String, enum: ['user', 'partner_admin', 'super_admin'], default: 'user' },
+  role: { type: String, enum: ['SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN', 'CX_MANAGER', 'AGENT', 'ANALYST'], default: 'ADMIN' },
   assignedRoleId: { type: Schema.Types.ObjectId, ref: 'AccessRole' },
   partnerId: { type: Schema.Types.ObjectId, ref: 'WhitelabelPartner' },
   resetToken: String,
