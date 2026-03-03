@@ -29,6 +29,7 @@ import VoiceSettings from "@/pages/voice/VoiceSettings";
 import VoiceNumbers from "@/pages/voice/VoiceNumbers";
 import SuperAdminDashboard from "@/pages/admin/SuperAdminDashboard";
 import WhiteLabelCustomizer from "@/pages/admin/WhiteLabelCustomizer";
+import HelpGuide from "@/pages/HelpGuide";
 import { useAuth } from "@/hooks/use-auth";
 import { useWhiteLabelData } from "@/hooks/use-whitelabel";
 import { Loader2 } from "lucide-react";
@@ -86,6 +87,7 @@ function Router() {
         <Route path="/voice/call-logs" component={VoiceCallLogs} />
         <Route path="/voice/settings" component={VoiceSettings} />
         <Route path="/voice/numbers" component={VoiceNumbers} />
+        <Route path="/help" component={HelpGuide} />
         <Route path="/admin" component={SuperAdminDashboard} />
         <Route path="/admin/partners/:id/customize" component={WhiteLabelCustomizer} />
         <Route path="/admin/customize" component={WhiteLabelCustomizer} />
