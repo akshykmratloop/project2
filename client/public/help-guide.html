@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chatter-Box.ai - Help Guide</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8f9fa; color: #1a1a2e; line-height: 1.7; }
+    .container { max-width: 900px; margin: 0 auto; padding: 40px 24px; }
+    h1 { font-size: 2rem; margin-bottom: 8px; color: #0f172a; }
+    .subtitle { color: #64748b; font-size: 1.05rem; margin-bottom: 40px; }
+    h2 { font-size: 1.4rem; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; color: #0f172a; }
+    h3 { font-size: 1.1rem; margin: 24px 0 8px; color: #334155; }
+    h4 { font-size: 0.95rem; margin: 16px 0 6px; color: #475569; }
+    p { margin-bottom: 12px; color: #334155; }
+    ul, ol { margin: 8px 0 16px 24px; }
+    li { margin-bottom: 6px; color: #334155; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin: 16px 0; }
+    .card h3 { margin-top: 0; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
+    .badge-blue { background: #dbeafe; color: #1d4ed8; }
+    .badge-green { background: #dcfce7; color: #15803d; }
+    .badge-purple { background: #f3e8ff; color: #7c3aed; }
+    .badge-orange { background: #ffedd5; color: #c2410c; }
+    .badge-red { background: #fee2e2; color: #dc2626; }
+    .steps { counter-reset: step; list-style: none; margin-left: 0; }
+    .steps li { counter-increment: step; padding-left: 36px; position: relative; margin-bottom: 12px; }
+    .steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; background: #3b82f6; color: #fff; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+    .tip { background: #f0f9ff; border-left: 4px solid #3b82f6; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+    .warning { background: #fef3c7; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0; }
+    .toc { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 32px; }
+    .toc ul { list-style: none; margin: 0; }
+    .toc li { margin-bottom: 4px; }
+    .toc a { color: #3b82f6; text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+    th { background: #f1f5f9; font-weight: 600; color: #475569; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+<h1>Chatter-Box.ai Help Guide</h1>
+<p class="subtitle">Everything you need to know about your AI-powered customer experience platform.</p>
+
+<div class="toc">
+  <h3>Table of Contents</h3>
+  <ul>
+    <li><a href="#getting-started">1. Getting Started</a></li>
+    <li><a href="#dashboard">2. Dashboard</a></li>
+    <li><a href="#analytics">3. Analytics</a></li>
+    <li><a href="#bots">4. Creating & Managing Bots</a></li>
+    <li><a href="#flow-builder">5. Flow Builder</a></li>
+    <li><a href="#inbox">6. Inbox</a></li>
+    <li><a href="#contacts">7. Contacts</a></li>
+    <li><a href="#broadcasts">8. Broadcasts</a></li>
+    <li><a href="#ai-center">9. AI Center</a></li>
+    <li><a href="#channels">10. Connecting Channels</a></li>
+    <li><a href="#integrations">11. Integrations</a></li>
+    <li><a href="#tools">12. Tools</a></li>
+    <li><a href="#voice">13. VocalFlow (Voice / IVR)</a></li>
+    <li><a href="#settings">14. Settings</a></li>
+    <li><a href="#admin">15. Admin Panel</a></li>
+    <li><a href="#whitelabel">16. White-Label</a></li>
+    <li><a href="#roles">17. User Roles & Permissions</a></li>
+    <li><a href="#account">18. Account & Security</a></li>
+  </ul>
+</div>
+
+<!-- 1. GETTING STARTED -->
+<h2 id="getting-started">1. Getting Started</h2>
+
+<div class="card">
+  <h3>Creating Your Account</h3>
+  <ol class="steps">
+    <li>Go to the registration page and enter your name, email, and password.</li>
+    <li>You can also sign up using <strong>Google</strong>, <strong>Microsoft</strong>, or <strong>Apple</strong> accounts.</li>
+    <li>After signing up, you will land on the Dashboard where you can create your first bot.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Quick Start Checklist</h3>
+  <ul>
+    <li><strong>Create a Bot</strong> &mdash; Give it a name and description (Dashboard page).</li>
+    <li><strong>Build a Flow</strong> &mdash; Design conversation paths in the visual Flow Builder.</li>
+    <li><strong>Connect a Channel</strong> &mdash; Link your bot to Messenger, WhatsApp, Telegram, or any supported platform.</li>
+    <li><strong>Go Live</strong> &mdash; Your bot is ready to talk to customers.</li>
+  </ul>
+</div>
+
+<!-- 2. DASHBOARD -->
+<h2 id="dashboard">2. Dashboard</h2>
+<p>The Dashboard is your home base. It shows all your bots and lets you manage them.</p>
+
+<div class="card">
+  <h3>What You Can Do</h3>
+  <ul>
+    <li><strong>View all bots</strong> &mdash; See a list of every bot you have created.</li>
+    <li><strong>Create a new bot</strong> &mdash; Click the "Create Bot" button, give it a name and optional description.</li>
+    <li><strong>Edit a bot</strong> &mdash; Click on any bot to open its settings or flow builder.</li>
+    <li><strong>Delete a bot</strong> &mdash; Remove bots you no longer need. This also removes all associated flows.</li>
+    <li><strong>Duplicate a bot</strong> &mdash; Make a copy of an existing bot along with its flows.</li>
+  </ul>
+</div>
+
+<!-- 3. ANALYTICS -->
+<h2 id="analytics">3. Analytics</h2>
+<p>The Analytics page is your default home screen after logging in. It provides an overview of your platform performance.</p>
+
+<div class="card">
+  <h3>Key Metrics</h3>
+  <ul>
+    <li><strong>AI Containment Rate</strong> &mdash; Percentage of conversations fully handled by AI without human help.</li>
+    <li><strong>Escalation Rate</strong> &mdash; How often conversations get transferred to a human agent.</li>
+    <li><strong>Average Resolution Time</strong> &mdash; How long it takes to resolve a conversation (in seconds).</li>
+    <li><strong>Revenue Assisted by AI</strong> &mdash; Total revenue attributed to AI-assisted conversations.</li>
+    <li><strong>Flow Drop-off Rate</strong> &mdash; Percentage of users who leave a flow before completing it.</li>
+    <li><strong>AI Cost Summary</strong> &mdash; Token usage and estimated cost broken down by AI model.</li>
+  </ul>
+  <div class="tip">You can filter analytics by date range using the "From" and "To" date pickers.</div>
+</div>
+
+<!-- 4. BOTS -->
+<h2 id="bots">4. Creating & Managing Bots</h2>
+<p>Bots are the core of Chatter-Box.ai. Each bot can connect to multiple channels and have its own conversation flows.</p>
+
+<div class="card">
+  <h3>Creating a Bot</h3>
+  <ol class="steps">
+    <li>Go to the <strong>Dashboard</strong> page.</li>
+    <li>Click <strong>"Create Bot"</strong>.</li>
+    <li>Enter a <strong>name</strong> (required) and an optional <strong>description</strong>.</li>
+    <li>Click <strong>Save</strong>. Your bot is created with a default "Main Flow" ready to edit.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Bot Settings</h3>
+  <p>Each bot has its own settings page where you can:</p>
+  <ul>
+    <li>Update the bot name and description.</li>
+    <li>Connect channels (Messenger, WhatsApp, etc.).</li>
+    <li>Configure integrations (OpenAI, Zapier, etc.).</li>
+    <li>Manage admin access for the bot.</li>
+    <li>Set up custom branding and appearance.</li>
+  </ul>
+</div>
+
+<!-- 5. FLOW BUILDER -->
+<h2 id="flow-builder">5. Flow Builder</h2>
+<p>The Flow Builder is a visual, drag-and-drop editor where you design how your bot talks to users.</p>
+
+<div class="card">
+  <h3>How It Works</h3>
+  <ol class="steps">
+    <li>Open any bot and click on a flow (or create a new one).</li>
+    <li>You'll see a <strong>canvas</strong> with a Start node. This is where every conversation begins.</li>
+    <li>Click <strong>"Add Node"</strong> or drag from a connection handle to add new steps.</li>
+    <li>Connect nodes by dragging lines between them to create conversation paths.</li>
+    <li>Click any node to edit its content in the <strong>left panel</strong>.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Node Types</h3>
+  <table>
+    <tr><th>Node</th><th>What It Does</th></tr>
+    <tr><td>Start</td><td>The entry point of every flow. Every flow has exactly one.</td></tr>
+    <tr><td>Send Message</td><td>Sends text, images, cards, videos, or files to the user.</td></tr>
+    <tr><td>Collect Input</td><td>Asks the user a question and saves their response.</td></tr>
+    <tr><td>AI Response</td><td>Uses AI (OpenAI) to generate a dynamic reply based on context.</td></tr>
+    <tr><td>Condition</td><td>Creates branching paths based on user data or custom fields.</td></tr>
+    <tr><td>Action</td><td>Performs tasks like adding tags, setting fields, or notifying admins.</td></tr>
+    <tr><td>Delay</td><td>Pauses the conversation for a set time before continuing.</td></tr>
+    <tr><td>HTTP Request</td><td>Calls an external API and uses the response in the flow.</td></tr>
+    <tr><td>Go to Flow</td><td>Jumps to another flow, allowing you to reuse common sequences.</td></tr>
+    <tr><td>A/B Split</td><td>Randomly sends users down different paths for testing variations.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Content Types (WhatsApp & Messenger)</h3>
+  <p>When editing a Send Message node, you can add different content blocks:</p>
+  <div class="grid-2">
+    <ul>
+      <li>Text message</li>
+      <li>Image</li>
+      <li>Video</li>
+      <li>Audio</li>
+      <li>File / Document</li>
+    </ul>
+    <ul>
+      <li>Card (with buttons)</li>
+      <li>Options List</li>
+      <li>Get User Data</li>
+      <li>Template Message</li>
+      <li>Location</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Actions You Can Add</h3>
+  <p>Actions run automatically when a user reaches that point in the flow:</p>
+  <ul>
+    <li><strong>Inbox:</strong> Transfer to Human, Transfer to Bot, Assign Admin, Round Robin, Archive, Block, Add Notes, Follow Up.</li>
+    <li><strong>Tags:</strong> Add Tag, Remove Tag.</li>
+    <li><strong>Fields:</strong> Set Custom Field, Clear Custom Field, Notify Admins.</li>
+    <li><strong>Integrations:</strong> Send to Google Sheets, Log Event, Trigger Zapier/Make/Pabbly.</li>
+    <li><strong>Contacts:</strong> Subscribe/Unsubscribe from Broadcasts, Delete Contact.</li>
+    <li><strong>Tools:</strong> Parse JSON, Format Date, Generate Random Value, Count Characters.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Flow Management</h3>
+  <ul>
+    <li><strong>Folders</strong> &mdash; Organize flows into folders for easy navigation.</li>
+    <li><strong>Duplicate</strong> &mdash; Copy an existing flow to create a variation.</li>
+    <li><strong>Templates</strong> &mdash; Start from pre-built flow templates.</li>
+    <li><strong>Versioning</strong> &mdash; Save versions of your flow and restore previous ones.</li>
+    <li><strong>Auto-Layout</strong> &mdash; Click the layout button in the bottom toolbar to automatically arrange nodes.</li>
+  </ul>
+</div>
+
+<!-- 6. INBOX -->
+<h2 id="inbox">6. Inbox</h2>
+<p>The Inbox is where you handle live conversations with your customers across all channels.</p>
+
+<div class="card">
+  <h3>Features</h3>
+  <ul>
+    <li><strong>Unified view</strong> &mdash; See messages from Messenger, WhatsApp, Instagram, Telegram, Web Chat, Email, and SMS all in one place.</li>
+    <li><strong>Live Chat Handoff</strong> &mdash; Take over from the bot to chat directly with a customer.</li>
+    <li><strong>Assign conversations</strong> &mdash; Route conversations to specific team members.</li>
+    <li><strong>Add notes</strong> &mdash; Leave internal notes on conversations for your team.</li>
+    <li><strong>Archive</strong> &mdash; Mark conversations as resolved and archive them.</li>
+    <li><strong>Contact info</strong> &mdash; View the customer's profile, tags, custom fields, and history in the right panel.</li>
+  </ul>
+</div>
+
+<!-- 7. CONTACTS -->
+<h2 id="contacts">7. Contacts</h2>
+<p>Contacts are the people who interact with your bots. The platform uses a unified contact system.</p>
+
+<div class="card">
+  <h3>Unified Contact Identity</h3>
+  <p>Each contact has a single profile, even if they talk to you on multiple platforms. For example, the same person chatting on WhatsApp and Messenger will have one contact record with two channel identities.</p>
+  <ul>
+    <li><strong>Search & Filter</strong> &mdash; Find contacts by name, email, phone, channel, status, or tags.</li>
+    <li><strong>Tags</strong> &mdash; Label contacts for segmentation (e.g., "VIP", "Lead", "Support").</li>
+    <li><strong>Custom Fields</strong> &mdash; Store any extra data you need (e.g., "Company", "Plan Type").</li>
+    <li><strong>Contact Merging</strong> &mdash; If you discover two contacts are the same person, merge them into one profile.</li>
+    <li><strong>Footprints</strong> &mdash; Track all activity per channel for audit and analytics.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Managing Contacts</h3>
+  <ul>
+    <li><strong>Create</strong> &mdash; Add contacts manually or let them be created automatically when someone messages your bot.</li>
+    <li><strong>Edit</strong> &mdash; Update contact details, tags, and custom fields.</li>
+    <li><strong>Import</strong> &mdash; Bulk import contacts from CSV files.</li>
+    <li><strong>Export</strong> &mdash; Download your contact list for external use.</li>
+    <li><strong>GDPR Tools</strong> &mdash; Handle data access and deletion requests for compliance.</li>
+  </ul>
+</div>
+
+<!-- 8. BROADCASTS -->
+<h2 id="broadcasts">8. Broadcasts</h2>
+<p>Broadcasts let you send a message to many contacts at once.</p>
+
+<div class="card">
+  <h3>How to Send a Broadcast</h3>
+  <ol class="steps">
+    <li>Go to <strong>Broadcasts</strong> from the sidebar.</li>
+    <li>Click <strong>"Create Broadcast"</strong>.</li>
+    <li>Choose your <strong>audience</strong> (all contacts, specific tags, or a segment).</li>
+    <li>Write your <strong>message</strong> (text, image, card, etc.).</li>
+    <li><strong>Schedule</strong> it for later or send immediately.</li>
+  </ol>
+  <div class="tip">Broadcasts support timezone-aware delivery so your message arrives at the right local time for each contact.</div>
+  <div class="warning">This feature requires the <strong>BROADCAST</strong> feature flag to be enabled for your account.</div>
+</div>
+
+<!-- 9. AI CENTER -->
+<h2 id="ai-center">9. AI Center</h2>
+<p>The AI Center is where you configure and interact with AI capabilities.</p>
+
+<div class="card">
+  <h3>Features</h3>
+  <ul>
+    <li><strong>Chat with AI</strong> &mdash; Test conversations with the AI model directly.</li>
+    <li><strong>Conversation History</strong> &mdash; View and manage past AI conversations.</li>
+    <li><strong>Model Selection</strong> &mdash; The platform uses OpenAI models (GPT-4o, GPT-4.1, GPT-5.1).</li>
+    <li><strong>Usage Tracking</strong> &mdash; Every AI call is logged with token count and estimated cost.</li>
+  </ul>
+  <div class="tip">AI usage is tracked per tenant. You can view your AI costs in the Analytics section.</div>
+</div>
+
+<!-- 10. CHANNELS -->
+<h2 id="channels">10. Connecting Channels</h2>
+<p>Channels are the platforms where your bot talks to customers. Connect them in <strong>Settings &gt; Channels</strong>.</p>
+
+<div class="card">
+  <h3>Facebook Messenger</h3>
+  <p>Connect your Facebook Page to receive and respond to Messenger conversations.</p>
+  <ol class="steps">
+    <li>Go to <strong>Settings &gt; Channels &gt; Facebook Messenger</strong>.</li>
+    <li>Enter your <strong>Page Access Token</strong> (from Facebook Developer Portal).</li>
+    <li>Set a <strong>Verify Token</strong> (any string you choose).</li>
+    <li>Copy the <strong>Webhook URL</strong> shown and paste it in your Facebook App's webhook settings.</li>
+    <li>Click <strong>Save</strong>.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>WhatsApp</h3>
+  <p>Connect via the WhatsApp Business API.</p>
+  <ol class="steps">
+    <li>Go to <strong>Settings &gt; Channels &gt; WhatsApp</strong>.</li>
+    <li>Enter your <strong>Phone Number ID</strong> and <strong>Access Token</strong> from Meta Business Suite.</li>
+    <li>Set a <strong>Verify Token</strong>.</li>
+    <li>Configure the webhook URL in your WhatsApp Business settings.</li>
+    <li>Click <strong>Save</strong>.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Instagram</h3>
+  <p>Respond to Instagram Direct Messages automatically.</p>
+  <ol class="steps">
+    <li>Go to <strong>Settings &gt; Channels &gt; Instagram</strong>.</li>
+    <li>Your Instagram account must be linked to a Facebook Page.</li>
+    <li>Enter the same credentials as Messenger (they share the Meta API).</li>
+    <li>Click <strong>Save</strong>.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Telegram</h3>
+  <ol class="steps">
+    <li>Open Telegram and message <strong>@BotFather</strong> to create a new bot.</li>
+    <li>Copy the <strong>Bot Token</strong> BotFather gives you.</li>
+    <li>Go to <strong>Settings &gt; Channels &gt; Telegram</strong> and paste the token.</li>
+    <li>Click <strong>Save</strong>. The webhook is configured automatically.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Web Chat</h3>
+  <p>Add a chat widget to your website.</p>
+  <ol class="steps">
+    <li>Go to <strong>Settings &gt; Channels &gt; Web Chat</strong>.</li>
+    <li>Customize the widget appearance (colors, welcome message, position).</li>
+    <li>Copy the <strong>embed script</strong> provided.</li>
+    <li>Paste the script into your website's HTML before the closing <code>&lt;/body&gt;</code> tag.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Other Channels</h3>
+  <table>
+    <tr><th>Channel</th><th>What You Need</th></tr>
+    <tr><td>SMS</td><td>Twilio Account SID, Auth Token, and Phone Number</td></tr>
+    <tr><td>Email</td><td>SMTP server details (host, port, username, password)</td></tr>
+    <tr><td>WeChat</td><td>Official Account App ID and Secret, or Mini Program credentials</td></tr>
+    <tr><td>TikTok</td><td>TikTok for Developers API credentials</td></tr>
+    <tr><td>Voice / IVR</td><td>SIP Trunk or Twilio/Vonage voice credentials</td></tr>
+  </table>
+</div>
+
+<!-- 11. INTEGRATIONS -->
+<h2 id="integrations">11. Integrations</h2>
+<p>Connect Chatter-Box.ai to your favorite tools and services. Go to <strong>Settings &gt; Integrations</strong>.</p>
+
+<div class="card">
+  <h3>AI & Language Models</h3>
+  <table>
+    <tr><th>Service</th><th>What It Does</th></tr>
+    <tr><td>OpenAI (ChatGPT)</td><td>Powers AI responses in flows and the AI Center. Supports GPT-4o, GPT-4.1, GPT-5.1.</td></tr>
+    <tr><td>Google Gemini</td><td>Alternative AI model (Pro and Ultra).</td></tr>
+    <tr><td>Claude AI (Anthropic)</td><td>Claude 3 models (Opus, Sonnet, Haiku).</td></tr>
+    <tr><td>xAI Grok</td><td>AI models from xAI.</td></tr>
+    <tr><td>Google Dialogflow</td><td>Natural language understanding for intent detection.</td></tr>
+    <tr><td>Google Speech-to-Text</td><td>Convert voice to text for voice channel support.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Automation & Workflows</h3>
+  <table>
+    <tr><th>Service</th><th>What It Does</th></tr>
+    <tr><td>Zapier</td><td>Connect to 5,000+ apps. Trigger automations when events happen in Chatter-Box.</td></tr>
+    <tr><td>Make (Integromat)</td><td>Visual automation builder with advanced logic.</td></tr>
+    <tr><td>Pabbly Connect</td><td>Budget-friendly automation alternative.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Email Marketing</h3>
+  <p>Sync contacts and trigger email campaigns from bot conversations.</p>
+  <div class="grid-2">
+    <ul>
+      <li>Mailchimp</li>
+      <li>ActiveCampaign</li>
+      <li>Drip</li>
+      <li>Klaviyo</li>
+      <li>SendGrid</li>
+      <li>MailerLite</li>
+    </ul>
+    <ul>
+      <li>GetResponse</li>
+      <li>SendFox</li>
+      <li>Moosend</li>
+      <li>Platformly</li>
+      <li>Zoho Mail</li>
+      <li>Zoho Campaigns</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <h3>CRM & Sales</h3>
+  <table>
+    <tr><th>Service</th><th>What It Does</th></tr>
+    <tr><td>PipeDrive</td><td>Sync contacts and deals with your sales pipeline.</td></tr>
+    <tr><td>LeadSquared</td><td>Push leads from bot conversations into your CRM.</td></tr>
+    <tr><td>Zoho CRM</td><td>Two-way sync of contacts and activities.</td></tr>
+    <tr><td>Zoho Desk</td><td>Create support tickets from bot conversations.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Payments & Commerce</h3>
+  <table>
+    <tr><th>Service</th><th>What It Does</th></tr>
+    <tr><td>PayPal</td><td>Accept payments directly within bot conversations.</td></tr>
+    <tr><td>Razorpay</td><td>Payment gateway for Indian businesses.</td></tr>
+    <tr><td>WooCommerce</td><td>Connect your WordPress store for product catalog and orders.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Advertising & Analytics</h3>
+  <table>
+    <tr><th>Service</th><th>What It Does</th></tr>
+    <tr><td>Facebook Ads</td><td>Create ad audiences from bot contacts.</td></tr>
+    <tr><td>Facebook Pixel</td><td>Track conversions and optimize ad spending.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Data & Productivity</h3>
+  <table>
+    <tr><th>Service</th><th>What It Does</th></tr>
+    <tr><td>Google Sheets</td><td>Log conversation data, form submissions, and contact info to spreadsheets.</td></tr>
+    <tr><td>Microsoft 365</td><td>Suite-wide integration for enterprise workflows.</td></tr>
+    <tr><td>Microsoft Outlook</td><td>Send emails and manage calendar from bot flows.</td></tr>
+    <tr><td>Microsoft Teams</td><td>Send notifications and updates to Teams channels.</td></tr>
+    <tr><td>Microsoft OneDrive</td><td>Store and share files from conversations.</td></tr>
+    <tr><td>Microsoft Excel Online</td><td>Log data to cloud spreadsheets.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Voice & Audio</h3>
+  <table>
+    <tr><th>Service</th><th>What It Does</th></tr>
+    <tr><td>ElevenLabs</td><td>AI-powered text-to-speech for natural-sounding voice responses.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>How to Connect an Integration</h3>
+  <ol class="steps">
+    <li>Go to <strong>Settings &gt; Integrations</strong>.</li>
+    <li>Find the service you want and click <strong>"Connect"</strong>.</li>
+    <li>Enter the required credentials (API Key, Access Token, etc.).</li>
+    <li>Click <strong>Save</strong>. A green checkmark will appear when connected.</li>
+  </ol>
+  <div class="tip">Your credentials are encrypted and stored securely. They are never shown again after saving.</div>
+</div>
+
+<!-- 12. TOOLS -->
+<h2 id="tools">12. Tools</h2>
+<p>Tools are specialized features that extend your bot's capabilities. Access them from <strong>Tools</strong> in the sidebar.</p>
+
+<div class="card">
+  <h3>Growth & Acquisition</h3>
+  <ul>
+    <li><strong>Entry Point Links</strong> &mdash; Generate unique URLs that start a specific flow when clicked.</li>
+    <li><strong>Magic Links</strong> &mdash; Trackable links that trigger flows and auto-apply tags.</li>
+    <li><strong>QR Code Generator</strong> &mdash; Create scannable codes that open a chat with your bot.</li>
+    <li><strong>Comment Growth Tool</strong> &mdash; Auto-reply to Facebook/Instagram comments to drive users into chat.</li>
+    <li><strong>Referral Program</strong> &mdash; Let existing users invite others with unique referral links.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Automation</h3>
+  <ul>
+    <li><strong>Triggers & Actions</strong> &mdash; Set up automatic responses to events (keyword match, first contact, tag added, etc.).</li>
+    <li><strong>Keyword Triggers</strong> &mdash; Auto-respond when users type specific words. Supports exact match, contains, starts with, and regex.</li>
+    <li><strong>Smart Delays</strong> &mdash; Add natural pauses between messages (typing indicator, reading time, fixed or random delays).</li>
+    <li><strong>Comment Automation</strong> &mdash; Auto-reply to Facebook and Instagram comments, and optionally send a private DM.</li>
+    <li><strong>Conditional Logic</strong> &mdash; Branch conversations based on user data.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Engagement</h3>
+  <ul>
+    <li><strong>Drip Campaigns</strong> &mdash; Send a series of messages over time (e.g., onboarding sequence). <span class="badge badge-orange">Requires Feature Flag</span></li>
+    <li><strong>Appointment Scheduling</strong> &mdash; Let users book appointments through the bot.</li>
+    <li><strong>Surveys & Questionnaires</strong> &mdash; Collect structured feedback with multi-question forms.</li>
+    <li><strong>Poll Manager</strong> &mdash; Run quick interactive polls.</li>
+    <li><strong>Live Chat Handoff</strong> &mdash; Transfer from bot to a human agent seamlessly.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Analytics & Insights</h3>
+  <ul>
+    <li><strong>A/B Testing</strong> &mdash; Test different message variations to see what performs better.</li>
+    <li><strong>Audience Segments</strong> &mdash; Group contacts dynamically by tags, behavior, or custom fields.</li>
+    <li><strong>UTM & Campaign Tracking</strong> &mdash; Track which marketing campaigns drive the most conversations.</li>
+    <li><strong>Funnel Analytics</strong> &mdash; See where users drop off in your flows.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Utilities</h3>
+  <ul>
+    <li><strong>Webhooks</strong> &mdash; Send real-time data to external systems when events happen (message received, contact created, etc.).</li>
+    <li><strong>Tags Manager</strong> &mdash; Create and manage tags for organizing contacts.</li>
+    <li><strong>Custom Fields</strong> &mdash; Define extra data fields to store on contacts.</li>
+    <li><strong>Flow Templates</strong> &mdash; Start from pre-built conversation templates.</li>
+    <li><strong>Data Export</strong> &mdash; Download contacts, conversations, or analytics data.</li>
+    <li><strong>Bulk Import</strong> &mdash; Upload contacts from CSV files.</li>
+    <li><strong>GDPR & Privacy Tools</strong> &mdash; Handle data access, portability, and deletion requests.</li>
+    <li><strong>Notification Center</strong> &mdash; Configure alerts for important events.</li>
+  </ul>
+</div>
+
+<!-- 13. VOICE -->
+<h2 id="voice">13. VocalFlow (Voice / IVR)</h2>
+<p>VocalFlow is the voice automation module. Build IVR systems, run voice campaigns, and manage phone infrastructure.</p>
+
+<div class="card">
+  <h3>Voice Dashboard</h3>
+  <p>Overview of your voice operations including active calls, call volume, agent availability, and recent call logs.</p>
+</div>
+
+<div class="card">
+  <h3>Voice Flow Builder</h3>
+  <p>A specialized visual builder for phone call automation:</p>
+  <table>
+    <tr><th>Node</th><th>What It Does</th></tr>
+    <tr><td>Greeting</td><td>Play a text-to-speech or audio welcome message.</td></tr>
+    <tr><td>Menu (DTMF)</td><td>Let callers press keys to choose options (e.g., "Press 1 for Sales").</td></tr>
+    <tr><td>Play Audio</td><td>Play a pre-recorded audio file.</td></tr>
+    <tr><td>Record Voice</td><td>Record the caller's voice (with optional transcription).</td></tr>
+    <tr><td>AI Response</td><td>Use AI to have a natural voice conversation.</td></tr>
+    <tr><td>Transfer Call</td><td>Route the call to a specific agent or department.</td></tr>
+    <tr><td>Hang Up</td><td>End the call.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Voice Campaigns</h3>
+  <p>Send automated outbound calls to a list of contacts.</p>
+  <ul>
+    <li><strong>Use cases:</strong> Appointment reminders, phone surveys, promotional announcements.</li>
+    <li><strong>Settings:</strong> Max retries, retry intervals, concurrent call limits, time window restrictions.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Phone Infrastructure</h3>
+  <ul>
+    <li><strong>Virtual Numbers</strong> &mdash; Manage DID, toll-free, and mobile numbers for your campaigns.</li>
+    <li><strong>SIP Trunks</strong> &mdash; Connect to telecom providers (Airtel Business, Jio Enterprise, Vi Business, or custom providers).</li>
+    <li><strong>Softphone</strong> &mdash; Built-in web dialer for human agents to handle calls directly from the browser.</li>
+  </ul>
+</div>
+
+<!-- 14. SETTINGS -->
+<h2 id="settings">14. Settings</h2>
+<p>The Settings page has 6 tabs for configuring your bot and account.</p>
+
+<div class="card">
+  <h3>Settings Tabs</h3>
+  <table>
+    <tr><th>Tab</th><th>What It Contains</th></tr>
+    <tr><td>General</td><td>Bot name, description, and basic configuration.</td></tr>
+    <tr><td>Channels</td><td>Connect and configure messaging platforms (see <a href="#channels">Section 10</a>).</td></tr>
+    <tr><td>Integrations</td><td>Third-party service connections (see <a href="#integrations">Section 11</a>).</td></tr>
+    <tr><td>Admins</td><td>Manage team members, assign roles, and set permissions.</td></tr>
+    <tr><td>Customizations</td><td>Branding, widget appearance, and visual settings.</td></tr>
+    <tr><td>Data</td><td>Custom fields, variables, data export, and import settings.</td></tr>
+  </table>
+</div>
+
+<!-- 15. ADMIN -->
+<h2 id="admin">15. Admin Panel</h2>
+<p>The Admin Panel is only visible to <strong>Super Admins</strong>. It provides platform-wide management.</p>
+
+<div class="card">
+  <h3>Admin Dashboard</h3>
+  <ul>
+    <li><strong>Platform Stats</strong> &mdash; Total users, bots, flows, contacts, and partners.</li>
+    <li><strong>Recent Activity</strong> &mdash; Latest user signups and partner registrations.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Tenant Management</h3>
+  <p>View and manage all tenants on the platform:</p>
+  <ul>
+    <li><strong>GET /api/platform/tenants</strong> &mdash; List all tenants with usage counts.</li>
+    <li><strong>GET /api/platform/usage</strong> &mdash; Per-tenant resource usage (users, bots, flows, contacts, messages).</li>
+    <li><strong>GET /api/platform/revenue</strong> &mdash; Revenue and plan distribution across tenants.</li>
+    <li><strong>GET /api/platform/ai-usage</strong> &mdash; AI usage metrics per tenant.</li>
+    <li><strong>GET /api/platform/analytics/:tenantId</strong> &mdash; Detailed analytics for a specific tenant.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Partner Management</h3>
+  <ul>
+    <li><strong>Create Partners</strong> &mdash; Add white-label partners with a name, slug, and contact info.</li>
+    <li><strong>Assign Owners</strong> &mdash; Assign a user as the partner's Tenant Owner.</li>
+    <li><strong>View Details</strong> &mdash; See each partner's user count, bot count, and flow count.</li>
+    <li><strong>Edit / Delete</strong> &mdash; Update partner info or remove a partner entirely.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Customer Management</h3>
+  <ul>
+    <li>View all direct customers (users not assigned to a partner).</li>
+    <li>Search by name or email.</li>
+    <li>Change user roles.</li>
+    <li>Assign users to partners.</li>
+  </ul>
+</div>
+
+<!-- 16. WHITE-LABEL -->
+<h2 id="whitelabel">16. White-Label</h2>
+<p>White-labeling lets partners customize the platform to match their own brand.</p>
+
+<div class="card">
+  <h3>What Can Be Customized</h3>
+  <ul>
+    <li><strong>Color Theme</strong> &mdash; Set primary, secondary, and accent colors for both light and dark modes.</li>
+    <li><strong>Typography</strong> &mdash; Choose from 20+ Google Fonts or use a custom font URL.</li>
+    <li><strong>Logo & Icons</strong> &mdash; Upload your own logo and favicon.</li>
+    <li><strong>Panel & Layout</strong> &mdash; Configure sidebar width, border radius, and spacing.</li>
+  </ul>
+  <div class="tip">Changes are applied in real-time using CSS variables. Users see the branded version automatically.</div>
+</div>
+
+<!-- 17. ROLES -->
+<h2 id="roles">17. User Roles & Permissions</h2>
+<p>The platform has 6 built-in user roles, plus a custom permissions system for fine-grained access control.</p>
+
+<div class="card">
+  <h3>Built-in Roles</h3>
+  <table>
+    <tr><th>Role</th><th>Access Level</th></tr>
+    <tr><td><span class="badge badge-red">SUPER_ADMIN</span></td><td>Full platform access. Can manage all tenants, partners, and users.</td></tr>
+    <tr><td><span class="badge badge-purple">TENANT_OWNER</span></td><td>Full access to their own tenant. Can customize branding and manage their users.</td></tr>
+    <tr><td><span class="badge badge-blue">ADMIN</span></td><td>Standard admin access. Default role for new users.</td></tr>
+    <tr><td><span class="badge badge-blue">CX_MANAGER</span></td><td>Customer experience manager. Manages inbox, contacts, and conversations.</td></tr>
+    <tr><td><span class="badge badge-green">AGENT</span></td><td>Support agent. Handles live conversations in the inbox.</td></tr>
+    <tr><td><span class="badge badge-green">ANALYST</span></td><td>Read-only access to analytics and reporting.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Custom Access Roles</h3>
+  <p>For more control, create custom roles with specific feature permissions:</p>
+  <ol class="steps">
+    <li>Go to <strong>Settings &gt; Admins &gt; Roles & Permissions</strong>.</li>
+    <li>Click <strong>"Create Role"</strong>.</li>
+    <li>Name the role and select permissions for each feature (view, create, edit, delete, manage).</li>
+    <li>Save the role and assign it to users.</li>
+  </ol>
+  <p>Permission categories include: Analytics, Dashboard, Inbox, Contacts, Flows, Bots, Broadcasts, AI Center, Tools, Settings, Admin Panel, Voice/IVR, White-Label, Integrations, and Billing.</p>
+</div>
+
+<!-- 18. ACCOUNT -->
+<h2 id="account">18. Account & Security</h2>
+
+<div class="card">
+  <h3>Login Options</h3>
+  <ul>
+    <li><strong>Email & Password</strong> &mdash; Standard login with email verification.</li>
+    <li><strong>Google Sign-In</strong> &mdash; One-click login with your Google account.</li>
+    <li><strong>Microsoft Sign-In</strong> &mdash; Login with your Microsoft/Outlook account.</li>
+    <li><strong>Apple Sign-In</strong> &mdash; Login with your Apple ID.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Password Reset</h3>
+  <ol class="steps">
+    <li>Click <strong>"Forgot Password"</strong> on the login page.</li>
+    <li>Enter your email address.</li>
+    <li>Check your email for a reset link.</li>
+    <li>Click the link and set a new password.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Feature Flags</h3>
+  <p>Some features may need to be enabled for your account before you can use them. If you see a "Feature not enabled" message, contact your administrator to enable the feature flag for your tenant.</p>
+  <p>Current feature flags include:</p>
+  <ul>
+    <li><strong>BROADCAST</strong> &mdash; Required for sending broadcasts.</li>
+    <li><strong>DRIP_CAMPAIGN</strong> &mdash; Required for drip campaign automation.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Data Security</h3>
+  <ul>
+    <li>All passwords are hashed using bcrypt.</li>
+    <li>Bot credentials (API keys, tokens) are write-only and never displayed after saving.</li>
+    <li>Sessions are stored securely in the database.</li>
+    <li>Multi-tenant isolation ensures your data is separated from other organizations.</li>
+  </ul>
+</div>
+
+<div style="margin-top: 48px; padding: 24px; text-align: center; color: #94a3b8; font-size: 0.85rem;">
+  <p>Chatter-Box.ai Help Guide</p>
+  <p>If you need further assistance, contact your platform administrator.</p>
+</div>
+
+</div>
+</body>
+</html>
