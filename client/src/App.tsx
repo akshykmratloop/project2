@@ -31,6 +31,7 @@ import SuperAdminDashboard from "@/pages/admin/SuperAdminDashboard";
 import WhiteLabelCustomizer from "@/pages/admin/WhiteLabelCustomizer";
 import HelpGuide from "@/pages/HelpGuide";
 import DeveloperDocs from "@/pages/DeveloperDocs";
+import Profile from "@/pages/Profile";
 import { useAuth } from "@/hooks/use-auth";
 import { useWhiteLabelData } from "@/hooks/use-whitelabel";
 import { Loader2 } from "lucide-react";
