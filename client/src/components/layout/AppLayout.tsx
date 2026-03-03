@@ -19,6 +19,7 @@ import {
   PanelLeft,
   Shield,
   HelpCircle,
+  FileCode2,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/use-whitelabel";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -100,6 +101,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       title: "Support",
       items: [
         { name: "Help Guide", href: "/help", icon: HelpCircle },
+        ...(isSuperAdmin ? [{ name: "Developer Docs", href: "/developer-docs", icon: FileCode2 }] : []),
       ],
     },
     ...((isSuperAdmin || isPartnerAdmin) ? [{

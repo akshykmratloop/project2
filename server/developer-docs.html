@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chatter-Box.ai - Developer Documentation</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Courier New', sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.7; }
+    .container { max-width: 960px; margin: 0 auto; padding: 40px 24px; }
+    h1 { font-size: 2rem; margin-bottom: 4px; color: #f1f5f9; }
+    .subtitle { color: #94a3b8; font-size: 1rem; margin-bottom: 40px; }
+    h2 { font-size: 1.4rem; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 2px solid #1e293b; color: #f1f5f9; }
+    h3 { font-size: 1.1rem; margin: 24px 0 8px; color: #cbd5e1; }
+    h4 { font-size: 0.95rem; margin: 16px 0 6px; color: #94a3b8; }
+    p { margin-bottom: 12px; color: #cbd5e1; }
+    ul, ol { margin: 8px 0 16px 24px; }
+    li { margin-bottom: 6px; color: #cbd5e1; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; margin: 16px 0; }
+    .card h3 { margin-top: 0; }
+    code { background: #334155; padding: 2px 8px; border-radius: 4px; font-size: 0.85rem; color: #38bdf8; font-family: 'JetBrains Mono', 'Fira Code', monospace; }
+    pre { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 16px; overflow-x: auto; margin: 12px 0; font-size: 0.85rem; line-height: 1.5; }
+    pre code { background: none; padding: 0; color: #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #334155; }
+    th { background: #1e293b; font-weight: 600; color: #94a3b8; text-transform: uppercase; font-size: 0.75rem; letter-spacing: 0.05em; }
+    td { color: #cbd5e1; }
+    td code { font-size: 0.8rem; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .badge-get { background: #064e3b; color: #34d399; }
+    .badge-post { background: #1e3a5f; color: #60a5fa; }
+    .badge-put { background: #713f12; color: #fbbf24; }
+    .badge-patch { background: #4c1d95; color: #a78bfa; }
+    .badge-delete { background: #7f1d1d; color: #f87171; }
+    .badge-mw { background: #1e293b; color: #64748b; border: 1px solid #475569; }
+    .tip { background: #0c4a6e; border-left: 4px solid #38bdf8; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0; color: #bae6fd; }
+    .warning { background: #451a03; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0; color: #fde68a; }
+    .danger { background: #450a0a; border-left: 4px solid #ef4444; padding: 12px 16px; border-radius: 0 8px 8px 0; margin: 12px 0; color: #fecaca; }
+    .toc { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 24px; margin-bottom: 32px; }
+    .toc ul { list-style: none; margin: 0; }
+    .toc li { margin-bottom: 4px; }
+    .toc a { color: #38bdf8; text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
+    .file-tree { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 16px; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; line-height: 1.8; }
+    .file-tree .dir { color: #38bdf8; }
+    .file-tree .file { color: #94a3b8; }
+    .file-tree .comment { color: #475569; }
+    a { color: #38bdf8; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+<h1>Developer Documentation</h1>
+<p class="subtitle">Technical reference for the Chatter-Box.ai platform. Super Admin access only.</p>
+
+<div class="toc">
+  <h3>Table of Contents</h3>
+  <ul>
+    <li><a href="#architecture">1. System Architecture</a></li>
+    <li><a href="#project-structure">2. Project Structure</a></li>
+    <li><a href="#database">3. Database Schema</a></li>
+    <li><a href="#auth">4. Authentication System</a></li>
+    <li><a href="#multi-tenancy">5. Multi-Tenancy</a></li>
+    <li><a href="#middleware">6. Middleware Layer</a></li>
+    <li><a href="#api-reference">7. API Reference</a></li>
+    <li><a href="#services">8. Service Layer</a></li>
+    <li><a href="#storage">9. Storage Layer</a></li>
+    <li><a href="#frontend">10. Frontend Architecture</a></li>
+    <li><a href="#hooks">11. Custom Hooks</a></li>
+    <li><a href="#roles">12. Roles & Permissions</a></li>
+    <li><a href="#feature-flags">13. Feature Flags</a></li>
+    <li><a href="#channels">14. Channel Architecture</a></li>
+    <li><a href="#voice">15. Voice / IVR System</a></li>
+    <li><a href="#whitelabel">16. White-Label System</a></li>
+    <li><a href="#integrations">17. Third-Party Integrations</a></li>
+    <li><a href="#env-vars">18. Environment Variables</a></li>
+    <li><a href="#dependencies">19. Dependencies</a></li>
+    <li><a href="#troubleshooting">20. Troubleshooting</a></li>
+    <li><a href="#extending">21. Extending the Platform</a></li>
+  </ul>
+</div>
+
+<!-- 1. ARCHITECTURE -->
+<h2 id="architecture">1. System Architecture</h2>
+
+<div class="card">
+  <h3>Overview</h3>
+  <p>Chatter-Box.ai is a full-stack JavaScript application using a monorepo structure with shared types between frontend and backend.</p>
+  <pre><code>Browser (React SPA)
+    |
+    v
+Vite Dev Server (HMR + Proxy)
+    |
+    v
+Express.js Server (API + Auth + Sessions)
+    |
+    v
+MongoDB Atlas (Mongoose ODM)
+    |
+    v
+External Services (OpenAI, Meta, Twilio, etc.)</code></pre>
+</div>
+
+<div class="card">
+  <h3>Tech Stack</h3>
+  <table>
+    <tr><th>Layer</th><th>Technology</th></tr>
+    <tr><td>Frontend</td><td>React 18 + TypeScript + Vite + Tailwind CSS + Shadcn/ui</td></tr>
+    <tr><td>Routing</td><td>Wouter (client-side), Express (server-side)</td></tr>
+    <tr><td>State</td><td>TanStack React Query v5</td></tr>
+    <tr><td>Backend</td><td>Express.js (loaded via tsx)</td></tr>
+    <tr><td>Database</td><td>MongoDB Atlas via Mongoose</td></tr>
+    <tr><td>Auth</td><td>Passport.js (Local + Google + Microsoft + Apple OAuth)</td></tr>
+    <tr><td>Sessions</td><td>express-session + connect-mongo</td></tr>
+    <tr><td>AI</td><td>OpenAI API (via Replit AI Integrations)</td></tr>
+    <tr><td>Flow Editor</td><td>React Flow (reactflow) + Dagre layout</td></tr>
+    <tr><td>File Storage</td><td>Replit Object Storage</td></tr>
+  </table>
+</div>
+
+<!-- 2. PROJECT STRUCTURE -->
+<h2 id="project-structure">2. Project Structure</h2>
+
+<div class="file-tree">
+  <span class="dir">client/</span><br>
+  &nbsp;&nbsp;<span class="dir">src/</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">components/</span> <span class="comment">-- UI components (layout, flow, channels, tools, integrations, admin)</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">hooks/</span> <span class="comment">-- Custom React hooks (use-auth, use-bots, use-flows, use-whitelabel)</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">lib/</span> <span class="comment">-- Utilities (queryClient, utils, flow-constants, whatsapp-content-types)</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">pages/</span> <span class="comment">-- Page components (Dashboard, BotBuilder, Analytics, etc.)</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">admin/</span> <span class="comment">-- SuperAdminDashboard, WhiteLabelCustomizer</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">voice/</span> <span class="comment">-- VoiceDashboard, VoiceFlowBuilder, VoiceCampaigns, etc.</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">App.tsx</span> <span class="comment">-- Route definitions</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">main.tsx</span> <span class="comment">-- Entry point</span><br>
+  &nbsp;&nbsp;<span class="dir">public/</span> <span class="comment">-- Static assets (help-guide.html, developer-docs.html)</span><br>
+  <br>
+  <span class="dir">server/</span><br>
+  &nbsp;&nbsp;<span class="file">index.ts</span> <span class="comment">-- Express server entry + MongoDB connection</span><br>
+  &nbsp;&nbsp;<span class="file">routes.ts</span> <span class="comment">-- Main API routes (~2300 lines, 194 tenant-scoped endpoints)</span><br>
+  &nbsp;&nbsp;<span class="file">storage.ts</span> <span class="comment">-- Database storage layer (~1800 lines)</span><br>
+  &nbsp;&nbsp;<span class="file">vite.ts</span> <span class="comment">-- Vite dev server integration (DO NOT MODIFY)</span><br>
+  &nbsp;&nbsp;<span class="file">tenantMiddleware.js</span> <span class="comment">-- Multi-tenant context resolver</span><br>
+  &nbsp;&nbsp;<span class="file">featureMiddleware.ts</span> <span class="comment">-- Feature flag gating</span><br>
+  &nbsp;&nbsp;<span class="dir">routes/</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">platform.ts</span> <span class="comment">-- Super admin & platform management routes</span><br>
+  &nbsp;&nbsp;<span class="dir">services/</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">aiService.ts</span> <span class="comment">-- OpenAI integration + usage logging</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">analyticsService.ts</span> <span class="comment">-- Aggregation queries for analytics</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">usageService.ts</span> <span class="comment">-- Tenant usage metering</span><br>
+  &nbsp;&nbsp;<span class="dir">replit_integrations/</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">auth/</span> <span class="comment">-- Passport setup, OAuth strategies, session config</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">chat/</span> <span class="comment">-- AI chat conversations</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">image/</span> <span class="comment">-- Image generation (DALL-E)</span><br>
+  &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">objectStorage/</span> <span class="comment">-- File upload/download</span><br>
+  <br>
+  <span class="dir">shared/</span><br>
+  &nbsp;&nbsp;<span class="file">schema.ts</span> <span class="comment">-- All Mongoose models and schemas (27 models)</span><br>
+  &nbsp;&nbsp;<span class="file">routes.ts</span> <span class="comment">-- API path + method definitions (shared between client & server)</span><br>
+  &nbsp;&nbsp;<span class="file">types.ts</span> <span class="comment">-- TypeScript type definitions</span><br>
+  &nbsp;&nbsp;<span class="file">validation.js</span> <span class="comment">-- Zod schemas for request validation</span><br>
+</div>
+
+<!-- 3. DATABASE -->
+<h2 id="database">3. Database Schema</h2>
+
+<div class="card">
+  <h3>MongoDB Collections (27 Models)</h3>
+  <p>All models are defined in <code>shared/schema.ts</code> using Mongoose. Models with <code>tenantId</code> are tenant-scoped.</p>
+  
+  <table>
+    <tr><th>Model</th><th>Tenant-Scoped</th><th>Key Fields</th></tr>
+    <tr><td><code>Tenant</code></td><td>-</td><td>name, plan, isActive, usageLimits, branding</td></tr>
+    <tr><td><code>User</code></td><td>Yes</td><td>tenantId, id, email, passwordHash, role, authProvider, googleId, microsoftId, appleId, partnerId, assignedRoleId</td></tr>
+    <tr><td><code>Bot</code></td><td>Yes</td><td>tenantId, userId, name, description, channel configs (Messenger, WhatsApp, Instagram, Telegram, WeChat, TikTok, SMS, Email, WebChat, Voice), integrations, connectedIntegrations</td></tr>
+    <tr><td><code>Flow</code></td><td>Yes</td><td>tenantId, botId, name, folderId, isEnabled, nodes[], edges[], position</td></tr>
+    <tr><td><code>FlowFolder</code></td><td>No</td><td>botId, name, color, parentId, position</td></tr>
+    <tr><td><code>Contact</code></td><td>No (via Bot)</td><td>botId, displayName, email, phone, tags[], customFields, status, subscribed</td></tr>
+    <tr><td><code>ContactIdentity</code></td><td>No (via Contact)</td><td>contactId, channel, channelContactId, channelUsername, messagesSent, messagesReceived</td></tr>
+    <tr><td><code>ContactFootprint</code></td><td>No (via Contact)</td><td>contactId, identityId, eventType, eventData, channel, flowId</td></tr>
+    <tr><td><code>ContactMergeEvent</code></td><td>No</td><td>targetContactId, sourceContactId, mergedBy, mergeReason, sourceSnapshot</td></tr>
+    <tr><td><code>Tag</code></td><td>Yes</td><td>tenantId, botId, name, color, category, isSystem</td></tr>
+    <tr><td><code>TagAssignment</code></td><td>No (via Tag)</td><td>tagId, entityType, entityId, source, assignedBy</td></tr>
+    <tr><td><code>CustomFieldDefinition</code></td><td>Yes</td><td>tenantId, botId, name, fieldType, options, isRequired, isSystem</td></tr>
+    <tr><td><code>CustomFieldValue</code></td><td>No (via Def)</td><td>definitionId, contactId, value, source</td></tr>
+    <tr><td><code>BehaviorRule</code></td><td>No (via Bot)</td><td>botId, name, trigger, conditions, actions, isEnabled, priority</td></tr>
+    <tr><td><code>Webhook</code></td><td>No (via Bot)</td><td>botId, name, url, method, headers, events, isEnabled, secret</td></tr>
+    <tr><td><code>EntryPoint</code></td><td>No (via Bot)</td><td>botId, name, type, flowId, config, clicks, isEnabled</td></tr>
+    <tr><td><code>Trigger</code></td><td>No (via Bot)</td><td>botId, name, type, isEnabled</td></tr>
+    <tr><td><code>DripCampaign</code></td><td>No (via Bot)</td><td>botId, name, steps, enrollmentRules, status</td></tr>
+    <tr><td><code>MagicLink</code></td><td>No (via Bot)</td><td>botId, name, shortCode, flowId, tags, clicks</td></tr>
+    <tr><td><code>Broadcast</code></td><td>No (via Bot)</td><td>botId, name, message, segmentId, status, scheduledAt</td></tr>
+    <tr><td><code>ErrorLog</code></td><td>No (via Bot)</td><td>botId, flowId, channel, errorType, errorCode, errorMessage</td></tr>
+    <tr><td><code>WhitelabelPartner</code></td><td>-</td><td>name, slug (unique), ownerId, status, branding (lightTheme/darkTheme), layout, limits, stats</td></tr>
+    <tr><td><code>AccessRole</code></td><td>-</td><td>name, description, permissions (15 feature categories), isSystem</td></tr>
+    <tr><td><code>VoiceFlow</code></td><td>No (via Bot)</td><td>botId, userId, name, nodes, edges, voiceType, language</td></tr>
+    <tr><td><code>VoiceCampaign</code></td><td>No (via Bot)</td><td>botId, userId, name, type, status, flowId, contacts, settings</td></tr>
+    <tr><td><code>SIPTrunk</code></td><td>No (via User)</td><td>userId, name, provider, host, port, username, password, maxChannels</td></tr>
+    <tr><td><code>VirtualNumber</code></td><td>No (via User)</td><td>userId, number, numberType, status, sipTrunkId, assignedBotId</td></tr>
+    <tr><td><code>UsageMeter</code></td><td>Yes</td><td>tenantId, metricType (AI_CALL/MESSAGE_SENT/ACTIVE_CONTACT), quantity, period</td></tr>
+    <tr><td><code>AIUsageLog</code></td><td>Yes</td><td>tenantId, modelUsed, tokensUsed, estimatedCost, conversationId</td></tr>
+    <tr><td><code>FeatureFlag</code></td><td>Yes</td><td>tenantId, featureName, enabled</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Indexes</h3>
+  <table>
+    <tr><th>Collection</th><th>Index</th><th>Type</th></tr>
+    <tr><td>User</td><td><code>{ id: 1 }</code></td><td>Unique</td></tr>
+    <tr><td>User</td><td><code>{ tenantId: 1 }</code></td><td>Standard</td></tr>
+    <tr><td>User</td><td><code>{ email: 1 }</code></td><td>Sparse</td></tr>
+    <tr><td>User</td><td><code>{ googleId: 1 }</code></td><td>Sparse</td></tr>
+    <tr><td>User</td><td><code>{ microsoftId: 1 }</code></td><td>Sparse</td></tr>
+    <tr><td>User</td><td><code>{ appleId: 1 }</code></td><td>Sparse</td></tr>
+    <tr><td>Bot</td><td><code>{ tenantId: 1 }</code></td><td>Standard</td></tr>
+    <tr><td>Flow</td><td><code>{ tenantId: 1 }</code></td><td>Standard</td></tr>
+    <tr><td>Tag</td><td><code>{ tenantId: 1 }</code></td><td>Standard</td></tr>
+    <tr><td>CustomFieldDefinition</td><td><code>{ tenantId: 1 }</code></td><td>Standard</td></tr>
+    <tr><td>WhitelabelPartner</td><td><code>{ slug: 1 }</code></td><td>Unique</td></tr>
+    <tr><td>UsageMeter</td><td><code>{ tenantId: 1, metricType: 1, period: 1 }</code></td><td>Unique</td></tr>
+    <tr><td>AIUsageLog</td><td><code>{ tenantId: 1, createdAt: -1 }</code></td><td>Standard</td></tr>
+    <tr><td>FeatureFlag</td><td><code>{ tenantId: 1, featureName: 1 }</code></td><td>Unique</td></tr>
+  </table>
+</div>
+
+<!-- 4. AUTH -->
+<h2 id="auth">4. Authentication System</h2>
+
+<div class="card">
+  <h3>Auth Flow</h3>
+  <p>Authentication is handled by Passport.js with MongoDB-backed sessions via <code>connect-mongo</code>.</p>
+  <pre><code>1. User submits credentials (email/password) or clicks OAuth button
+2. Passport strategy validates credentials
+3. On success: User record created/updated in MongoDB
+4. Session created in MongoDB sessions collection
+5. Session cookie set on client (httpOnly, secure)
+6. Subsequent requests: isAuthenticated middleware checks session
+7. tenantMiddleware resolves and attaches tenantId</code></pre>
+</div>
+
+<div class="card">
+  <h3>Auth Endpoints</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/auth/register</code></td><td>Register with email + password. Creates user with default ADMIN role. Auto-creates tenant.</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/auth/login</code></td><td>Login with email + password.</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/auth/logout</code></td><td>Destroy session.</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/auth/user</code></td><td>Get current authenticated user profile (excludes passwordHash, resetToken).</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/auth/providers</code></td><td>Returns which OAuth providers are configured (google, microsoft, apple).</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/auth/forgot-password</code></td><td>Generate password reset token + send email.</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/auth/reset-password</code></td><td>Reset password using token.</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/auth/google</code></td><td>Initiate Google OAuth flow.</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/auth/google/callback</code></td><td>Google OAuth callback.</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/auth/microsoft</code></td><td>Initiate Microsoft OAuth flow.</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/auth/microsoft/callback</code></td><td>Microsoft OAuth callback.</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/auth/apple</code></td><td>Initiate Apple Sign-In.</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/auth/apple/callback</code></td><td>Apple callback (POST due to Apple's spec).</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>OAuth Environment Variables</h3>
+  <table>
+    <tr><th>Provider</th><th>Variables Required</th></tr>
+    <tr><td>Google</td><td><code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code></td></tr>
+    <tr><td>Microsoft</td><td><code>MICROSOFT_CLIENT_ID</code>, <code>MICROSOFT_CLIENT_SECRET</code></td></tr>
+    <tr><td>Apple</td><td><code>APPLE_CLIENT_ID</code>, <code>APPLE_TEAM_ID</code>, <code>APPLE_KEY_ID</code>, <code>APPLE_PRIVATE_KEY</code></td></tr>
+    <tr><td>Sessions</td><td><code>SESSION_SECRET</code></td></tr>
+  </table>
+  <div class="tip">Providers are only enabled if their environment variables are set. The <code>/api/auth/providers</code> endpoint reports which are active.</div>
+</div>
+
+<!-- 5. MULTI-TENANCY -->
+<h2 id="multi-tenancy">5. Multi-Tenancy</h2>
+
+<div class="card">
+  <h3>How It Works</h3>
+  <pre><code>Request Flow:
+1. isAuthenticated -> validates session
+2. tenantMiddleware -> resolves tenantId from user record
+3. Route handler -> passes req.tenantId to storage methods
+4. Storage -> filters all queries by tenantId</code></pre>
+  <p>Every authenticated user belongs to a Tenant. The <code>tenantMiddleware</code> extracts <code>tenantId</code> from <code>req.user</code> and attaches it to <code>req.tenantId</code>.</p>
+</div>
+
+<div class="card">
+  <h3>Tenant Isolation Rules</h3>
+  <ul>
+    <li><strong>Direct tenantId filtering</strong>: User, Bot, Flow, Tag, CustomFieldDefinition, UsageMeter, AIUsageLog, FeatureFlag</li>
+    <li><strong>Indirect filtering (via botId)</strong>: Contact, ContactIdentity, FlowFolder, Webhook, Trigger, DripCampaign, Broadcast, etc. &mdash; These are scoped to a bot which is already tenant-scoped</li>
+    <li><strong>Exempt from tenantId</strong>: Admin routes (<code>/api/admin/*</code>, <code>/api/platform/*</code>), WhitelabelPartner, AccessRole, FlowTemplate</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Tenant Model</h3>
+  <pre><code>{
+  name: String,
+  plan: String (default: "free"),    // free, starter, pro, enterprise
+  isActive: Boolean (default: true),
+  usageLimits: {
+    maxUsers: Number (default: 5),
+    maxBots: Number (default: 3),
+    maxContacts: Number (default: 1000),
+    maxFlows: Number (default: 10),
+    maxAICalls: Number (default: 100),
+    maxMessages: Number (default: 5000)
+  },
+  branding: {
+    appName: String,
+    logoUrl: String,
+    primaryColor: String
+  }
+}</code></pre>
+</div>
+
+<!-- 6. MIDDLEWARE -->
+<h2 id="middleware">6. Middleware Layer</h2>
+
+<div class="card">
+  <table>
+    <tr><th>Middleware</th><th>File</th><th>Purpose</th></tr>
+    <tr><td><code>isAuthenticated</code></td><td><code>server/replit_integrations/auth/index.js</code></td><td>Checks Passport session. Returns 401 if not logged in.</td></tr>
+    <tr><td><code>tenantMiddleware</code></td><td><code>server/tenantMiddleware.js</code></td><td>Resolves <code>tenantId</code> from authenticated user and attaches to <code>req.tenantId</code>. Falls back to DB lookup if not on session.</td></tr>
+    <tr><td><code>requireFeature(name)</code></td><td><code>server/featureMiddleware.ts</code></td><td>Higher-order middleware. Checks <code>FeatureFlag</code> collection. Returns 403 if feature not enabled for tenant.</td></tr>
+    <tr><td><code>isSuperAdmin</code></td><td><code>server/routes.ts</code></td><td>Checks <code>req.user.role === 'SUPER_ADMIN'</code>. Returns 403 otherwise.</td></tr>
+    <tr><td><code>isPartnerAdmin</code></td><td><code>server/routes.ts</code></td><td>Checks role is <code>TENANT_OWNER</code> or <code>SUPER_ADMIN</code>.</td></tr>
+    <tr><td><code>isAdmin</code></td><td><code>server/routes.ts</code></td><td>Checks role is <code>ADMIN</code>, <code>TENANT_OWNER</code>, or <code>SUPER_ADMIN</code>.</td></tr>
+  </table>
+  <p>Standard middleware chain: <code>isAuthenticated</code> &rarr; <code>tenantMiddleware</code> &rarr; [optional: <code>requireFeature</code>] &rarr; route handler</p>
+</div>
+
+<!-- 7. API REFERENCE -->
+<h2 id="api-reference">7. API Reference</h2>
+
+<div class="card">
+  <h3>Bot Management</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Middleware</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/bots</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>List bots for current user + tenant</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/bots</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Create bot (auto-creates "Main Flow")</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/bots/:id</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Get bot (credentials sanitized)</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/bots/:id</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Update bot config</td></tr>
+    <tr><td><span class="badge badge-delete">DELETE</span></td><td><code>/api/bots/:id</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Delete bot + all flows</td></tr>
+  </table>
+  <div class="warning">Bot credentials (API keys, tokens) are <strong>write-only</strong>. GET endpoints strip sensitive fields before returning.</div>
+</div>
+
+<div class="card">
+  <h3>Flow Management</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/bots/:botId/flows</code></td><td>List all flows for a bot</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/bots/:botId/flows</code></td><td>Create flow (includes tenantId)</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/bots/:botId/flows/:flowId</code></td><td>Get specific flow with nodes/edges</td></tr>
+    <tr><td><span class="badge badge-put">PUT</span></td><td><code>/api/bots/:botId/flows/:flowId</code></td><td>Update flow nodes/edges</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/flows/:id/status</code></td><td>Enable/disable flow</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/flows/:id/move</code></td><td>Move flow to folder</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/flows/:id/duplicate</code></td><td>Duplicate flow (copies tenantId)</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/flows/:id/rename</code></td><td>Rename flow</td></tr>
+    <tr><td><span class="badge badge-delete">DELETE</span></td><td><code>/api/flows/:id</code></td><td>Delete flow</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Contacts</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/bots/:botId/contacts</code></td><td>List/search contacts (query, channel, status, tags, limit, offset)</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/contacts/:id</code></td><td>Get contact with identities</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/bots/:botId/contacts</code></td><td>Create contact (records usage)</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/contacts/:id</code></td><td>Update contact</td></tr>
+    <tr><td><span class="badge badge-delete">DELETE</span></td><td><code>/api/contacts/:id</code></td><td>Delete contact + identities + footprints</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/contacts/merge</code></td><td>Merge two contacts (move identities to target)</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/contacts/:id/footprints</code></td><td>Get activity footprints</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Platform / Super Admin Routes</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Middleware</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/admin/promote</code></td><td><span class="badge badge-mw">auth</span></td><td>Self-promote to SUPER_ADMIN (first user only) or promote by existing admin</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/admin/stats</code></td><td><span class="badge badge-mw">superadmin</span></td><td>Platform-wide statistics</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/admin/partners</code></td><td><span class="badge badge-mw">superadmin</span></td><td>List all white-label partners</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/admin/partners</code></td><td><span class="badge badge-mw">superadmin</span></td><td>Create partner</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/admin/customers</code></td><td><span class="badge badge-mw">superadmin</span></td><td>List all direct customers</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/platform/tenants</code></td><td><span class="badge badge-mw">superadmin</span></td><td>List all tenants with resource counts</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/platform/usage</code></td><td><span class="badge badge-mw">superadmin</span></td><td>Per-tenant usage metrics</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/platform/revenue</code></td><td><span class="badge badge-mw">superadmin</span></td><td>Revenue and plan distribution</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/platform/ai-usage</code></td><td><span class="badge badge-mw">superadmin</span></td><td>AI usage per tenant</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/platform/analytics/:tenantId</code></td><td><span class="badge badge-mw">superadmin</span></td><td>Tenant-specific analytics</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Additional API Groups</h3>
+  <p>All follow the same pattern: <code>isAuthenticated</code> + <code>tenantMiddleware</code></p>
+  <div class="grid-2">
+    <div>
+      <h4>Content & Engagement</h4>
+      <ul>
+        <li><code>/api/bots/:botId/tags</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/webhooks</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/triggers</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/keywords</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/broadcasts</code> &mdash; CRUD + feature flag</li>
+        <li><code>/api/bots/:botId/drip-campaigns</code> &mdash; CRUD + feature flag</li>
+        <li><code>/api/bots/:botId/magic-links</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/entry-points</code> &mdash; CRUD</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Analytics & Tools</h4>
+      <ul>
+        <li><code>/api/bots/:botId/segments</code> &mdash; Audience segments</li>
+        <li><code>/api/bots/:botId/polls</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/surveys</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/ab-tests</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/appointments</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/comment-automations</code> &mdash; CRUD</li>
+        <li><code>/api/bots/:botId/error-logs</code> &mdash; Read</li>
+        <li><code>/api/analytics</code> &mdash; Tenant analytics</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Voice / IVR Endpoints</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/voice/calls</code></td><td>List voice calls</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/voice/agents</code></td><td>List voice agents</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/voice/flows</code></td><td>List voice flows</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/voice/flows</code></td><td>Create voice flow</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/voice/campaigns</code></td><td>List voice campaigns</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/voice/campaigns</code></td><td>Create voice campaign</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/voice/sip-trunks</code></td><td>List SIP trunks</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/voice/sip-trunks</code></td><td>Create SIP trunk</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/voice/numbers</code></td><td>List virtual numbers</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/voice/numbers</code></td><td>Add virtual number</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>White-Label Endpoints</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/whitelabel/branding</code></td><td>Get current tenant's branding</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/whitelabel/my-partner/branding</code></td><td>Update own partner branding (TENANT_OWNER+)</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/admin/partners/:id</code></td><td>Get partner details (SUPER_ADMIN)</td></tr>
+    <tr><td><span class="badge badge-put">PUT</span></td><td><code>/api/admin/partners/:id</code></td><td>Update partner (SUPER_ADMIN)</td></tr>
+    <tr><td><span class="badge badge-put">PUT</span></td><td><code>/api/admin/partners/:id/branding</code></td><td>Update partner branding (SUPER_ADMIN)</td></tr>
+    <tr><td><span class="badge badge-put">PUT</span></td><td><code>/api/admin/partners/:id/layout</code></td><td>Update partner layout (SUPER_ADMIN)</td></tr>
+    <tr><td><span class="badge badge-delete">DELETE</span></td><td><code>/api/admin/partners/:id</code></td><td>Delete partner (SUPER_ADMIN)</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Access Roles Endpoints</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Middleware</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/access-roles</code></td><td><span class="badge badge-mw">admin</span></td><td>List all access roles</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/access-roles</code></td><td><span class="badge badge-mw">admin</span></td><td>Create role with permissions grid</td></tr>
+    <tr><td><span class="badge badge-put">PUT</span></td><td><code>/api/access-roles/:id</code></td><td><span class="badge badge-mw">admin</span></td><td>Update role</td></tr>
+    <tr><td><span class="badge badge-delete">DELETE</span></td><td><code>/api/access-roles/:id</code></td><td><span class="badge badge-mw">admin</span></td><td>Delete role (unassigns from users)</td></tr>
+    <tr><td><span class="badge badge-put">PUT</span></td><td><code>/api/users/:userId/role</code></td><td><span class="badge badge-mw">admin</span></td><td>Assign/remove role from user</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/admin/users</code></td><td><span class="badge badge-mw">admin</span></td><td>List users with populated roles</td></tr>
+  </table>
+</div>
+
+<!-- 8. SERVICES -->
+<h2 id="services">8. Service Layer</h2>
+
+<div class="card">
+  <h3>aiService.ts</h3>
+  <p>Handles all OpenAI API calls. Tracks token usage and costs per tenant.</p>
+  <pre><code>// Functions:
+callAI(tenantId, model, messages, options)   // Returns completion response
+callAIStream(tenantId, model, messages, options) // Returns SSE stream
+
+// Model pricing (per 1M tokens):
+MODEL_PRICING = {
+  "gpt-4o":        { input: $2.50,  output: $10.00 },
+  "gpt-4o-mini":   { input: $0.15,  output: $0.60  },
+  "gpt-4.1":       { input: $2.00,  output: $8.00  },
+  "gpt-4.1-mini":  { input: $0.40,  output: $1.60  },
+  "gpt-4.1-nano":  { input: $0.10,  output: $0.40  },
+  "gpt-5.1":       { input: $5.00,  output: $15.00 },
+  "o3-mini":       { input: $1.10,  output: $4.40  }
+}</code></pre>
+</div>
+
+<div class="card">
+  <h3>analyticsService.ts</h3>
+  <pre><code>// Function:
+getAnalytics(tenantId, dateFrom?, dateTo?)
+
+// Returns:
+{
+  aiContainmentRate,    // % conversations resolved by AI
+  escalationRate,       // % conversations escalated to human
+  avgResolutionTime,    // seconds
+  revenueAssistedByAI,  // total $ value
+  flowDropOffRate,       // % users who didn't complete flow
+  aiCostSummary: [       // breakdown by model
+    { model, totalTokens, totalCost, callCount }
+  ]
+}</code></pre>
+</div>
+
+<div class="card">
+  <h3>usageService.ts</h3>
+  <pre><code>// Function:
+recordUsage(tenantId, metricType, quantity = 1)
+
+// Metric types: "AI_CALL", "MESSAGE_SENT", "ACTIVE_CONTACT"
+// Period: YYYY-MM format (monthly buckets)
+// Uses MongoDB upsert with $inc</code></pre>
+</div>
+
+<!-- 9. STORAGE -->
+<h2 id="storage">9. Storage Layer</h2>
+
+<div class="card">
+  <h3>DatabaseStorage Class</h3>
+  <p>Located at <code>server/storage.ts</code>. Provides CRUD operations for all 27 models. Key patterns:</p>
+  <ul>
+    <li><strong>Format methods</strong>: Every model has a <code>format*()</code> method that converts <code>_id</code> to <code>id</code> string</li>
+    <li><strong>Tenant filtering</strong>: <code>getBots(userId, tenantId)</code> and <code>createBot(userId, data, tenantId)</code> enforce tenant scope</li>
+    <li><strong>Usage tracking</strong>: <code>createContact()</code> and <code>findOrCreateContactByChannel()</code> auto-record ACTIVE_CONTACT usage</li>
+    <li><strong>Cascade deletes</strong>: <code>deleteBot()</code> removes all flows; <code>deleteContact()</code> removes identities + footprints; <code>deleteTag()</code> removes assignments</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Key Storage Methods</h3>
+  <table>
+    <tr><th>Method</th><th>Tenant-Aware</th><th>Notes</th></tr>
+    <tr><td><code>createBot(userId, data, tenantId)</code></td><td>Yes</td><td>Auto-creates "Main Flow" with same tenantId</td></tr>
+    <tr><td><code>getBots(userId, tenantId)</code></td><td>Yes</td><td>Filters by both userId AND tenantId</td></tr>
+    <tr><td><code>createFlow(flowData)</code></td><td>Yes (via data)</td><td>tenantId passed in flowData from route handler</td></tr>
+    <tr><td><code>duplicateFlow(flowId)</code></td><td>Yes</td><td>Copies tenantId from original flow</td></tr>
+    <tr><td><code>useFlowTemplate(templateId, botId, name, tenantId)</code></td><td>Yes</td><td>Creates flow from template with tenantId</td></tr>
+    <tr><td><code>seedSystemTagsAndFields(botId, tenantId)</code></td><td>Yes</td><td>Creates default system tags with tenantId</td></tr>
+    <tr><td><code>findOrCreateContactByChannel(botId, channel, channelId)</code></td><td>Indirect</td><td>Looks up bot to get tenantId for usage</td></tr>
+  </table>
+</div>
+
+<!-- 10. FRONTEND -->
+<h2 id="frontend">10. Frontend Architecture</h2>
+
+<div class="card">
+  <h3>Page Components</h3>
+  <table>
+    <tr><th>Page</th><th>Route</th><th>File</th></tr>
+    <tr><td>Analytics</td><td><code>/</code></td><td><code>pages/Analytics.tsx</code></td></tr>
+    <tr><td>Dashboard</td><td><code>/dashboard</code></td><td><code>pages/Dashboard.tsx</code></td></tr>
+    <tr><td>Inbox</td><td><code>/inbox</code></td><td><code>pages/Inbox.tsx</code></td></tr>
+    <tr><td>Contacts</td><td><code>/contacts</code></td><td><code>pages/Contacts.tsx</code></td></tr>
+    <tr><td>Flows</td><td><code>/flows</code></td><td><code>pages/Flows.tsx</code></td></tr>
+    <tr><td>AI Center</td><td><code>/ai-center</code></td><td><code>pages/AICenter.tsx</code></td></tr>
+    <tr><td>Broadcasts</td><td><code>/broadcasts</code></td><td><code>pages/Broadcasts.tsx</code></td></tr>
+    <tr><td>Tools</td><td><code>/tools</code></td><td><code>pages/Tools.tsx</code></td></tr>
+    <tr><td>Settings</td><td><code>/settings</code></td><td><code>pages/Settings.tsx</code></td></tr>
+    <tr><td>Bot Builder</td><td><code>/bot/:id/flow/:flowId</code></td><td><code>pages/BotBuilder.tsx</code></td></tr>
+    <tr><td>Bot Settings</td><td><code>/bot/:id/settings</code></td><td><code>pages/BotSettings.tsx</code></td></tr>
+    <tr><td>Help Guide</td><td><code>/help</code></td><td><code>pages/HelpGuide.tsx</code></td></tr>
+    <tr><td>Dev Docs</td><td><code>/developer-docs</code></td><td><code>pages/DeveloperDocs.tsx</code></td></tr>
+    <tr><td>Super Admin</td><td><code>/admin</code></td><td><code>pages/admin/SuperAdminDashboard.tsx</code></td></tr>
+    <tr><td>White-Label</td><td><code>/admin/customize</code></td><td><code>pages/admin/WhiteLabelCustomizer.tsx</code></td></tr>
+  </table>
+  <h4>Voice Pages (all under /voice/)</h4>
+  <table>
+    <tr><th>Page</th><th>Route</th></tr>
+    <tr><td>Voice Dashboard</td><td><code>/voice/dashboard</code></td></tr>
+    <tr><td>Voice Flow Builder</td><td><code>/voice/flow-builder</code></td></tr>
+    <tr><td>Voice Campaigns</td><td><code>/voice/campaigns</code></td></tr>
+    <tr><td>Voice Softphone</td><td><code>/voice/softphone</code></td></tr>
+    <tr><td>Voice Analytics</td><td><code>/voice/analytics</code></td></tr>
+    <tr><td>Voice Call Logs</td><td><code>/voice/call-logs</code></td></tr>
+    <tr><td>Voice Settings</td><td><code>/voice/settings</code></td></tr>
+    <tr><td>Voice Numbers</td><td><code>/voice/numbers</code></td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>API Client Pattern</h3>
+  <pre><code>// Fetching data (queryClient has default fetcher configured):
+const { data, isLoading } = useQuery({
+  queryKey: ['/api/bots']
+});
+
+// Mutations:
+const mutation = useMutation({
+  mutationFn: (data) => apiRequest('POST', '/api/bots', data),
+  onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/bots'] })
+});
+
+// Hierarchical keys for proper cache invalidation:
+queryKey: ['/api/bots', botId, 'flows']   // Good
+queryKey: [`/api/bots/${botId}/flows`]    // Bad - won't invalidate properly</code></pre>
+</div>
+
+<!-- 11. HOOKS -->
+<h2 id="hooks">11. Custom Hooks</h2>
+
+<div class="card">
+  <table>
+    <tr><th>Hook</th><th>File</th><th>Purpose</th></tr>
+    <tr><td><code>useAuth()</code></td><td><code>hooks/use-auth.ts</code></td><td>User session, login/logout, registration. Returns <code>{ user, isLoading, login, logout, register }</code></td></tr>
+    <tr><td><code>useBots()</code></td><td><code>hooks/use-bots.ts</code></td><td>Fetch and manage bot list. CRUD operations with cache invalidation.</td></tr>
+    <tr><td><code>useFlows(botId)</code></td><td><code>hooks/use-flows.ts</code></td><td>Flow CRUD, folder management, reordering.</td></tr>
+    <tr><td><code>useWhiteLabelData()</code></td><td><code>hooks/use-whitelabel.ts</code></td><td>Fetches partner branding and injects CSS variables at runtime.</td></tr>
+    <tr><td><code>useAdminRole()</code></td><td><code>hooks/use-whitelabel.ts</code></td><td>Returns <code>{ isSuperAdmin, isPartnerAdmin }</code> based on user role.</td></tr>
+    <tr><td><code>useUpload()</code></td><td><code>hooks/use-upload.ts</code></td><td>File upload to Replit Object Storage. Returns signed URL.</td></tr>
+    <tr><td><code>useToast()</code></td><td><code>hooks/use-toast.ts</code></td><td>Toast notification system.</td></tr>
+    <tr><td><code>useMobile()</code></td><td><code>hooks/use-mobile.tsx</code></td><td>Responsive breakpoint detection.</td></tr>
+  </table>
+</div>
+
+<!-- 12. ROLES -->
+<h2 id="roles">12. Roles & Permissions</h2>
+
+<div class="card">
+  <h3>Built-in User Roles</h3>
+  <table>
+    <tr><th>Role</th><th>Constant</th><th>Access Level</th></tr>
+    <tr><td>Super Admin</td><td><code>SUPER_ADMIN</code></td><td>Full platform access. Cross-tenant. Can manage all partners, users, tenants.</td></tr>
+    <tr><td>Tenant Owner</td><td><code>TENANT_OWNER</code></td><td>Full access within own tenant. White-label customization. User management.</td></tr>
+    <tr><td>Admin</td><td><code>ADMIN</code></td><td>Standard admin. Default role for new users. Bot management, settings, roles.</td></tr>
+    <tr><td>CX Manager</td><td><code>CX_MANAGER</code></td><td>Customer experience management. Inbox, contacts, broadcasts.</td></tr>
+    <tr><td>Agent</td><td><code>AGENT</code></td><td>Support agent. Inbox access for live chat.</td></tr>
+    <tr><td>Analyst</td><td><code>ANALYST</code></td><td>Read-only analytics and reporting.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Custom Access Roles (AccessRole Model)</h3>
+  <p>15 permission categories, each with action-level booleans:</p>
+  <pre><code>permissions: {
+  analytics:    { view, export },
+  dashboard:    { view, manage },
+  inbox:        { view, reply, assign, archive, delete },
+  contacts:     { view, create, edit, delete, import, export, merge },
+  flows:        { view, create, edit, delete, publish },
+  bots:         { view, create, edit, delete, manage },
+  broadcasts:   { view, create, edit, delete, send },
+  aiCenter:     { view, configure, train },
+  tools:        { view, configure, manage },
+  settings:     { view, edit, manage },
+  adminPanel:   { view, manage },
+  voiceIvr:     { view, create, edit, delete, manage },
+  whiteLabel:   { view, edit, manage },
+  integrations: { view, configure, manage },
+  billing:      { view, manage }
+}</code></pre>
+</div>
+
+<!-- 13. FEATURE FLAGS -->
+<h2 id="feature-flags">13. Feature Flags</h2>
+
+<div class="card">
+  <h3>Current Feature Flags</h3>
+  <table>
+    <tr><th>Flag</th><th>Controls</th><th>Gated Routes</th></tr>
+    <tr><td><code>BROADCAST</code></td><td>Broadcast messaging</td><td><code>/api/bots/:botId/broadcasts</code> (GET, POST, PATCH, DELETE)</td></tr>
+    <tr><td><code>DRIP_CAMPAIGN</code></td><td>Drip campaign automation</td><td><code>/api/bots/:botId/drip-campaigns</code> (GET, POST, PATCH, DELETE)</td></tr>
+  </table>
+  <h4>How to Enable a Flag</h4>
+  <pre><code>// In MongoDB shell or via API:
+db.featureflags.insertOne({
+  tenantId: ObjectId("your-tenant-id"),
+  featureName: "BROADCAST",
+  enabled: true
+})</code></pre>
+  <h4>Adding a New Feature Flag</h4>
+  <pre><code>// 1. Add middleware to route in server/routes.ts:
+app.get('/api/my-route', isAuthenticated, tenantMiddleware, requireFeature("MY_FEATURE"), handler);
+
+// 2. Enable for specific tenants in the database</code></pre>
+</div>
+
+<!-- 14. CHANNELS -->
+<h2 id="channels">14. Channel Architecture</h2>
+
+<div class="card">
+  <h3>Supported Channels</h3>
+  <pre><code>CHANNEL_TYPES = [
+  "messenger",  // Facebook Messenger via Meta Graph API
+  "whatsapp",   // WhatsApp Business API
+  "instagram",  // Instagram DM via Meta
+  "webchat",    // Embeddable web widget
+  "sms",        // Twilio SMS/MMS
+  "email",      // SMTP/IMAP
+  "telegram",   // Telegram Bot API
+  "wechat",     // Official Account / Mini Program
+  "tiktok",     // TikTok for Developers
+  "voice"       // SIP / Twilio / Vonage / Asterisk
+]</code></pre>
+</div>
+
+<div class="card">
+  <h3>Channel Credentials Storage</h3>
+  <p>All channel credentials are stored on the <code>Bot</code> model. Credentials are <strong>write-only</strong> &mdash; the GET endpoint strips sensitive fields.</p>
+  <pre><code>// Sanitization in GET /api/bots/:id:
+const sanitized = { ...bot };
+delete sanitized.metaPageToken;
+delete sanitized.metaVerifyToken;
+delete sanitized.xApiKey;
+delete sanitized.xApiSecret;
+// ... all credential fields removed</code></pre>
+</div>
+
+<div class="card">
+  <h3>Unified Contact Identity Model</h3>
+  <pre><code>Contact (unified profile)
+  |
+  +-- ContactIdentity (messenger, channelId: "12345")
+  |     +-- messagesSent: 42
+  |     +-- messagesReceived: 87
+  |     +-- lastInteractionAt: Date
+  |
+  +-- ContactIdentity (whatsapp, channelId: "+1234567890")
+  |     +-- messagesSent: 15
+  |
+  +-- ContactIdentity (email, channelId: "user@example.com")
+
+// Same person across platforms = one Contact, multiple Identities</code></pre>
+</div>
+
+<!-- 15. VOICE -->
+<h2 id="voice">15. Voice / IVR System</h2>
+
+<div class="card">
+  <h3>Architecture</h3>
+  <pre><code>VoiceFlow (IVR logic: greeting, menu, transfer, AI response)
+    |
+VoiceCampaign (outbound: blast, survey, reminder)
+    |
+SIPTrunk (telecom connection: Airtel, Jio, Vi, custom)
+    |
+VirtualNumber (DID, toll-free, mobile)</code></pre>
+
+  <h4>SIP Trunk Providers</h4>
+  <table>
+    <tr><th>Provider</th><th>Enum Value</th></tr>
+    <tr><td>Airtel Business</td><td><code>airtel</code></td></tr>
+    <tr><td>Jio Enterprise</td><td><code>jio</code></td></tr>
+    <tr><td>Vi Business</td><td><code>vi</code></td></tr>
+    <tr><td>Custom Provider</td><td><code>custom</code></td></tr>
+  </table>
+
+  <h4>Voice Flow Node Types</h4>
+  <table>
+    <tr><th>Node</th><th>Purpose</th></tr>
+    <tr><td>Greeting</td><td>TTS welcome message</td></tr>
+    <tr><td>Menu (DTMF)</td><td>Keypad input routing</td></tr>
+    <tr><td>Play Audio</td><td>Pre-recorded audio</td></tr>
+    <tr><td>Record Voice</td><td>Record caller + optional transcription</td></tr>
+    <tr><td>AI Response</td><td>LLM-powered voice conversation</td></tr>
+    <tr><td>Transfer Call</td><td>Route to agent/department</td></tr>
+    <tr><td>Hang Up</td><td>End call</td></tr>
+  </table>
+</div>
+
+<!-- 16. WHITE-LABEL -->
+<h2 id="whitelabel">16. White-Label System</h2>
+
+<div class="card">
+  <h3>How Theming Works</h3>
+  <pre><code>1. WhitelabelPartner record stores branding config
+2. User logs in -> their partnerId is resolved
+3. Frontend: useWhiteLabelData() fetches /api/whitelabel/branding
+4. Hook injects CSS variables into :root at runtime
+5. Tailwind classes pick up the variables automatically
+
+// CSS variables set:
+--primary: H S% L%
+--secondary: H S% L%
+--accent: H S% L%
+--background: H S% L%
+--foreground: H S% L%
+// ... and dark mode variants</code></pre>
+
+  <h4>Customizable Properties</h4>
+  <ul>
+    <li><strong>Colors:</strong> Primary, secondary, accent, background, foreground (separate light/dark themes)</li>
+    <li><strong>Typography:</strong> Google Fonts (20+) or custom font URL</li>
+    <li><strong>Logo & Favicon:</strong> Uploaded via Object Storage</li>
+    <li><strong>Layout:</strong> Sidebar width, border radius, spacing</li>
+  </ul>
+</div>
+
+<!-- 17. INTEGRATIONS -->
+<h2 id="integrations">17. Third-Party Integrations</h2>
+
+<div class="card">
+  <h3>Integration Architecture</h3>
+  <p>Integrations are stored on the <code>Bot</code> model as:</p>
+  <pre><code>bot.integrations = {}                    // Connection config (credentials, not persisted in prod)
+bot.connectedIntegrations = ["openai", "zapier"]  // Array of connected service IDs</code></pre>
+  
+  <h4>Categories &amp; Services (40+)</h4>
+  <div class="grid-2">
+    <div>
+      <p><strong>AI:</strong> OpenAI, Gemini, Claude, xAI Grok, Dialogflow, Speech-to-Text</p>
+      <p><strong>Automation:</strong> Zapier, Make, Pabbly Connect</p>
+      <p><strong>Email:</strong> Mailchimp, ActiveCampaign, Drip, Klaviyo, SendGrid, MailerLite, GetResponse, SendFox, Moosend, Platformly, Zoho Mail/Campaigns</p>
+    </div>
+    <div>
+      <p><strong>CRM:</strong> PipeDrive, LeadSquared, Zoho CRM, Zoho Desk</p>
+      <p><strong>Payments:</strong> PayPal, Razorpay, WooCommerce</p>
+      <p><strong>Ads:</strong> Facebook Ads, Facebook Pixel</p>
+      <p><strong>Data:</strong> Google Sheets, Microsoft 365/Outlook/Teams/OneDrive/Excel</p>
+      <p><strong>Voice:</strong> ElevenLabs</p>
+    </div>
+  </div>
+  <div class="danger">Credentials collected in the UI are NOT persisted to the database in the current implementation. In production, they should be sent to a dedicated secure credentials vault or encrypted storage.</div>
+</div>
+
+<!-- 18. ENV VARS -->
+<h2 id="env-vars">18. Environment Variables</h2>
+
+<div class="card">
+  <table>
+    <tr><th>Variable</th><th>Required</th><th>Purpose</th></tr>
+    <tr><td><code>MONGODB_URI</code></td><td>Yes</td><td>MongoDB Atlas connection string</td></tr>
+    <tr><td><code>SESSION_SECRET</code></td><td>Yes</td><td>Express session encryption key</td></tr>
+    <tr><td><code>AI_INTEGRATIONS_OPENAI_API_KEY</code></td><td>Yes</td><td>OpenAI API key (via Replit AI Integrations)</td></tr>
+    <tr><td><code>AI_INTEGRATIONS_OPENAI_BASE_URL</code></td><td>Yes</td><td>OpenAI API base URL</td></tr>
+    <tr><td><code>GOOGLE_CLIENT_ID</code></td><td>No</td><td>Google OAuth client ID</td></tr>
+    <tr><td><code>GOOGLE_CLIENT_SECRET</code></td><td>No</td><td>Google OAuth client secret</td></tr>
+    <tr><td><code>MICROSOFT_CLIENT_ID</code></td><td>No</td><td>Microsoft OAuth client ID</td></tr>
+    <tr><td><code>MICROSOFT_CLIENT_SECRET</code></td><td>No</td><td>Microsoft OAuth client secret</td></tr>
+    <tr><td><code>APPLE_CLIENT_ID</code></td><td>No</td><td>Apple Sign-In service ID</td></tr>
+    <tr><td><code>APPLE_TEAM_ID</code></td><td>No</td><td>Apple Developer Team ID</td></tr>
+    <tr><td><code>APPLE_KEY_ID</code></td><td>No</td><td>Apple Sign-In key ID</td></tr>
+    <tr><td><code>APPLE_PRIVATE_KEY</code></td><td>No</td><td>Apple private key (PEM format)</td></tr>
+    <tr><td><code>NODE_ENV</code></td><td>Auto</td><td>Set by npm scripts (development/production)</td></tr>
+  </table>
+</div>
+
+<!-- 19. DEPENDENCIES -->
+<h2 id="dependencies">19. Dependencies</h2>
+
+<div class="card">
+  <h3>Core Dependencies</h3>
+  <div class="grid-2">
+    <div>
+      <h4>Backend</h4>
+      <ul>
+        <li><code>express</code> &mdash; HTTP framework</li>
+        <li><code>mongoose</code> &mdash; MongoDB ODM</li>
+        <li><code>passport</code> &mdash; Authentication</li>
+        <li><code>passport-google-oauth20</code></li>
+        <li><code>passport-microsoft</code></li>
+        <li><code>passport-apple</code></li>
+        <li><code>bcryptjs</code> &mdash; Password hashing</li>
+        <li><code>connect-mongo</code> &mdash; Session store</li>
+        <li><code>express-session</code></li>
+        <li><code>openai</code> &mdash; OpenAI SDK</li>
+        <li><code>zod</code> &mdash; Validation</li>
+        <li><code>tsx</code> &mdash; TypeScript execution</li>
+      </ul>
+    </div>
+    <div>
+      <h4>Frontend</h4>
+      <ul>
+        <li><code>react</code> v18.3</li>
+        <li><code>wouter</code> &mdash; Routing</li>
+        <li><code>@tanstack/react-query</code> v5</li>
+        <li><code>tailwindcss</code> &mdash; Styling</li>
+        <li><code>reactflow</code> &mdash; Flow canvas</li>
+        <li><code>recharts</code> &mdash; Charts</li>
+        <li><code>lucide-react</code> &mdash; Icons</li>
+        <li><code>framer-motion</code> &mdash; Animations</li>
+        <li><code>dagre</code> &mdash; Graph layout</li>
+        <li><code>xlsx</code> &mdash; Excel export</li>
+        <li><code>jspdf</code> &mdash; PDF export</li>
+        <li><code>pptxgenjs</code> &mdash; PPT export</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- 20. TROUBLESHOOTING -->
+<h2 id="troubleshooting">20. Troubleshooting</h2>
+
+<div class="card">
+  <h3>Common Issues</h3>
+  
+  <h4>Server won't start</h4>
+  <ul>
+    <li>Check <code>MONGODB_URI</code> is set and valid</li>
+    <li>Check MongoDB Atlas IP whitelist includes your server IP (or 0.0.0.0/0 for dev)</li>
+    <li>Run <code>npm run dev</code> to see full error output</li>
+  </ul>
+
+  <h4>OAuth login fails</h4>
+  <ul>
+    <li>Verify the provider's env vars are set (<code>GOOGLE_CLIENT_ID</code> + <code>GOOGLE_CLIENT_SECRET</code>)</li>
+    <li>Check <code>/api/auth/providers</code> to see which providers are active</li>
+    <li>Ensure callback URLs match in provider console (e.g., <code>https://your-domain/api/auth/google/callback</code>)</li>
+  </ul>
+
+  <h4>User can't see bots</h4>
+  <ul>
+    <li>User's <code>tenantId</code> might not match the bot's <code>tenantId</code></li>
+    <li>Check user record in MongoDB: <code>db.users.findOne({ email: "..." })</code></li>
+    <li>Check bot record: <code>db.bots.findOne({ _id: ObjectId("...") })</code></li>
+    <li>TenantId mismatch = data isolation working correctly</li>
+  </ul>
+
+  <h4>Feature returns 403</h4>
+  <ul>
+    <li>Check if the route requires a feature flag (BROADCAST, DRIP_CAMPAIGN)</li>
+    <li>Enable the flag: <code>db.featureflags.insertOne({ tenantId, featureName, enabled: true })</code></li>
+  </ul>
+
+  <h4>White-label not applying</h4>
+  <ul>
+    <li>User must have a <code>partnerId</code> set on their User record</li>
+    <li>The partner must have branding configured</li>
+    <li>Clear browser cache and reload</li>
+  </ul>
+
+  <h4>AI calls failing</h4>
+  <ul>
+    <li>Check <code>AI_INTEGRATIONS_OPENAI_API_KEY</code> is set</li>
+    <li>Check <code>AI_INTEGRATIONS_OPENAI_BASE_URL</code> is set</li>
+    <li>Check server logs for OpenAI error responses</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Useful MongoDB Queries</h3>
+  <pre><code>// Find user by email
+db.users.findOne({ email: "user@example.com" })
+
+// Check tenant usage
+db.usagemeters.find({ tenantId: ObjectId("...") })
+
+// View AI costs for a tenant
+db.aiusagelogs.aggregate([
+  { $match: { tenantId: ObjectId("...") } },
+  { $group: { _id: "$modelUsed", totalCost: { $sum: "$estimatedCost" }, calls: { $sum: 1 } } }
+])
+
+// List all feature flags for a tenant
+db.featureflags.find({ tenantId: ObjectId("...") })
+
+// Count bots per tenant
+db.bots.aggregate([
+  { $group: { _id: "$tenantId", count: { $sum: 1 } } }
+])
+
+// Find orphaned contacts (no bot)
+db.contacts.find({ botId: { $exists: false } })
+
+// Promote user to SUPER_ADMIN
+db.users.updateOne({ email: "admin@example.com" }, { $set: { role: "SUPER_ADMIN" } })</code></pre>
+</div>
+
+<!-- 21. EXTENDING -->
+<h2 id="extending">21. Extending the Platform</h2>
+
+<div class="card">
+  <h3>Adding a New Model</h3>
+  <ol>
+    <li>Define schema + model in <code>shared/schema.ts</code></li>
+    <li>Add <code>tenantId</code> field if the model is tenant-scoped</li>
+    <li>Add CRUD methods to <code>server/storage.ts</code> with format method</li>
+    <li>Add API routes in <code>server/routes.ts</code> with appropriate middleware</li>
+    <li>Add route definitions in <code>shared/routes.ts</code></li>
+    <li>Build frontend UI in <code>client/src/</code></li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Adding a New Channel</h3>
+  <ol>
+    <li>Add channel name to <code>CHANNEL_TYPES</code> array in <code>shared/schema.ts</code></li>
+    <li>Add credential fields to the <code>Bot</code> schema</li>
+    <li>Add credential fields to the sanitization list in <code>GET /api/bots/:id</code></li>
+    <li>Create channel config component in <code>client/src/components/channels/</code></li>
+    <li>Add to Settings > Channels tab</li>
+    <li>Implement webhook handler for incoming messages</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Adding a New Integration</h3>
+  <ol>
+    <li>Add service definition in <code>client/src/components/integrations/IntegrationsTab.tsx</code></li>
+    <li>Define the credential fields needed</li>
+    <li>Add connection UI with connect/disconnect buttons</li>
+    <li>Store connection status in <code>bot.connectedIntegrations[]</code></li>
+    <li>Implement server-side integration logic if needed</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Adding a New Feature Flag</h3>
+  <ol>
+    <li>Choose a flag name (e.g., <code>ADVANCED_ANALYTICS</code>)</li>
+    <li>Add <code>requireFeature("ADVANCED_ANALYTICS")</code> middleware to routes</li>
+    <li>Insert flag records for tenants that should have access</li>
+    <li>Optionally add UI gating on the frontend</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Adding a New User Role</h3>
+  <ol>
+    <li>Add role to the <code>role</code> enum in User schema (<code>shared/schema.ts</code>)</li>
+    <li>Add middleware function in <code>server/routes.ts</code> (e.g., <code>isManager</code>)</li>
+    <li>Apply middleware to relevant routes</li>
+    <li>Update frontend role checks in <code>useAdminRole()</code> hook</li>
+    <li>Update sidebar visibility logic in <code>AppLayout.tsx</code></li>
+  </ol>
+</div>
+
+<div style="margin-top: 48px; padding: 24px; text-align: center; color: #475569; font-size: 0.85rem;">
+  <p>Chatter-Box.ai Developer Documentation</p>
+  <p>Confidential &mdash; Super Admin access only</p>
+</div>
+
+</div>
+</body>
+</html>

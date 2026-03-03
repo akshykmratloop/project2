@@ -2272,6 +2272,18 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
+  app.get('/api/developer-docs', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const path = await import('path');
+      const fs = await import('fs');
+      const filePath = path.default.join(import.meta.dirname, 'developer-docs.html');
+      const html = fs.default.readFileSync(filePath, 'utf-8');
+      res.type('html').send(html);
+    } catch (err) {
+      res.status(500).json({ message: 'Could not load developer docs' });
+    }
+  });
+
   registerPlatformRoutes(app, isAuthenticated);
 
   return httpServer;
