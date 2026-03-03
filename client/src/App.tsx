@@ -89,6 +89,7 @@ function Router() {
         <Route path="/voice/call-logs" component={VoiceCallLogs} />
         <Route path="/voice/settings" component={VoiceSettings} />
         <Route path="/voice/numbers" component={VoiceNumbers} />
+        <Route path="/profile" component={Profile} />
         <Route path="/help" component={HelpGuide} />
         <Route path="/developer-docs" component={DeveloperDocs} />
         <Route path="/admin" component={SuperAdminDashboard} />

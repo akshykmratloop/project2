@@ -54,7 +54,7 @@ interface NavSection {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
-  const [location] = useLocation();
+  const [location, setLocation] = useLocation();
   const { user, logout } = useAuth();
   const { isSuperAdmin, isPartnerAdmin } = useAdminRole();
 
@@ -224,7 +224,7 @@ export function AppLayout({ children }: AppLayoutProps) {
           <DropdownMenuContent align="end" className="w-56" sideOffset={8}>
             <DropdownMenuLabel>My Account</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="cursor-pointer">
+            <DropdownMenuItem className="cursor-pointer" onClick={() => setLocation("/profile")}>
               <User className="w-4 h-4 mr-2" />
               Profile
             </DropdownMenuItem>
