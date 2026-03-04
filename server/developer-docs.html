@@ -202,6 +202,8 @@ External Services (OpenAI, Meta, Twilio, etc.)</code></pre>
     <tr><td><code>UsageMeter</code></td><td>Yes</td><td>tenantId, metricType (AI_CALL/MESSAGE_SENT/ACTIVE_CONTACT), quantity, period</td></tr>
     <tr><td><code>AIUsageLog</code></td><td>Yes</td><td>tenantId, modelUsed, tokensUsed, estimatedCost, conversationId</td></tr>
     <tr><td><code>FeatureFlag</code></td><td>Yes</td><td>tenantId, featureName, enabled</td></tr>
+    <tr><td><code>CustomDashboard</code></td><td>Yes</td><td>tenantId, userId, name, description, isDefault, isShared, layout, filters, createdAt, updatedAt</td></tr>
+    <tr><td><code>DashboardWidget</code></td><td>Yes</td><td>tenantId, dashboardId, type, title, dataSource, metric, field, groupBy, filters, config, position {x,y,w,h}, refreshInterval, content, createdAt, updatedAt</td></tr>
   </table>
 </div>
 
@@ -473,6 +475,51 @@ External Services (OpenAI, Meta, Twilio, etc.)</code></pre>
   </table>
 </div>
 
+<div class="card">
+  <h3>Custom Dashboards</h3>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Middleware</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/dashboards</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>List user's dashboards</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/dashboards</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Create dashboard (name, description)</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/dashboards/:id</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Get dashboard with widgets</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/dashboards/:id</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Update dashboard (name, description, isDefault, filters)</td></tr>
+    <tr><td><span class="badge badge-delete">DELETE</span></td><td><code>/api/dashboards/:id</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Delete dashboard and all its widgets</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/dashboards/:id/widgets</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Create widget on dashboard</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/dashboards/:dashboardId/widgets/:widgetId</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Update widget configuration</td></tr>
+    <tr><td><span class="badge badge-delete">DELETE</span></td><td><code>/api/dashboards/:dashboardId/widgets/:widgetId</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Delete widget</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/dashboards/:id/widgets/positions</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Batch update widget positions</td></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/dashboards/widget-data</code></td><td><span class="badge badge-mw">auth + tenant</span></td><td>Compute aggregated data for a widget (accepts dataSource, metric, field, groupBy, filters, config)</td></tr>
+  </table>
+
+  <h4>Widget Type Enum</h4>
+  <pre><code>WIDGET_TYPES = [
+  "kpi",          // Single KPI metric
+  "bar_chart",    // Bar chart
+  "line_chart",   // Line chart
+  "pie_chart",    // Pie chart
+  "donut_chart",  // Donut chart
+  "table",        // Data table
+  "text",         // Static text note
+  "funnel",       // Funnel visualization
+  "gauge",        // Gauge / progress indicator
+  "heatmap"       // Heatmap
+]</code></pre>
+
+  <h4>Data Source Enum</h4>
+  <pre><code>DATA_SOURCES = [
+  "contacts",       // Contact records
+  "conversations",  // Conversation threads
+  "messages",       // Individual messages
+  "bots",           // Bot records
+  "tags",           // Tag assignments
+  "custom_fields",  // Custom field values
+  "flows",          // Flow records
+  "voice_calls",    // Voice call logs
+  "broadcasts",     // Broadcast records
+  "manual"          // Manual / static data
+]</code></pre>
+</div>
+
 <!-- 8. SERVICES -->
 <h2 id="services">8. Service Layer</h2>
 
@@ -570,6 +617,7 @@ recordUsage(tenantId, metricType, quantity = 1)
     <tr><td>Bot Builder</td><td><code>/bot/:id/flow/:flowId</code></td><td><code>pages/BotBuilder.tsx</code></td></tr>
     <tr><td>Bot Settings</td><td><code>/bot/:id/settings</code></td><td><code>pages/BotSettings.tsx</code></td></tr>
     <tr><td>Help Guide</td><td><code>/help</code></td><td><code>pages/HelpGuide.tsx</code></td></tr>
+    <tr><td>Custom Dashboards</td><td><code>/custom-dashboards</code></td><td><code>pages/CustomDashboards.tsx</code></td></tr>
     <tr><td>Dev Docs</td><td><code>/developer-docs</code></td><td><code>pages/DeveloperDocs.tsx</code></td></tr>
     <tr><td>Super Admin</td><td><code>/admin</code></td><td><code>pages/admin/SuperAdminDashboard.tsx</code></td></tr>
     <tr><td>White-Label</td><td><code>/admin/customize</code></td><td><code>pages/admin/WhiteLabelCustomizer.tsx</code></td></tr>

@@ -5,7 +5,7 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { registerChatRoutes } from "./replit_integrations/chat/index.js";
 import { registerImageRoutes } from "./replit_integrations/image/index.js";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage/index.js";
-import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole } from "@shared/schema.js";
+import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tag, TagAssignment, CustomFieldDefinition, CustomFieldValue, Conversation, Message, Broadcast, DashboardWidget } from "@shared/schema.js";
 import { tenantMiddleware } from "./tenantMiddleware.js";
 import { requireFeature } from "./featureMiddleware.ts";
 import { registerPlatformRoutes } from "./routes/platform.ts";
@@ -2281,6 +2281,342 @@ export async function registerRoutes(httpServer, app) {
       res.type('html').send(html);
     } catch (err) {
       res.status(500).json({ message: 'Could not load developer docs' });
+    }
+  });
+
+  // ==========================================
+  // CUSTOM DASHBOARDS
+  // ==========================================
+
+  app.get('/api/dashboards', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const userId = req.user.id;
+      const dashboards = await storage.getDashboards(userId, req.tenantId);
+      res.json(dashboards);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post('/api/dashboards', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const { name, description, isDefault } = req.body;
+      if (!name) return res.status(400).json({ message: 'Name is required' });
+      if (isDefault) {
+        const existing = await storage.getDashboards(req.user.id, req.tenantId);
+        for (const d of existing) {
+          if (d.isDefault) await storage.updateDashboard(d.id, { isDefault: false });
+        }
+      }
+      const dashboard = await storage.createDashboard({
+        name,
+        description: description || '',
+        isDefault: isDefault || false,
+        userId: req.user.id,
+        tenantId: req.tenantId
+      });
+      res.status(201).json(dashboard);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/dashboards/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const dashboard = await storage.getDashboard(req.params.id);
+      if (!dashboard) return res.status(404).json({ message: 'Dashboard not found' });
+      if (dashboard.userId !== req.user.id) return res.status(403).json({ message: 'Access denied' });
+      const widgets = await storage.getWidgets(req.params.id);
+      res.json({ ...dashboard, widgets });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch('/api/dashboards/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const existing = await storage.getDashboard(req.params.id);
+      if (!existing) return res.status(404).json({ message: 'Dashboard not found' });
+      if (existing.userId !== req.user.id) return res.status(403).json({ message: 'Access denied' });
+      if (req.body.isDefault) {
+        const all = await storage.getDashboards(req.user.id, req.tenantId);
+        for (const d of all) {
+          if (d.isDefault && d.id !== req.params.id) await storage.updateDashboard(d.id, { isDefault: false });
+        }
+      }
+      const dashboard = await storage.updateDashboard(req.params.id, req.body);
+      res.json(dashboard);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete('/api/dashboards/:id', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const dashboard = await storage.getDashboard(req.params.id);
+      if (!dashboard) return res.status(404).json({ message: 'Dashboard not found' });
+      if (dashboard.userId !== req.user.id) return res.status(403).json({ message: 'Access denied' });
+      await storage.deleteDashboard(req.params.id);
+      res.status(204).end();
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post('/api/dashboards/:id/widgets', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const dashboard = await storage.getDashboard(req.params.id);
+      if (!dashboard) return res.status(404).json({ message: 'Dashboard not found' });
+      if (dashboard.userId !== req.user.id) return res.status(403).json({ message: 'Access denied' });
+      const { type, title } = req.body;
+      if (!type || !title) return res.status(400).json({ message: 'Type and title are required' });
+      const widget = await storage.createWidget({
+        ...req.body,
+        dashboardId: req.params.id,
+        tenantId: req.tenantId
+      });
+      res.status(201).json(widget);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch('/api/dashboards/:dashboardId/widgets/:widgetId', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const dashboard = await storage.getDashboard(req.params.dashboardId);
+      if (!dashboard || dashboard.userId !== req.user.id) return res.status(403).json({ message: 'Access denied' });
+      const widget = await storage.updateWidget(req.params.widgetId, req.body);
+      res.json(widget);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.delete('/api/dashboards/:dashboardId/widgets/:widgetId', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const dashboard = await storage.getDashboard(req.params.dashboardId);
+      if (!dashboard || dashboard.userId !== req.user.id) return res.status(403).json({ message: 'Access denied' });
+      await storage.deleteWidget(req.params.widgetId);
+      res.status(204).end();
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch('/api/dashboards/:id/widgets/positions', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const dashboard = await storage.getDashboard(req.params.id);
+      if (!dashboard || dashboard.userId !== req.user.id) return res.status(403).json({ message: 'Access denied' });
+      const { widgets } = req.body;
+      if (!widgets || !Array.isArray(widgets)) return res.status(400).json({ message: 'widgets array is required' });
+      await storage.updateWidgetPositions(widgets);
+      res.json({ message: 'Positions updated' });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post('/api/dashboards/widget-data', isAuthenticated, tenantMiddleware, async (req, res) => {
+    try {
+      const { dataSource, metric, field, groupBy, filters, config } = req.body;
+      const tenantId = req.tenantId;
+      const botFilter = filters?.botId ? { botId: filters.botId } : {};
+      let result = { value: 0, label: '', data: [], trend: null };
+
+      const getDateFilter = () => {
+        const range = filters?.dateRange || '30d';
+        const now = new Date();
+        let since;
+        switch (range) {
+          case '24h': since = new Date(now - 24 * 60 * 60 * 1000); break;
+          case '7d': since = new Date(now - 7 * 24 * 60 * 60 * 1000); break;
+          case '30d': since = new Date(now - 30 * 24 * 60 * 60 * 1000); break;
+          case '90d': since = new Date(now - 90 * 24 * 60 * 60 * 1000); break;
+          default: return {};
+        }
+        return { createdAt: { $gte: since } };
+      };
+
+      switch (dataSource) {
+        case 'contacts': {
+          const baseFilter = { ...botFilter, ...getDateFilter() };
+          if (metric === 'count') {
+            const bots = await Bot.find({ tenantId });
+            const botIds = bots.map(b => b._id);
+            result.value = await Contact.countDocuments({ botId: { $in: botIds }, ...getDateFilter() });
+            result.label = 'Total Contacts';
+          } else if (metric === 'distribution') {
+            const bots = await Bot.find({ tenantId });
+            const botIds = bots.map(b => b._id);
+            const field_ = groupBy || 'status';
+            const agg = await Contact.aggregate([
+              { $match: { botId: { $in: botIds }, ...getDateFilter() } },
+              { $group: { _id: `$${field_}`, count: { $sum: 1 } } },
+              { $sort: { count: -1 } },
+              { $limit: 20 }
+            ]);
+            result.data = agg.map(a => ({ name: a._id || 'Unknown', value: a.count }));
+            result.label = `Contacts by ${field_}`;
+          }
+          break;
+        }
+        case 'conversations': {
+          if (metric === 'count') {
+            result.value = await Conversation.countDocuments({ tenantId, ...botFilter, ...getDateFilter() });
+            result.label = 'Total Conversations';
+          } else if (metric === 'trend') {
+            const days = filters?.dateRange === '7d' ? 7 : filters?.dateRange === '90d' ? 90 : 30;
+            const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+            const agg = await Conversation.aggregate([
+              { $match: { tenantId, ...botFilter, createdAt: { $gte: since } } },
+              { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, count: { $sum: 1 } } },
+              { $sort: { _id: 1 } }
+            ]);
+            result.data = agg.map(a => ({ name: a._id, value: a.count }));
+            result.label = 'Conversation Trend';
+          } else if (metric === 'distribution') {
+            const agg = await Conversation.aggregate([
+              { $match: { tenantId, ...botFilter, ...getDateFilter() } },
+              { $group: { _id: `$${groupBy || 'status'}`, count: { $sum: 1 } } },
+              { $sort: { count: -1 } }
+            ]);
+            result.data = agg.map(a => ({ name: a._id || 'Unknown', value: a.count }));
+            result.label = `Conversations by ${groupBy || 'status'}`;
+          }
+          break;
+        }
+        case 'messages': {
+          if (metric === 'count') {
+            result.value = await Message.countDocuments({ tenantId, ...getDateFilter() });
+            result.label = 'Total Messages';
+          } else if (metric === 'trend') {
+            const days = filters?.dateRange === '7d' ? 7 : filters?.dateRange === '90d' ? 90 : 30;
+            const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+            const agg = await Message.aggregate([
+              { $match: { tenantId, createdAt: { $gte: since } } },
+              { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, count: { $sum: 1 } } },
+              { $sort: { _id: 1 } }
+            ]);
+            result.data = agg.map(a => ({ name: a._id, value: a.count }));
+            result.label = 'Message Trend';
+          } else if (metric === 'distribution') {
+            const agg = await Message.aggregate([
+              { $match: { tenantId, ...getDateFilter() } },
+              { $group: { _id: `$${groupBy || 'senderType'}`, count: { $sum: 1 } } },
+              { $sort: { count: -1 } }
+            ]);
+            result.data = agg.map(a => ({ name: a._id || 'Unknown', value: a.count }));
+            result.label = `Messages by ${groupBy || 'senderType'}`;
+          }
+          break;
+        }
+        case 'bots': {
+          if (metric === 'count') {
+            result.value = await Bot.countDocuments({ tenantId });
+            result.label = 'Total Bots';
+          } else if (metric === 'distribution') {
+            const bots = await Bot.find({ tenantId }).lean();
+            result.data = bots.map(b => ({ name: b.name, value: 1 }));
+            result.label = 'Bots';
+          }
+          break;
+        }
+        case 'tags': {
+          if (metric === 'count') {
+            const bots = await Bot.find({ tenantId });
+            const botIds = bots.map(b => b._id);
+            result.value = await Tag.countDocuments({ botId: { $in: botIds } });
+            result.label = 'Total Tags';
+          } else if (metric === 'distribution') {
+            const bots = await Bot.find({ tenantId });
+            const botIds = bots.map(b => b._id);
+            const tags = await Tag.find({ botId: { $in: botIds } });
+            const tagData = await Promise.all(tags.map(async (t) => {
+              const count = await TagAssignment.countDocuments({ tagId: t._id });
+              return { name: t.name, value: count };
+            }));
+            result.data = tagData.sort((a, b) => b.value - a.value).slice(0, 20);
+            result.label = 'Tag Distribution';
+          }
+          break;
+        }
+        case 'custom_fields': {
+          if (field) {
+            const bots = await Bot.find({ tenantId });
+            const botIds = bots.map(b => b._id);
+            const definition = await CustomFieldDefinition.findOne({ botId: { $in: botIds }, name: field });
+            if (definition) {
+              if (metric === 'distribution') {
+                const agg = await CustomFieldValue.aggregate([
+                  { $match: { definitionId: definition._id } },
+                  { $group: { _id: '$value', count: { $sum: 1 } } },
+                  { $sort: { count: -1 } },
+                  { $limit: 20 }
+                ]);
+                result.data = agg.map(a => ({ name: String(a._id || 'Empty'), value: a.count }));
+                result.label = `${field} Distribution`;
+              } else if (metric === 'count') {
+                result.value = await CustomFieldValue.countDocuments({ definitionId: definition._id });
+                result.label = `${field} Entries`;
+              } else if (metric === 'avg' || metric === 'sum') {
+                const agg = await CustomFieldValue.aggregate([
+                  { $match: { definitionId: definition._id } },
+                  { $group: { _id: null, result: { [metric === 'avg' ? '$avg' : '$sum']: { $toDouble: '$value' } } } }
+                ]);
+                result.value = agg[0]?.result || 0;
+                result.label = `${field} ${metric === 'avg' ? 'Average' : 'Total'}`;
+              }
+            }
+          }
+          break;
+        }
+        case 'flows': {
+          if (metric === 'count') {
+            result.value = await Flow.countDocuments({ tenantId });
+            result.label = 'Total Flows';
+          } else if (metric === 'distribution') {
+            const flows = await Flow.find({ tenantId }).lean();
+            result.data = flows.map(f => ({ name: f.name, value: f.isEnabled ? 1 : 0 }));
+            result.label = 'Flows';
+          }
+          break;
+        }
+        case 'voice_calls': {
+          const VoiceCall = (await import('@shared/schema.js')).VoiceCall;
+          if (metric === 'count') {
+            result.value = await VoiceCall.countDocuments({ tenantId, ...getDateFilter() });
+            result.label = 'Total Voice Calls';
+          } else if (metric === 'distribution') {
+            const agg = await VoiceCall.aggregate([
+              { $match: { tenantId, ...getDateFilter() } },
+              { $group: { _id: `$${groupBy || 'status'}`, count: { $sum: 1 } } },
+              { $sort: { count: -1 } }
+            ]);
+            result.data = agg.map(a => ({ name: a._id || 'Unknown', value: a.count }));
+            result.label = `Voice Calls by ${groupBy || 'status'}`;
+          }
+          break;
+        }
+        case 'broadcasts': {
+          if (metric === 'count') {
+            const bots = await Bot.find({ tenantId });
+            const botIds = bots.map(b => b._id);
+            result.value = await Broadcast.countDocuments({ botId: { $in: botIds }, ...getDateFilter() });
+            result.label = 'Total Broadcasts';
+          }
+          break;
+        }
+        case 'manual': {
+          result.value = config?.value || 0;
+          result.label = config?.label || '';
+          result.data = config?.data || [];
+          break;
+        }
+      }
+
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
     }
   });
 

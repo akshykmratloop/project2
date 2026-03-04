@@ -72,6 +72,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       items: [
         { name: "Analytics", href: "/", icon: BarChart3 },
         { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+        { name: "Custom Dashboards", href: "/custom-dashboards", icon: LayoutDashboard },
       ],
     },
     {

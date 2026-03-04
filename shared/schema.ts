@@ -1210,6 +1210,59 @@ featureFlagSchema.index({ tenantId: 1, featureName: 1 }, { unique: true });
 
 export const FeatureFlag = mongoose.models.FeatureFlag || mongoose.model('FeatureFlag', featureFlagSchema);
 
+// Custom Dashboard Schema
+const customDashboardSchema = new Schema({
+  tenantId: { type: String, required: true },
+  userId: { type: String, required: true },
+  name: { type: String, required: true },
+  description: { type: String, default: '' },
+  isDefault: { type: Boolean, default: false },
+  isShared: { type: Boolean, default: false },
+  layout: { type: String, enum: ['grid'], default: 'grid' },
+  filters: {
+    dateRange: { type: String, default: '30d' },
+    botId: { type: String },
+    channel: { type: String }
+  },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+customDashboardSchema.index({ tenantId: 1, userId: 1 });
+
+export const CustomDashboard = mongoose.models.CustomDashboard || mongoose.model('CustomDashboard', customDashboardSchema);
+
+// Dashboard Widget Schema
+const WIDGET_TYPES = ['kpi', 'bar_chart', 'line_chart', 'pie_chart', 'donut_chart', 'table', 'text', 'funnel', 'gauge', 'heatmap'];
+const WIDGET_DATA_SOURCES = ['contacts', 'conversations', 'messages', 'bots', 'tags', 'custom_fields', 'flows', 'voice_calls', 'broadcasts', 'manual'];
+
+const dashboardWidgetSchema = new Schema({
+  tenantId: { type: String, required: true },
+  dashboardId: { type: Schema.Types.ObjectId, ref: 'CustomDashboard', required: true },
+  type: { type: String, enum: WIDGET_TYPES, required: true },
+  title: { type: String, required: true },
+  dataSource: { type: String, enum: WIDGET_DATA_SOURCES, default: 'manual' },
+  metric: { type: String, default: 'count' },
+  field: { type: String },
+  groupBy: { type: String },
+  filters: { type: Schema.Types.Mixed, default: {} },
+  config: { type: Schema.Types.Mixed, default: {} },
+  position: {
+    x: { type: Number, default: 0 },
+    y: { type: Number, default: 0 },
+    w: { type: Number, default: 4 },
+    h: { type: Number, default: 3 }
+  },
+  refreshInterval: { type: Number, default: 0 },
+  content: { type: String, default: '' },
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+
+dashboardWidgetSchema.index({ tenantId: 1, dashboardId: 1 });
+
+export const DashboardWidget = mongoose.models.DashboardWidget || mongoose.model('DashboardWidget', dashboardWidgetSchema);
+
 // Zod validation schemas for API requests
 export const insertBotSchema = z.object({
   name: z.string().min(1),

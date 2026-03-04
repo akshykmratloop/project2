@@ -69,6 +69,7 @@
     <li><a href="#whitelabel">16. White-Label</a></li>
     <li><a href="#roles">17. User Roles & Permissions</a></li>
     <li><a href="#account">18. Account & Security</a></li>
+    <li><a href="#custom-dashboards">19. Custom Dashboards</a></li>
   </ul>
 </div>
 
@@ -737,6 +738,138 @@
     <li>Sessions are stored securely in the database.</li>
     <li>Multi-tenant isolation ensures your data is separated from other organizations.</li>
   </ul>
+</div>
+
+<!-- 19. CUSTOM DASHBOARDS -->
+<h2 id="custom-dashboards">19. Custom Dashboards</h2>
+<p>Custom Dashboards let you build personalized views of your platform data using configurable widgets. Create multiple dashboards tailored to different roles or reporting needs.</p>
+
+<div class="card">
+  <h3>Creating a Dashboard</h3>
+  <ol class="steps">
+    <li>Go to <strong>Custom Dashboards</strong> from the sidebar.</li>
+    <li>Click <strong>"Create Dashboard"</strong>.</li>
+    <li>Enter a <strong>name</strong> (required) and an optional <strong>description</strong>.</li>
+    <li>Click <strong>Create</strong>. Your new dashboard opens with an empty canvas ready for widgets.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Widget Types</h3>
+  <p>Each widget displays data in a specific format. Choose the type that best fits what you want to visualize:</p>
+  <table>
+    <tr><th>Widget Type</th><th>Best For</th></tr>
+    <tr><td>KPI Metric</td><td>Single number or key performance indicator (e.g., total contacts, messages today).</td></tr>
+    <tr><td>Bar Chart</td><td>Comparing values across categories (e.g., messages per channel).</td></tr>
+    <tr><td>Line Chart</td><td>Showing trends over time (e.g., daily conversation volume).</td></tr>
+    <tr><td>Pie Chart</td><td>Displaying proportions of a whole (e.g., contact status distribution).</td></tr>
+    <tr><td>Donut Chart</td><td>Similar to pie chart with a center cutout for a summary value.</td></tr>
+    <tr><td>Data Table</td><td>Listing records in rows and columns for detailed inspection.</td></tr>
+    <tr><td>Text Note</td><td>Adding static text, instructions, or annotations to your dashboard.</td></tr>
+    <tr><td>Gauge</td><td>Showing progress toward a goal or threshold (e.g., usage limits).</td></tr>
+    <tr><td>Funnel</td><td>Visualizing drop-off across sequential stages (e.g., lead conversion).</td></tr>
+    <tr><td>Heatmap</td><td>Displaying intensity of activity across two dimensions (e.g., messages by hour and day).</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Data Sources</h3>
+  <p>Select where each widget pulls its data from:</p>
+  <div class="grid-2">
+    <ul>
+      <li>Contacts</li>
+      <li>Conversations</li>
+      <li>Messages</li>
+      <li>Bots</li>
+      <li>Tags</li>
+    </ul>
+    <ul>
+      <li>Custom Fields</li>
+      <li>Flows</li>
+      <li>Voice Calls</li>
+      <li>Broadcasts</li>
+      <li>Manual / Static</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Available Metrics</h3>
+  <table>
+    <tr><th>Metric</th><th>Description</th></tr>
+    <tr><td>Count</td><td>Total number of records matching the criteria.</td></tr>
+    <tr><td>Sum</td><td>Sum of a numeric field across matching records.</td></tr>
+    <tr><td>Average</td><td>Average value of a numeric field.</td></tr>
+    <tr><td>Trend Over Time</td><td>Values plotted over a time period to show changes.</td></tr>
+    <tr><td>Distribution</td><td>Breakdown of records grouped by a field value.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Configuring a Widget</h3>
+  <ol class="steps">
+    <li>Click <strong>"Add Widget"</strong> on your dashboard.</li>
+    <li>Choose a <strong>widget type</strong> (KPI, Bar Chart, Line Chart, etc.).</li>
+    <li>Select a <strong>data source</strong> (Contacts, Messages, Flows, etc.).</li>
+    <li>Pick a <strong>metric</strong> (Count, Sum, Average, Trend Over Time, or Distribution).</li>
+    <li>If using Custom Fields as the data source, enter the <strong>field name</strong> to aggregate on.</li>
+    <li>Optionally set a <strong>Group By</strong> field to break down results (e.g., group contacts by status or channel).</li>
+    <li>Click <strong>Save</strong> to add the widget to your dashboard.</li>
+  </ol>
+  <div class="tip">For Text Note widgets, you only need to enter the content text. No data source or metric is required.</div>
+</div>
+
+<div class="card">
+  <h3>Widget Size Presets</h3>
+  <p>When adding or editing a widget, choose a size preset to control how much space it takes on the grid:</p>
+  <table>
+    <tr><th>Preset</th><th>Grid Size (columns x rows)</th><th>Best For</th></tr>
+    <tr><td>Small</td><td>3 x 2</td><td>KPI metrics, single numbers</td></tr>
+    <tr><td>Medium</td><td>4 x 3</td><td>Small charts, gauges</td></tr>
+    <tr><td>Large</td><td>6 x 4</td><td>Detailed charts, tables</td></tr>
+    <tr><td>Wide</td><td>6 x 2</td><td>Horizontal bar charts, trend lines</td></tr>
+    <tr><td>Full Width</td><td>12 x 3</td><td>Data tables, wide visualizations spanning the entire row</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Arranging Widgets</h3>
+  <ul>
+    <li><strong>Drag to reposition</strong> &mdash; Grab the drag handle at the top of any widget and move it to a new position on the grid.</li>
+    <li><strong>Resize</strong> &mdash; Drag the bottom-right corner of any widget to make it larger or smaller.</li>
+  </ul>
+  <div class="tip">Widget positions are saved automatically when you move or resize them.</div>
+</div>
+
+<div class="card">
+  <h3>Date Range Filter</h3>
+  <p>Filter the data displayed across all widgets on a dashboard using the date range selector:</p>
+  <ul>
+    <li><strong>24h</strong> &mdash; Last 24 hours</li>
+    <li><strong>7d</strong> &mdash; Last 7 days</li>
+    <li><strong>30d</strong> &mdash; Last 30 days</li>
+    <li><strong>90d</strong> &mdash; Last 90 days</li>
+    <li><strong>All time</strong> &mdash; No date restriction</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h3>Setting a Default Dashboard</h3>
+  <p>You can mark any dashboard as your default so it loads automatically when you visit the Custom Dashboards page.</p>
+  <ol class="steps">
+    <li>Open the dashboard you want to set as default.</li>
+    <li>Click the <strong>star icon</strong> or select <strong>"Set as Default"</strong> from the dashboard menu.</li>
+    <li>The selected dashboard will now load first whenever you navigate to Custom Dashboards.</li>
+  </ol>
+</div>
+
+<div class="card">
+  <h3>Deleting Dashboards & Widgets</h3>
+  <ul>
+    <li><strong>Delete a widget</strong> &mdash; Click the delete button on any widget to remove it from the dashboard. This action is immediate.</li>
+    <li><strong>Delete a dashboard</strong> &mdash; Open the dashboard menu and select <strong>"Delete"</strong>. This removes the dashboard and all of its widgets permanently.</li>
+  </ul>
+  <div class="warning">Deleting a dashboard cannot be undone. All widgets on that dashboard will be permanently removed.</div>
 </div>
 
 <div style="margin-top: 48px; padding: 24px; text-align: center; color: #94a3b8; font-size: 0.85rem;">

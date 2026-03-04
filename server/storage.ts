@@ -5,7 +5,8 @@ import {
   Poll, Survey, AbTest, Broadcast, Appointment, Keyword, LiveChatSession,
   CommentAutomation, JsonApiConfig, BotNote, FlowVersion, FlowTemplate,
   Notification, SmartDelay, RandomGenerator, ContactScore, DataExport,
-  BulkImport, UtmCampaign, GdprRequest, ErrorLog, User
+  BulkImport, UtmCampaign, GdprRequest, ErrorLog, User,
+  CustomDashboard, DashboardWidget
 } from "@shared/schema.js";
 import { recordUsage } from "./services/usageService.ts";
 
@@ -1798,6 +1799,93 @@ export class DatabaseStorage {
       id: obj._id.toString(),
       botId: obj.botId?.toString(),
       contactId: obj.contactId?.toString(),
+      _id: undefined
+    };
+  }
+  // ==========================================
+  // CUSTOM DASHBOARDS
+  // ==========================================
+
+  async createDashboard(data) {
+    const dashboard = await CustomDashboard.create(data);
+    return this.formatDashboard(dashboard);
+  }
+
+  async getDashboards(userId, tenantId) {
+    const dashboards = await CustomDashboard.find({ userId, tenantId }).sort({ createdAt: -1 });
+    return dashboards.map(d => this.formatDashboard(d));
+  }
+
+  async getDashboard(id) {
+    const dashboard = await CustomDashboard.findById(id);
+    return dashboard ? this.formatDashboard(dashboard) : undefined;
+  }
+
+  async updateDashboard(id, data) {
+    const dashboard = await CustomDashboard.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatDashboard(dashboard);
+  }
+
+  async deleteDashboard(id) {
+    await DashboardWidget.deleteMany({ dashboardId: id });
+    await CustomDashboard.findByIdAndDelete(id);
+  }
+
+  async createWidget(data) {
+    const widget = await DashboardWidget.create(data);
+    return this.formatWidget(widget);
+  }
+
+  async getWidgets(dashboardId) {
+    const widgets = await DashboardWidget.find({ dashboardId }).sort({ 'position.y': 1, 'position.x': 1 });
+    return widgets.map(w => this.formatWidget(w));
+  }
+
+  async getWidget(id) {
+    const widget = await DashboardWidget.findById(id);
+    return widget ? this.formatWidget(widget) : undefined;
+  }
+
+  async updateWidget(id, data) {
+    const widget = await DashboardWidget.findByIdAndUpdate(
+      id,
+      { ...data, updatedAt: new Date() },
+      { new: true }
+    );
+    return this.formatWidget(widget);
+  }
+
+  async updateWidgetPositions(widgets) {
+    for (const w of widgets) {
+      await DashboardWidget.findByIdAndUpdate(w.id, { position: w.position, updatedAt: new Date() });
+    }
+  }
+
+  async deleteWidget(id) {
+    await DashboardWidget.findByIdAndDelete(id);
+  }
+
+  formatDashboard(d) {
+    if (!d) return null;
+    const obj = d.toObject ? d.toObject() : d;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      _id: undefined
+    };
+  }
+
+  formatWidget(w) {
+    if (!w) return null;
+    const obj = w.toObject ? w.toObject() : w;
+    return {
+      ...obj,
+      id: obj._id.toString(),
+      dashboardId: obj.dashboardId?.toString(),
       _id: undefined
     };
   }

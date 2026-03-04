@@ -32,6 +32,7 @@ import WhiteLabelCustomizer from "@/pages/admin/WhiteLabelCustomizer";
 import HelpGuide from "@/pages/HelpGuide";
 import DeveloperDocs from "@/pages/DeveloperDocs";
 import Profile from "@/pages/Profile";
+import CustomDashboards from "@/pages/CustomDashboards";
 import { useAuth } from "@/hooks/use-auth";
 import { useWhiteLabelData } from "@/hooks/use-whitelabel";
 import { Loader2 } from "lucide-react";
@@ -90,6 +91,7 @@ function Router() {
         <Route path="/voice/settings" component={VoiceSettings} />
         <Route path="/voice/numbers" component={VoiceNumbers} />
         <Route path="/profile" component={Profile} />
+        <Route path="/custom-dashboards" component={CustomDashboards} />
         <Route path="/help" component={HelpGuide} />
         <Route path="/developer-docs" component={DeveloperDocs} />
         <Route path="/admin" component={SuperAdminDashboard} />
