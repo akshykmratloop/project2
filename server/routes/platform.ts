@@ -496,13 +496,24 @@ export async function registerPlatformRoutes(app, isAuthenticated) {
       const page = parseInt(req.query.page) || 1;
       const limit = parseInt(req.query.limit) || 50;
       const search = req.query.search || '';
-      const query = { partnerId: null };
+      const startDate = req.query.startDate;
+      const endDate = req.query.endDate;
+      const query: any = { partnerId: null };
       if (search) {
         query.$or = [
           { email: { $regex: search, $options: 'i' } },
           { firstName: { $regex: search, $options: 'i' } },
           { lastName: { $regex: search, $options: 'i' } }
         ];
+      }
+      if (startDate || endDate) {
+        query.createdAt = {};
+        if (startDate) query.createdAt.$gte = new Date(startDate as string);
+        if (endDate) {
+          const end = new Date(endDate as string);
+          end.setHours(23, 59, 59, 999);
+          query.createdAt.$lte = end;
+        }
       }
       const total = await User.countDocuments(query);
       const users = await User.find(query)
@@ -515,6 +526,268 @@ export async function registerPlatformRoutes(app, isAuthenticated) {
         return { ...u.toObject(), botCount };
       }));
       res.json({ users: enriched, total, page, pages: Math.ceil(total / limit) });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/admin/customers/export', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const search = req.query.search || '';
+      const startDate = req.query.startDate;
+      const endDate = req.query.endDate;
+      const query: any = { partnerId: null };
+      if (search) {
+        query.$or = [
+          { email: { $regex: search, $options: 'i' } },
+          { firstName: { $regex: search, $options: 'i' } },
+          { lastName: { $regex: search, $options: 'i' } }
+        ];
+      }
+      if (startDate || endDate) {
+        query.createdAt = {};
+        if (startDate) query.createdAt.$gte = new Date(startDate as string);
+        if (endDate) {
+          const end = new Date(endDate as string);
+          end.setHours(23, 59, 59, 999);
+          query.createdAt.$lte = end;
+        }
+      }
+      const users = await User.find(query)
+        .select('-passwordHash -resetToken -resetTokenExpiry -twoFactorSecret -twoFactorBackupCodes -emailVerificationCode -emailVerificationExpiry -phoneVerificationCode -phoneVerificationExpiry')
+        .sort({ createdAt: -1 });
+      const sanitize = (v: any) => {
+        let s = String(v).replace(/"/g, '""');
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s}"`;
+      };
+      const csvHeader = 'ID,Email,First Name,Last Name,Role,Auth Provider,Email Verified,Phone Verified,2FA Enabled,Phone,Created At\n';
+      const csvRows = users.map(u => {
+        return [
+          u.id, u.email, u.firstName || '', u.lastName || '', u.role || 'user',
+          u.authProvider || 'email', u.emailVerified ? 'Yes' : 'No',
+          u.phoneVerified ? 'Yes' : 'No', u.twoFactorEnabled ? 'Yes' : 'No',
+          u.phone || '', u.createdAt ? new Date(u.createdAt).toISOString() : ''
+        ].map(sanitize).join(',');
+      }).join('\n');
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="users_export_${new Date().toISOString().slice(0,10)}.csv"`);
+      res.send(csvHeader + csvRows);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post('/api/admin/customers/import', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const { csvData } = req.body;
+      if (!csvData || typeof csvData !== 'string') {
+        return res.status(400).json({ message: 'CSV data is required' });
+      }
+      const lines = csvData.split('\n').filter(l => l.trim());
+      if (lines.length < 2) return res.status(400).json({ message: 'CSV must have a header and at least one data row' });
+      const header = lines[0].toLowerCase();
+      const emailIdx = header.split(',').findIndex(h => h.replace(/"/g, '').trim() === 'email');
+      const firstNameIdx = header.split(',').findIndex(h => h.replace(/"/g, '').trim().includes('first'));
+      const lastNameIdx = header.split(',').findIndex(h => h.replace(/"/g, '').trim().includes('last'));
+      const roleIdx = header.split(',').findIndex(h => h.replace(/"/g, '').trim() === 'role');
+      const phoneIdx = header.split(',').findIndex(h => h.replace(/"/g, '').trim() === 'phone');
+      if (emailIdx === -1) return res.status(400).json({ message: 'CSV must have an "Email" column' });
+      const results = { created: 0, skipped: 0, errors: [] as string[] };
+      const { v4: uuidv4 } = await import('uuid');
+      const parseCSVRow = (row: string): string[] => {
+        const cols: string[] = [];
+        let current = '';
+        let inQuotes = false;
+        for (let c = 0; c < row.length; c++) {
+          const ch = row[c];
+          if (inQuotes) {
+            if (ch === '"' && row[c + 1] === '"') { current += '"'; c++; }
+            else if (ch === '"') { inQuotes = false; }
+            else { current += ch; }
+          } else {
+            if (ch === '"') { inQuotes = true; }
+            else if (ch === ',') { cols.push(current.trim()); current = ''; }
+            else { current += ch; }
+          }
+        }
+        cols.push(current.trim());
+        return cols;
+      };
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCSVRow(lines[i]);
+        const email = cols[emailIdx];
+        if (!email) { results.skipped++; continue; }
+        const existing = await User.findOne({ email });
+        if (existing) { results.skipped++; continue; }
+        try {
+          await User.create({
+            id: uuidv4(),
+            email,
+            firstName: firstNameIdx >= 0 ? cols[firstNameIdx] : '',
+            lastName: lastNameIdx >= 0 ? cols[lastNameIdx] : '',
+            role: roleIdx >= 0 ? cols[roleIdx] : 'user',
+            phone: phoneIdx >= 0 ? cols[phoneIdx] : undefined,
+            authProvider: 'email',
+            partnerId: null
+          });
+          results.created++;
+        } catch (e) {
+          results.errors.push(`Row ${i + 1}: ${e.message}`);
+        }
+      }
+      res.json(results);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/admin/users/:userId/activity', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const startDate = req.query.startDate;
+      const endDate = req.query.endDate;
+      const targetUser = await User.findOne({ id: userId }).select('id email firstName lastName');
+      if (!targetUser) return res.status(404).json({ message: 'User not found' });
+      const dateFilter: any = {};
+      if (startDate || endDate) {
+        dateFilter.createdAt = {};
+        if (startDate) dateFilter.createdAt.$gte = new Date(startDate as string);
+        if (endDate) {
+          const end = new Date(endDate as string);
+          end.setHours(23, 59, 59, 999);
+          dateFilter.createdAt.$lte = end;
+        }
+      }
+      const [auditLogs, loginActivity, totalAudit, totalLogin] = await Promise.all([
+        AuditLog.find({ userId, ...dateFilter }).sort({ createdAt: -1 }),
+        LoginActivity.find({ userId, ...dateFilter }).sort({ createdAt: -1 }),
+        AuditLog.countDocuments({ userId, ...dateFilter }),
+        LoginActivity.countDocuments({ userId, ...dateFilter })
+      ]);
+      const combined = [...auditLogs.map(a => ({ ...a.toObject(), type: 'action' })),
+                         ...loginActivity.map(l => ({ ...l.toObject(), type: 'login' }))]
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      const total = combined.length;
+      const paged = combined.slice((page - 1) * limit, page * limit);
+      res.json({
+        user: targetUser,
+        activity: paged,
+        total,
+        page,
+        pages: Math.ceil(total / limit)
+      });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/admin/users/:userId/activity/export', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const startDate = req.query.startDate;
+      const endDate = req.query.endDate;
+      const dateFilter: any = {};
+      if (startDate || endDate) {
+        dateFilter.createdAt = {};
+        if (startDate) dateFilter.createdAt.$gte = new Date(startDate as string);
+        if (endDate) {
+          const end = new Date(endDate as string);
+          end.setHours(23, 59, 59, 999);
+          dateFilter.createdAt.$lte = end;
+        }
+      }
+      const [auditLogs, loginActivity] = await Promise.all([
+        AuditLog.find({ userId, ...dateFilter }).sort({ createdAt: -1 }),
+        LoginActivity.find({ userId, ...dateFilter }).sort({ createdAt: -1 })
+      ]);
+      const sanitize = (v: any) => {
+        let s = String(v).replace(/"/g, '""');
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return `"${s}"`;
+      };
+      const csvHeader = 'Type,Action/Status,Email,IP Address,Details,Timestamp\n';
+      const auditRows = auditLogs.map(a => {
+        return [
+          'Action', a.action, a.email || '', a.ipAddress || '',
+          JSON.stringify(a.details || {}),
+          a.createdAt ? new Date(a.createdAt).toISOString() : ''
+        ].map(sanitize).join(',');
+      });
+      const loginRows = loginActivity.map(l => {
+        return [
+          'Login', l.status, l.email || '', l.ipAddress || '',
+          l.userAgent || '',
+          l.createdAt ? new Date(l.createdAt).toISOString() : ''
+        ].map(sanitize).join(',');
+      });
+      res.setHeader('Content-Type', 'text/csv');
+      res.setHeader('Content-Disposition', `attachment; filename="user_activity_${userId}_${new Date().toISOString().slice(0,10)}.csv"`);
+      res.send(csvHeader + [...auditRows, ...loginRows].join('\n'));
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post('/api/admin/impersonate/:userId', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const targetUser = await User.findOne({ id: req.params.userId });
+      if (!targetUser) return res.status(404).json({ message: 'User not found' });
+      if (req.params.userId === req.user.id) return res.status(400).json({ message: 'Cannot impersonate yourself' });
+      const privilegedRoles = ['SYSTEM_ADMIN', 'SUPER_ADMIN'];
+      if (privilegedRoles.includes(targetUser.role)) {
+        return res.status(403).json({ message: 'Cannot impersonate admin or system admin accounts' });
+      }
+      req.session.originalAdminId = req.user.id;
+      req.session.isImpersonating = true;
+      await AuditLog.create({
+        userId: req.user.id,
+        email: req.user.email,
+        action: 'USER_IMPERSONATE_START',
+        targetType: 'user',
+        targetId: req.params.userId,
+        details: { targetEmail: targetUser.email },
+        ipAddress: req.headers['x-forwarded-for'] || req.ip
+      });
+      await new Promise<void>((resolve, reject) => {
+        req.login(targetUser, (err) => {
+          if (err) return reject(err);
+          resolve();
+        });
+      });
+      res.json({ message: 'Now impersonating user', user: { id: targetUser.id, email: targetUser.email, firstName: targetUser.firstName, lastName: targetUser.lastName } });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post('/api/admin/stop-impersonation', isAuthenticated, async (req, res) => {
+    try {
+      if (!req.session.isImpersonating || !req.session.originalAdminId) {
+        return res.status(400).json({ message: 'Not currently impersonating' });
+      }
+      const originalAdmin = await User.findOne({ id: req.session.originalAdminId });
+      if (!originalAdmin) return res.status(500).json({ message: 'Original admin account not found' });
+      await AuditLog.create({
+        userId: req.session.originalAdminId,
+        email: originalAdmin.email,
+        action: 'USER_IMPERSONATE_STOP',
+        targetType: 'user',
+        targetId: req.user.id,
+        details: { targetEmail: req.user.email },
+        ipAddress: req.headers['x-forwarded-for'] || req.ip
+      });
+      delete req.session.isImpersonating;
+      delete req.session.originalAdminId;
+      await new Promise<void>((resolve, reject) => {
+        req.login(originalAdmin, (err) => {
+          if (err) return reject(err);
+          resolve();
+        });
+      });
+      res.json({ message: 'Returned to admin account', user: { id: originalAdmin.id, email: originalAdmin.email } });
     } catch (err) {
       res.status(500).json({ message: err.message });
     }

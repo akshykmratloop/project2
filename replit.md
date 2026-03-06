@@ -115,8 +115,22 @@ The first SYSTEM_ADMIN is created via `POST /api/system-admin/seed`. This endpoi
 **Super Admin Dashboard:**
 - Direct Customers table shows verification status (Email, Phone, 2FA badges) per user
 - Force-logout button per user (destroys all active sessions)
-- User details dialog shows full verification status + force-logout action
-- Route: `POST /api/admin/users/:userId/force-logout` (protected by `isSuperAdmin`)
+- Switch-to-user (impersonate) button per user — admin can view the app as that user
+- User activity dialog shows all audit logs + login activity per user with date filters and export
+- Date filter (from/to) on Direct Customers table
+- Export users to CSV (respects search and date filters)
+- Import users from CSV (Email column required; optional: First Name, Last Name, Role, Phone)
+- KPI cards on Overview tab are clickable (Total Users → customers tab, Partners → partners tab, etc.)
+- Impersonation banner shown globally when admin is viewing as another user, with "Return to Admin" button
+
+**Super Admin API Routes:**
+- `POST /api/admin/users/:userId/force-logout` — destroy all user sessions (isSuperAdmin)
+- `POST /api/admin/impersonate/:userId` — switch to user account (isSuperAdmin)
+- `POST /api/admin/stop-impersonation` — return to original admin account
+- `GET /api/admin/customers/export` — CSV export of users (with date/search filters)
+- `POST /api/admin/customers/import` — import users from CSV data
+- `GET /api/admin/users/:userId/activity` — user activity (audit logs + login history, date filters, pagination)
+- `GET /api/admin/users/:userId/activity/export` — CSV export of user activity
 
 ## User Verification & 2FA
 

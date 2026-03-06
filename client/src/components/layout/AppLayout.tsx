@@ -286,6 +286,25 @@ export function AppLayout({ children }: AppLayoutProps) {
           sidebarCollapsed ? "md:ml-16" : "md:ml-64"
         )}
       >
+        {user?.isImpersonating && (
+          <div className="bg-amber-500 text-white px-4 py-2 text-center text-sm font-medium flex items-center justify-center gap-3 rounded-lg mb-4" data-testid="banner-impersonation">
+            <span>You are viewing as {user.firstName || user.email}. Actions will be performed as this user.</span>
+            <button
+              onClick={async () => {
+                try {
+                  const res = await fetch('/api/admin/stop-impersonation', { method: 'POST', credentials: 'include' });
+                  if (res.ok) {
+                    window.location.href = '/admin';
+                  }
+                } catch (e) {}
+              }}
+              className="bg-white text-amber-600 px-3 py-1 rounded text-xs font-bold hover:bg-amber-50"
+              data-testid="button-stop-impersonation"
+            >
+              Return to Admin
+            </button>
+          </div>
+        )}
         <div className="max-w-7xl mx-auto h-full">
           {children}
         </div>

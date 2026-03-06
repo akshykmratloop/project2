@@ -30,6 +30,8 @@ export function registerAuthRoutes(app) {
         partnerId: obj.partnerId || null,
         createdAt: obj.createdAt,
         updatedAt: obj.updatedAt,
+        isImpersonating: !!req.session.isImpersonating,
+        originalAdminId: req.session.originalAdminId || null,
       });
     } catch (error) {
       console.error("Error fetching user:", error);
