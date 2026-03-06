@@ -30,6 +30,7 @@ export default function SuperAdminDashboard() {
   const [showCreatePartner, setShowCreatePartner] = useState(false);
   const [searchCustomers, setSearchCustomers] = useState('');
   const [newPartner, setNewPartner] = useState({ name: '', slug: '', contactEmail: '', companyName: '', companyWebsite: '' });
+  const [viewUser, setViewUser] = useState<any>(null);
 
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['/api/admin/stats'],
@@ -507,12 +508,13 @@ export default function SuperAdminDashboard() {
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
+                                <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
+                                <SelectItem value="TENANT_OWNER">Tenant Owner</SelectItem>
                                 <SelectItem value="ADMIN">Admin</SelectItem>
                                 <SelectItem value="CX_MANAGER">CX Manager</SelectItem>
                                 <SelectItem value="AGENT">Agent</SelectItem>
                                 <SelectItem value="ANALYST">Analyst</SelectItem>
-                                <SelectItem value="TENANT_OWNER">Tenant Owner</SelectItem>
-                                <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
+                                <SelectItem value="user">User</SelectItem>
                               </SelectContent>
                             </Select>
                           </td>
@@ -521,7 +523,7 @@ export default function SuperAdminDashboard() {
                             {customer.createdAt ? new Date(customer.createdAt).toLocaleDateString() : '-'}
                           </td>
                           <td className="p-4">
-                            <Button variant="ghost" size="sm" data-testid={`button-view-customer-${customer.id}`}>
+                            <Button variant="ghost" size="sm" onClick={() => setViewUser(customer)} data-testid={`button-view-customer-${customer.id}`}>
                               <Eye className="w-4 h-4" />
                             </Button>
                           </td>
@@ -547,6 +549,56 @@ export default function SuperAdminDashboard() {
           </TabsContent>
         </Tabs>
       </div>
+
+      <Dialog open={!!viewUser} onOpenChange={(open) => !open && setViewUser(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>User Details</DialogTitle>
+            <DialogDescription>
+              Detailed information about this user
+            </DialogDescription>
+          </DialogHeader>
+          {viewUser && (
+            <div className="space-y-4">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-xl font-bold text-primary">
+                  {viewUser.firstName?.[0] || viewUser.email?.[0] || '?'}
+                </div>
+                <div>
+                  <div className="text-lg font-semibold">{viewUser.firstName} {viewUser.lastName}</div>
+                  <div className="text-sm text-muted-foreground">{viewUser.email}</div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Role</div>
+                  <Badge variant="outline">{viewUser.role || 'user'}</Badge>
+                </div>
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Auth Provider</div>
+                  <div className="font-medium capitalize">{viewUser.authProvider || 'email'}</div>
+                </div>
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Bots Created</div>
+                  <div className="font-medium">{viewUser.botCount || 0}</div>
+                </div>
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Joined</div>
+                  <div className="font-medium">{viewUser.createdAt ? new Date(viewUser.createdAt).toLocaleDateString() : '-'}</div>
+                </div>
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Email Verified</div>
+                  <div className="font-medium">{viewUser.emailVerified ? 'Yes' : 'No'}</div>
+                </div>
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Tenant ID</div>
+                  <div className="font-medium text-xs truncate">{viewUser.tenantId || '-'}</div>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </AppLayout>
   );
 }

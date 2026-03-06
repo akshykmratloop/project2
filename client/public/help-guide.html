@@ -70,6 +70,8 @@
     <li><a href="#roles">17. User Roles & Permissions</a></li>
     <li><a href="#account">18. Account & Security</a></li>
     <li><a href="#custom-dashboards">19. Custom Dashboards</a></li>
+    <li><a href="#roles-permissions">20. Roles & Permissions</a></li>
+    <li><a href="#system-admin-dashboard">21. System Admin Dashboard</a></li>
   </ul>
 </div>
 
@@ -738,6 +740,95 @@
     <li>Sessions are stored securely in the database.</li>
     <li>Multi-tenant isolation ensures your data is separated from other organizations.</li>
   </ul>
+</div>
+
+<!-- 20. ROLES & PERMISSIONS -->
+<h2 id="roles-permissions">20. Roles & Permissions</h2>
+<p>Chatter-Box.ai uses a role hierarchy to control access. Each role has specific capabilities:</p>
+
+<div class="card">
+  <h3>System Admin <span class="badge badge-red">SYSTEM_ADMIN</span></h3>
+  <p>The highest-level platform administrator. Can manage ALL users across ALL tenants, view login activity with IP addresses, manage tenants, view audit logs, and promote/demote any user role. Access the System Admin dashboard from the sidebar.</p>
+</div>
+
+<div class="card">
+  <h3>Super Admin <span class="badge badge-red">SUPER_ADMIN</span></h3>
+  <p>Platform-level admin who manages white-label partners, views platform-wide statistics, and can manage users within their scope. Can assign roles up to Super Admin level.</p>
+</div>
+
+<div class="card">
+  <h3>Tenant Owner <span class="badge badge-purple">TENANT_OWNER</span></h3>
+  <p>Owner of a specific organization/tenant. Has full control over their tenant including branding, user management, and all features within their organization.</p>
+</div>
+
+<div class="card">
+  <h3>Admin <span class="badge badge-blue">ADMIN</span></h3>
+  <p>Standard administrator within a tenant. Can manage bots, flows, contacts, settings, custom access roles, and team members. Cannot manage other tenants or platform-wide settings.</p>
+</div>
+
+<div class="card">
+  <h3>CX Manager <span class="badge badge-blue">CX_MANAGER</span></h3>
+  <p>Customer experience manager. Can manage inbox, contacts, conversations, and team operations. Focused on customer-facing operations.</p>
+</div>
+
+<div class="card">
+  <h3>Agent <span class="badge badge-green">AGENT</span></h3>
+  <p>Front-line support agent. Can handle customer conversations, view contacts, and work within assigned channels. Limited administrative access.</p>
+</div>
+
+<div class="card">
+  <h3>Analyst <span class="badge badge-green">ANALYST</span></h3>
+  <p>Read-only analytics role. Can view dashboards, reports, and data. Cannot modify settings, bots, or flows.</p>
+</div>
+
+<div class="card">
+  <h3>User <span class="badge badge-orange">user</span></h3>
+  <p>Default role for new registrations. Basic access only &mdash; can log in and view their own profile. Must be promoted by an admin to gain additional access.</p>
+</div>
+
+<div class="card">
+  <h3>Role Hierarchy</h3>
+  <p>Roles follow a strict hierarchy. Higher roles inherit the capabilities of lower roles:</p>
+  <p><code>SYSTEM_ADMIN &gt; SUPER_ADMIN &gt; TENANT_OWNER &gt; ADMIN &gt; CX_MANAGER &gt; AGENT &gt; ANALYST &gt; user</code></p>
+</div>
+
+<!-- 21. SYSTEM ADMIN DASHBOARD -->
+<h2 id="system-admin-dashboard">21. System Admin Dashboard</h2>
+<p>The System Admin Dashboard provides the highest level of platform oversight. System Admins see a "System Admin" link in the sidebar that opens a dedicated management interface.</p>
+
+<div class="card">
+  <h3>Dashboard Tabs</h3>
+  <table>
+    <tr><th>Tab</th><th>What It Contains</th></tr>
+    <tr><td>Overview</td><td>KPI cards showing total users, tenants, bots, flows, and recent login activity at a glance.</td></tr>
+    <tr><td>Users</td><td>Search and filter all platform users. Change roles, suspend or activate accounts across all tenants.</td></tr>
+    <tr><td>Tenants</td><td>View all tenants with user and bot counts. Manage tenant status (active/suspended).</td></tr>
+    <tr><td>Login Activity</td><td>Track every login attempt with IP address, browser info, timestamp, and success/failure status.</td></tr>
+    <tr><td>Audit Log</td><td>Complete history of administrative actions including role changes, user suspensions, and tenant modifications.</td></tr>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Becoming the First System Admin</h3>
+  <ol class="steps">
+    <li>Navigate to the <strong>System Admin</strong> page from the sidebar.</li>
+    <li>Click the <strong>"Become System Admin"</strong> button.</li>
+    <li>This one-time bootstrap action promotes your account to System Admin. It only works if no System Admin exists yet.</li>
+  </ol>
+  <div class="warning">The "Become System Admin" button is only available once. After the first System Admin is created, additional System Admins must be promoted by an existing one.</div>
+</div>
+
+<div class="card">
+  <h3>Login Tracking</h3>
+  <p>Every login attempt is automatically recorded with the following information:</p>
+  <ul>
+    <li><strong>IP Address</strong> &mdash; The IP address of the login attempt.</li>
+    <li><strong>Browser Info</strong> &mdash; User agent string identifying the browser and operating system.</li>
+    <li><strong>Timestamp</strong> &mdash; Exact date and time of the attempt.</li>
+    <li><strong>Status</strong> &mdash; Whether the login succeeded or failed, including failure reasons.</li>
+    <li><strong>User Details</strong> &mdash; Email, role, and tenant association of the user.</li>
+  </ul>
+  <div class="tip">Login activity records are automatically cleaned up after 90 days to manage storage.</div>
 </div>
 
 <!-- 19. CUSTOM DASHBOARDS -->

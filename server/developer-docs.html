@@ -71,6 +71,7 @@
     <li><a href="#frontend">10. Frontend Architecture</a></li>
     <li><a href="#hooks">11. Custom Hooks</a></li>
     <li><a href="#roles">12. Roles & Permissions</a></li>
+    <li><a href="#system-admin">12a. System Admin</a></li>
     <li><a href="#feature-flags">13. Feature Flags</a></li>
     <li><a href="#channels">14. Channel Architecture</a></li>
     <li><a href="#voice">15. Voice / IVR System</a></li>
@@ -204,6 +205,8 @@ External Services (OpenAI, Meta, Twilio, etc.)</code></pre>
     <tr><td><code>FeatureFlag</code></td><td>Yes</td><td>tenantId, featureName, enabled</td></tr>
     <tr><td><code>CustomDashboard</code></td><td>Yes</td><td>tenantId, userId, name, description, isDefault, isShared, layout, filters, createdAt, updatedAt</td></tr>
     <tr><td><code>DashboardWidget</code></td><td>Yes</td><td>tenantId, dashboardId, type, title, dataSource, metric, field, groupBy, filters, config, position {x,y,w,h}, refreshInterval, content, createdAt, updatedAt</td></tr>
+    <tr><td><code>LoginActivity</code></td><td>No</td><td>userId, email, ipAddress, userAgent, status (success/failed), failureReason, sessionId, tenantId, role, createdAt (90-day TTL)</td></tr>
+    <tr><td><code>AuditLog</code></td><td>No</td><td>userId, email, tenantId, action, targetType, targetId, details (Mixed), ipAddress, createdAt</td></tr>
   </table>
 </div>
 
@@ -476,6 +479,24 @@ External Services (OpenAI, Meta, Twilio, etc.)</code></pre>
 </div>
 
 <div class="card">
+  <h3>System Admin API Routes</h3>
+  <p>All System Admin routes require <code>SYSTEM_ADMIN</code> role except the seed endpoint.</p>
+  <table>
+    <tr><th>Method</th><th>Path</th><th>Middleware</th><th>Description</th></tr>
+    <tr><td><span class="badge badge-post">POST</span></td><td><code>/api/system-admin/seed</code></td><td><span class="badge badge-mw">auth</span></td><td>One-time bootstrap. Promotes caller to SYSTEM_ADMIN if none exist.</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/system-admin/stats</code></td><td><span class="badge badge-mw">sysadmin</span></td><td>Platform stats + login activity summary</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/system-admin/users?page=1&amp;limit=20&amp;search=&amp;role=</code></td><td><span class="badge badge-mw">sysadmin</span></td><td>Paginated list of all platform users with search and role filter</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/system-admin/users/:userId</code></td><td><span class="badge badge-mw">sysadmin</span></td><td>User detail + recent login history</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/system-admin/users/:userId/role</code></td><td><span class="badge badge-mw">sysadmin</span></td><td>Change user role. Body: <code>{ role: string }</code></td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/system-admin/users/:userId/status</code></td><td><span class="badge badge-mw">sysadmin</span></td><td>Suspend or activate user. Body: <code>{ status: "active"|"suspended" }</code></td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/system-admin/tenants</code></td><td><span class="badge badge-mw">sysadmin</span></td><td>All tenants with user and bot counts</td></tr>
+    <tr><td><span class="badge badge-patch">PATCH</span></td><td><code>/api/system-admin/tenants/:tenantId/status</code></td><td><span class="badge badge-mw">sysadmin</span></td><td>Change tenant status. Body: <code>{ status: "active"|"suspended" }</code></td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/system-admin/login-activity?page=1&amp;limit=20&amp;status=&amp;search=</code></td><td><span class="badge badge-mw">sysadmin</span></td><td>Paginated login history with status and search filters</td></tr>
+    <tr><td><span class="badge badge-get">GET</span></td><td><code>/api/system-admin/audit-log?page=1&amp;limit=20&amp;action=&amp;search=</code></td><td><span class="badge badge-mw">sysadmin</span></td><td>Paginated audit log with action and search filters</td></tr>
+  </table>
+</div>
+
+<div class="card">
   <h3>Custom Dashboards</h3>
   <table>
     <tr><th>Method</th><th>Path</th><th>Middleware</th><th>Description</th></tr>
@@ -678,13 +699,19 @@ queryKey: [`/api/bots/${botId}/flows`]    // Bad - won't invalidate properly</co
   <h3>Built-in User Roles</h3>
   <table>
     <tr><th>Role</th><th>Constant</th><th>Access Level</th></tr>
+    <tr><td>System Admin</td><td><code>SYSTEM_ADMIN</code></td><td>Highest-level platform admin. Manages ALL users across ALL tenants, login activity, audit logs, tenant status.</td></tr>
     <tr><td>Super Admin</td><td><code>SUPER_ADMIN</code></td><td>Full platform access. Cross-tenant. Can manage all partners, users, tenants.</td></tr>
     <tr><td>Tenant Owner</td><td><code>TENANT_OWNER</code></td><td>Full access within own tenant. White-label customization. User management.</td></tr>
     <tr><td>Admin</td><td><code>ADMIN</code></td><td>Standard admin. Default role for new users. Bot management, settings, roles.</td></tr>
     <tr><td>CX Manager</td><td><code>CX_MANAGER</code></td><td>Customer experience management. Inbox, contacts, broadcasts.</td></tr>
     <tr><td>Agent</td><td><code>AGENT</code></td><td>Support agent. Inbox access for live chat.</td></tr>
     <tr><td>Analyst</td><td><code>ANALYST</code></td><td>Read-only analytics and reporting.</td></tr>
+    <tr><td>User</td><td><code>user</code></td><td>Default for new registrations. Basic access only. Must be promoted by an admin.</td></tr>
   </table>
+
+  <h4>Role Hierarchy</h4>
+  <pre><code>SYSTEM_ADMIN > SUPER_ADMIN > TENANT_OWNER > ADMIN > CX_MANAGER > AGENT > ANALYST > user</code></pre>
+  <p>Higher roles inherit the capabilities of all lower roles. Role changes are logged in the audit log.</p>
 </div>
 
 <div class="card">
