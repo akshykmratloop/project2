@@ -56,7 +56,8 @@ Preferred communication style: Simple, everyday language.
 - **Config API**: `GET/PUT /api/crm/config`, `GET /api/crm/inbound-key`
 - **Status API**: `GET /api/crm/sync/status` (logs + stats), `GET /api/crm/contacts` (contacts with sync status)
 - **Files**: `server/routes/crm.ts`, `client/src/pages/CrmIntegration.tsx`
-- **UI**: Sidebar "CRM" link under Engage section, 3-tab interface (Config, Contacts, Sync History)
+- **UI**: Sidebar "CRM" link under Engage section; Provider selection grid (8 CRM providers); Aether One has full 3-tab interface (Config, Contacts, Sync History); other providers show "Coming Soon" with integration step guides
+- **Supported Providers**: Aether One (active, default), HubSpot, Salesforce, Zoho CRM, GoHighLevel, Oracle CX, Pipedrive, Freshsales (all coming soon with setup guides)
 
 ## External Dependencies
 

@@ -9,9 +9,169 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Building2, RefreshCw, ArrowUpRight, ArrowDownLeft, CheckCircle2, XCircle, AlertCircle, Clock, Copy, Search, ChevronLeft, ChevronRight } from "lucide-react";
+import { Loader2, Building2, RefreshCw, ArrowUpRight, ArrowDownLeft, CheckCircle2, XCircle, AlertCircle, Clock, Copy, Search, ChevronLeft, ChevronRight, ArrowLeft, ExternalLink, Star } from "lucide-react";
+import { SiHubspot, SiSalesforce, SiZoho, SiOracle } from "react-icons/si";
 import { apiRequest } from "@/lib/queryClient";
 import { cn } from "@/lib/utils";
+
+interface CrmProvider {
+  id: string;
+  name: string;
+  description: string;
+  icon: any;
+  iconColor: string;
+  bgColor: string;
+  available: boolean;
+  recommended?: boolean;
+  customIcon?: boolean;
+  steps: string[];
+}
+
+const CRM_PROVIDERS: CrmProvider[] = [
+  {
+    id: "aether-one",
+    name: "Aether One",
+    description: "Native integration with CRMAether-One for seamless bidirectional contact syncing with deduplication.",
+    icon: () => (
+      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">A1</div>
+    ),
+    iconColor: "text-indigo-600",
+    bgColor: "bg-indigo-50 dark:bg-indigo-950/30",
+    available: true,
+    recommended: true,
+    customIcon: true,
+    steps: [
+      "Enter your CRMAether-One app URL",
+      "Paste the outbound API key from CRMAether-One",
+      "Copy the inbound API key and add it to CRMAether-One",
+      "Choose sync direction (bidirectional, push-only, or pull-only)",
+      "Enable sync and click 'Sync Now' to start"
+    ]
+  },
+  {
+    id: "hubspot",
+    name: "HubSpot",
+    description: "Connect with HubSpot CRM to sync contacts, deals, and company data. Popular for inbound marketing.",
+    icon: SiHubspot,
+    iconColor: "text-[#ff7a59]",
+    bgColor: "bg-orange-50 dark:bg-orange-950/30",
+    available: false,
+    steps: [
+      "Create a private app in your HubSpot account (Settings → Integrations → Private Apps)",
+      "Select scopes: crm.objects.contacts.read, crm.objects.contacts.write",
+      "Copy the access token and paste it here",
+      "Choose sync direction and field mapping",
+      "Test connection and enable automatic sync"
+    ]
+  },
+  {
+    id: "salesforce",
+    name: "Salesforce",
+    description: "Enterprise-grade integration with Salesforce CRM. Sync leads, contacts, and accounts.",
+    icon: SiSalesforce,
+    iconColor: "text-[#00a1e0]",
+    bgColor: "bg-blue-50 dark:bg-blue-950/30",
+    available: false,
+    steps: [
+      "Create a Connected App in Salesforce Setup (Apps → App Manager → New Connected App)",
+      "Enable OAuth settings with 'Full access' or 'api' scope",
+      "Copy Consumer Key and Consumer Secret",
+      "Authenticate via OAuth 2.0 flow",
+      "Map Salesforce fields to Chatter-Box contact fields",
+      "Configure sync frequency and conflict resolution"
+    ]
+  },
+  {
+    id: "zoho",
+    name: "Zoho CRM",
+    description: "Integrate with Zoho CRM to manage leads, contacts, and deals. Part of the Zoho ecosystem.",
+    icon: SiZoho,
+    iconColor: "text-[#e42527]",
+    bgColor: "bg-red-50 dark:bg-red-950/30",
+    available: false,
+    steps: [
+      "Register a Server-based Client in Zoho API Console (api-console.zoho.com)",
+      "Set redirect URI and select scope: ZohoCRM.modules.contacts.ALL",
+      "Generate and paste Client ID and Client Secret",
+      "Complete OAuth consent flow to get refresh token",
+      "Map Zoho fields and configure sync rules"
+    ]
+  },
+  {
+    id: "gohighlevel",
+    name: "GoHighLevel",
+    description: "All-in-one marketing and CRM platform. Sync contacts and automate follow-ups.",
+    icon: () => (
+      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-blue-800 flex items-center justify-center text-white font-bold text-xs">GHL</div>
+    ),
+    iconColor: "text-blue-700",
+    bgColor: "bg-blue-50 dark:bg-blue-950/30",
+    available: false,
+    customIcon: true,
+    steps: [
+      "Go to Settings → Integrations → API Keys in GoHighLevel",
+      "Create a new API key with contact read/write permissions",
+      "Copy the API key and paste it here",
+      "Enter your GoHighLevel location ID",
+      "Map contact fields and enable sync"
+    ]
+  },
+  {
+    id: "oracle",
+    name: "Oracle CX",
+    description: "Enterprise CRM suite from Oracle. Sync contacts and accounts for large-scale operations.",
+    icon: SiOracle,
+    iconColor: "text-[#f80000]",
+    bgColor: "bg-red-50 dark:bg-red-950/30",
+    available: false,
+    steps: [
+      "Register an application in Oracle Cloud Identity Console",
+      "Enable REST API access for CX Sales contacts",
+      "Generate Client Credentials (OAuth 2.0)",
+      "Enter the Oracle REST API base URL for your environment",
+      "Map Oracle CX fields to Chatter-Box contact fields",
+      "Test connection and configure sync frequency"
+    ]
+  },
+  {
+    id: "pipedrive",
+    name: "Pipedrive",
+    description: "Sales-focused CRM built for small teams. Manage deals, contacts, and activities.",
+    icon: () => (
+      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-white font-bold text-xs">PD</div>
+    ),
+    iconColor: "text-emerald-600",
+    bgColor: "bg-emerald-50 dark:bg-emerald-950/30",
+    available: false,
+    customIcon: true,
+    steps: [
+      "Go to Personal preferences → API in Pipedrive",
+      "Copy your personal API token",
+      "Paste the API token here",
+      "Select which Pipedrive fields to sync",
+      "Choose sync direction and enable"
+    ]
+  },
+  {
+    id: "freshsales",
+    name: "Freshsales",
+    description: "AI-powered CRM by Freshworks. Manage contacts, leads, and deals with built-in AI scoring.",
+    icon: () => (
+      <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white font-bold text-xs">FS</div>
+    ),
+    iconColor: "text-blue-500",
+    bgColor: "bg-blue-50 dark:bg-blue-950/30",
+    available: false,
+    customIcon: true,
+    steps: [
+      "Go to Settings → API Settings in Freshsales",
+      "Generate an API key",
+      "Paste the API key and your Freshsales domain",
+      "Configure field mapping for contacts",
+      "Enable sync and set sync frequency"
+    ]
+  },
+];
 
 function SyncStatusBadge({ status }: { status: string }) {
   const config: Record<string, { label: string; variant: string; icon: any }> = {
@@ -32,12 +192,133 @@ function SyncStatusBadge({ status }: { status: string }) {
   );
 }
 
-function ConfigTab() {
+function ProviderSelectionGrid({ onSelect }: { onSelect: (id: string) => void }) {
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-semibold mb-1">Choose a CRM Provider</h2>
+        <p className="text-sm text-muted-foreground">Select the CRM platform you want to integrate with Chatter-Box.ai</p>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {CRM_PROVIDERS.map((provider) => {
+          const Icon = provider.icon;
+          return (
+            <Card
+              key={provider.id}
+              className={cn(
+                "relative cursor-pointer transition-all hover:shadow-md hover:border-primary/50",
+                !provider.available && "opacity-75"
+              )}
+              onClick={() => onSelect(provider.id)}
+              data-testid={`card-crm-provider-${provider.id}`}
+            >
+              {provider.recommended && (
+                <div className="absolute -top-2 -right-2 z-10">
+                  <Badge className="bg-primary text-primary-foreground text-[10px] px-2 py-0.5 flex items-center gap-1">
+                    <Star className="w-3 h-3 fill-current" /> Recommended
+                  </Badge>
+                </div>
+              )}
+              <CardContent className="p-5">
+                <div className="flex items-start gap-3">
+                  <div className={cn("w-12 h-12 rounded-xl flex items-center justify-center shrink-0", provider.bgColor)}>
+                    {provider.customIcon ? (
+                      <Icon />
+                    ) : (
+                      <Icon className={cn("w-6 h-6", provider.iconColor)} />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-semibold text-sm">{provider.name}</h3>
+                      {!provider.available && (
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0">Coming Soon</Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{provider.description}</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ProviderSetupGuide({ provider }: { provider: CrmProvider }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Integration Steps</CardTitle>
+        <CardDescription>Follow these steps to connect {provider.name}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ol className="space-y-3">
+          {provider.steps.map((step, i) => (
+            <li key={i} className="flex gap-3 text-sm">
+              <span className="shrink-0 w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
+                {i + 1}
+              </span>
+              <span className="text-muted-foreground pt-0.5">{step}</span>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ComingSoonView({ provider, onBack }: { provider: CrmProvider; onBack: () => void }) {
+  const Icon = provider.icon;
+  return (
+    <div className="space-y-6">
+      <Button variant="ghost" size="sm" onClick={onBack} className="gap-1" data-testid="button-back-to-providers">
+        <ArrowLeft className="w-4 h-4" /> All CRM Providers
+      </Button>
+
+      <div className="flex items-center gap-4">
+        <div className={cn("w-14 h-14 rounded-2xl flex items-center justify-center", provider.bgColor)}>
+          {provider.customIcon ? (
+            <Icon />
+          ) : (
+            <Icon className={cn("w-7 h-7", provider.iconColor)} />
+          )}
+        </div>
+        <div>
+          <div className="flex items-center gap-2">
+            <h1 className="text-2xl font-bold font-display">{provider.name}</h1>
+            <Badge variant="outline">Coming Soon</Badge>
+          </div>
+          <p className="text-muted-foreground text-sm">{provider.description}</p>
+        </div>
+      </div>
+
+      <Card className="border-dashed">
+        <CardContent className="py-12 text-center">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-muted flex items-center justify-center">
+            <Clock className="w-8 h-8 text-muted-foreground" />
+          </div>
+          <h3 className="text-lg font-semibold mb-2">Integration Under Development</h3>
+          <p className="text-sm text-muted-foreground max-w-md mx-auto mb-6">
+            {provider.name} integration is currently being developed. In the meantime, here's how the setup will work once it's available.
+          </p>
+        </CardContent>
+      </Card>
+
+      <ProviderSetupGuide provider={provider} />
+    </div>
+  );
+}
+
+function AetherOneConfigTab() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const { data: config, isLoading } = useQuery({ queryKey: ["/api/crm/config"] });
-  const { data: inboundKeyData } = useQuery({ queryKey: ["/api/crm/inbound-key"], enabled: !!config });
+  const { data: config, isLoading } = useQuery<any>({ queryKey: ["/api/crm/config"] });
+  const { data: inboundKeyData } = useQuery<any>({ queryKey: ["/api/crm/inbound-key"], enabled: !!config });
 
   const [crmAppUrl, setCrmAppUrl] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -156,6 +437,8 @@ function ConfigTab() {
           </CardContent>
         </Card>
       )}
+
+      <ProviderSetupGuide provider={CRM_PROVIDERS[0]} />
     </div>
   );
 }
@@ -408,7 +691,7 @@ function SyncHistoryTab() {
   );
 }
 
-export default function CrmIntegrationPage() {
+function AetherOneView({ onBack }: { onBack: () => void }) {
   const [activeTab, setActiveTab] = useState<"config" | "contacts" | "history">("config");
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -429,55 +712,97 @@ export default function CrmIntegrationPage() {
   });
 
   const tabs = [
-    { id: "config" as const, label: "Configuration", icon: "⚙️" },
-    { id: "contacts" as const, label: "Contacts", icon: "👥" },
-    { id: "history" as const, label: "Sync History", icon: "📊" },
+    { id: "config" as const, label: "Configuration" },
+    { id: "contacts" as const, label: "Contacts" },
+    { id: "history" as const, label: "Sync History" },
   ];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={onBack} data-testid="button-back-to-providers">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm">A1</div>
+          <div>
+            <h1 className="text-xl font-bold font-display" data-testid="text-aether-one-title">Aether One</h1>
+            <p className="text-muted-foreground text-sm">Native CRM integration with bidirectional sync</p>
+          </div>
+        </div>
+        <Button
+          onClick={() => bulkSyncMutation.mutate()}
+          disabled={bulkSyncMutation.isPending}
+          data-testid="button-bulk-sync"
+        >
+          {bulkSyncMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <RefreshCw className="w-4 h-4 mr-2" />}
+          Sync Now
+        </Button>
+      </div>
+
+      <div className="flex gap-1 bg-muted/50 p-1 rounded-lg w-fit">
+        {tabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            className={cn(
+              "px-4 py-2 rounded-md text-sm font-medium transition-colors",
+              activeTab === tab.id
+                ? "bg-background shadow-sm text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+            data-testid={`tab-crm-${tab.id}`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === "config" && <AetherOneConfigTab />}
+      {activeTab === "contacts" && <ContactsTab />}
+      {activeTab === "history" && <SyncHistoryTab />}
+    </div>
+  );
+}
+
+export default function CrmIntegrationPage() {
+  const [selectedProvider, setSelectedProvider] = useState<string | null>(null);
+
+  const handleSelect = (id: string) => {
+    setSelectedProvider(id);
+  };
+
+  const handleBack = () => {
+    setSelectedProvider(null);
+  };
+
+  const selectedProviderData = CRM_PROVIDERS.find(p => p.id === selectedProvider);
 
   return (
     <AppLayout>
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-              <Building2 className="w-5 h-5 text-primary" />
+        {!selectedProvider && (
+          <>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Building2 className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold font-display" data-testid="text-crm-title">CRM Integration</h1>
+                <p className="text-muted-foreground text-sm">Connect your favorite CRM for seamless contact management</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-2xl font-bold font-display" data-testid="text-crm-title">CRM Integration</h1>
-              <p className="text-muted-foreground text-sm">Connect with CRMAether-One for seamless contact management</p>
-            </div>
-          </div>
-          <Button
-            onClick={() => bulkSyncMutation.mutate()}
-            disabled={bulkSyncMutation.isPending}
-            data-testid="button-bulk-sync"
-          >
-            {bulkSyncMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <RefreshCw className="w-4 h-4 mr-2" />}
-            Sync Now
-          </Button>
-        </div>
+            <ProviderSelectionGrid onSelect={handleSelect} />
+          </>
+        )}
 
-        <div className="flex gap-1 bg-muted/50 p-1 rounded-lg w-fit">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "px-4 py-2 rounded-md text-sm font-medium transition-colors",
-                activeTab === tab.id
-                  ? "bg-background shadow-sm text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-              data-testid={`tab-crm-${tab.id}`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+        {selectedProvider === "aether-one" && (
+          <AetherOneView onBack={handleBack} />
+        )}
 
-        {activeTab === "config" && <ConfigTab />}
-        {activeTab === "contacts" && <ContactsTab />}
-        {activeTab === "history" && <SyncHistoryTab />}
+        {selectedProvider && selectedProvider !== "aether-one" && selectedProviderData && (
+          <ComingSoonView provider={selectedProviderData} onBack={handleBack} />
+        )}
       </div>
     </AppLayout>
   );
