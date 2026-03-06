@@ -130,7 +130,7 @@ const userSchema = new Schema({
   firstName: String,
   lastName: String,
   profileImageUrl: String,
-  authProvider: { type: String, enum: ['email', 'google', 'microsoft', 'apple', 'replit'], default: 'email' },
+  authProvider: { type: String, enum: ['email', 'google', 'microsoft', 'apple'], default: 'email' },
   googleId: { type: String, sparse: true },
   microsoftId: { type: String, sparse: true },
   appleId: { type: String, sparse: true },

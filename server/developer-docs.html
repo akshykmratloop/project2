@@ -116,9 +116,9 @@ External Services (OpenAI, Meta, Twilio, etc.)</code></pre>
     <tr><td>Database</td><td>MongoDB Atlas via Mongoose</td></tr>
     <tr><td>Auth</td><td>Passport.js (Local + Google + Microsoft + Apple OAuth)</td></tr>
     <tr><td>Sessions</td><td>express-session + connect-mongo</td></tr>
-    <tr><td>AI</td><td>OpenAI API (via Replit AI Integrations)</td></tr>
+    <tr><td>AI</td><td>OpenAI API</td></tr>
     <tr><td>Flow Editor</td><td>React Flow (reactflow) + Dagre layout</td></tr>
-    <tr><td>File Storage</td><td>Replit Object Storage</td></tr>
+    <tr><td>File Storage</td><td>Cloud Object Storage</td></tr>
   </table>
 </div>
 
@@ -151,7 +151,7 @@ External Services (OpenAI, Meta, Twilio, etc.)</code></pre>
   &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">aiService.ts</span> <span class="comment">-- OpenAI integration + usage logging</span><br>
   &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">analyticsService.ts</span> <span class="comment">-- Aggregation queries for analytics</span><br>
   &nbsp;&nbsp;&nbsp;&nbsp;<span class="file">usageService.ts</span> <span class="comment">-- Tenant usage metering</span><br>
-  &nbsp;&nbsp;<span class="dir">replit_integrations/</span><br>
+  &nbsp;&nbsp;<span class="dir">integrations/</span><br>
   &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">auth/</span> <span class="comment">-- Passport setup, OAuth strategies, session config</span><br>
   &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">chat/</span> <span class="comment">-- AI chat conversations</span><br>
   &nbsp;&nbsp;&nbsp;&nbsp;<span class="dir">image/</span> <span class="comment">-- Image generation (DALL-E)</span><br>
@@ -328,7 +328,7 @@ External Services (OpenAI, Meta, Twilio, etc.)</code></pre>
 <div class="card">
   <table>
     <tr><th>Middleware</th><th>File</th><th>Purpose</th></tr>
-    <tr><td><code>isAuthenticated</code></td><td><code>server/replit_integrations/auth/index.js</code></td><td>Checks Passport session. Returns 401 if not logged in.</td></tr>
+    <tr><td><code>isAuthenticated</code></td><td><code>server/integrations/auth/index.js</code></td><td>Checks Passport session. Returns 401 if not logged in.</td></tr>
     <tr><td><code>tenantMiddleware</code></td><td><code>server/tenantMiddleware.js</code></td><td>Resolves <code>tenantId</code> from authenticated user and attaches to <code>req.tenantId</code>. Falls back to DB lookup if not on session.</td></tr>
     <tr><td><code>requireFeature(name)</code></td><td><code>server/featureMiddleware.ts</code></td><td>Higher-order middleware. Checks <code>FeatureFlag</code> collection. Returns 403 if feature not enabled for tenant.</td></tr>
     <tr><td><code>isSuperAdmin</code></td><td><code>server/routes.ts</code></td><td>Checks <code>req.user.role === 'SUPER_ADMIN'</code>. Returns 403 otherwise.</td></tr>
@@ -686,7 +686,7 @@ queryKey: [`/api/bots/${botId}/flows`]    // Bad - won't invalidate properly</co
     <tr><td><code>useFlows(botId)</code></td><td><code>hooks/use-flows.ts</code></td><td>Flow CRUD, folder management, reordering.</td></tr>
     <tr><td><code>useWhiteLabelData()</code></td><td><code>hooks/use-whitelabel.ts</code></td><td>Fetches partner branding and injects CSS variables at runtime.</td></tr>
     <tr><td><code>useAdminRole()</code></td><td><code>hooks/use-whitelabel.ts</code></td><td>Returns <code>{ isSuperAdmin, isPartnerAdmin }</code> based on user role.</td></tr>
-    <tr><td><code>useUpload()</code></td><td><code>hooks/use-upload.ts</code></td><td>File upload to Replit Object Storage. Returns signed URL.</td></tr>
+    <tr><td><code>useUpload()</code></td><td><code>hooks/use-upload.ts</code></td><td>File upload to Cloud Object Storage. Returns signed URL.</td></tr>
     <tr><td><code>useToast()</code></td><td><code>hooks/use-toast.ts</code></td><td>Toast notification system.</td></tr>
     <tr><td><code>useMobile()</code></td><td><code>hooks/use-mobile.tsx</code></td><td>Responsive breakpoint detection.</td></tr>
   </table>
@@ -906,7 +906,7 @@ bot.connectedIntegrations = ["openai", "zapier"]  // Array of connected service 
     <tr><th>Variable</th><th>Required</th><th>Purpose</th></tr>
     <tr><td><code>MONGODB_URI</code></td><td>Yes</td><td>MongoDB Atlas connection string</td></tr>
     <tr><td><code>SESSION_SECRET</code></td><td>Yes</td><td>Express session encryption key</td></tr>
-    <tr><td><code>AI_INTEGRATIONS_OPENAI_API_KEY</code></td><td>Yes</td><td>OpenAI API key (via Replit AI Integrations)</td></tr>
+    <tr><td><code>AI_INTEGRATIONS_OPENAI_API_KEY</code></td><td>Yes</td><td>OpenAI API key</td></tr>
     <tr><td><code>AI_INTEGRATIONS_OPENAI_BASE_URL</code></td><td>Yes</td><td>OpenAI API base URL</td></tr>
     <tr><td><code>GOOGLE_CLIENT_ID</code></td><td>No</td><td>Google OAuth client ID</td></tr>
     <tr><td><code>GOOGLE_CLIENT_SECRET</code></td><td>No</td><td>Google OAuth client secret</td></tr>

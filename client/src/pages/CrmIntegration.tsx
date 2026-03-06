@@ -372,7 +372,7 @@ function AetherOneConfigTab() {
             <Input
               value={crmAppUrl}
               onChange={(e) => setCrmAppUrl(e.target.value)}
-              placeholder="https://your-crm-app.replit.app"
+              placeholder="https://your-crm-app.example.com"
               data-testid="input-crm-url"
             />
             <p className="text-xs text-muted-foreground">The full URL of your CRMAether-One application</p>
