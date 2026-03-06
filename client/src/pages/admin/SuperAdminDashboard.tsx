@@ -18,7 +18,7 @@ import {
   Loader2, Shield, Users, Building2, Bot, GitBranch,
   Contact, Plus, Search, ExternalLink, Trash2, Eye,
   Crown, BarChart3, Settings, Palette, ArrowRight,
-  CheckCircle2, XCircle, Clock, AlertTriangle
+  CheckCircle2, XCircle, Clock, AlertTriangle, LogOut
 } from 'lucide-react';
 
 export default function SuperAdminDashboard() {
@@ -86,6 +86,17 @@ export default function SuperAdminDashboard() {
       toast({ title: 'Role updated' });
     },
     onError: (err) => toast({ title: 'Failed', description: err.message, variant: 'destructive' }),
+  });
+
+  const forceLogoutMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const res = await apiRequest('POST', `/api/admin/users/${userId}/force-logout`);
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      toast({ title: 'User logged out', description: `${data.sessionsDestroyed || 0} session(s) terminated` });
+    },
+    onError: (err: any) => toast({ title: 'Failed to force logout', description: err.message, variant: 'destructive' }),
   });
 
   if (roleLoading) {
@@ -482,6 +493,7 @@ export default function SuperAdminDashboard() {
                         <th className="text-left p-4 text-sm font-medium text-muted-foreground">User</th>
                         <th className="text-left p-4 text-sm font-medium text-muted-foreground">Email</th>
                         <th className="text-left p-4 text-sm font-medium text-muted-foreground">Role</th>
+                        <th className="text-left p-4 text-sm font-medium text-muted-foreground">Verification</th>
                         <th className="text-left p-4 text-sm font-medium text-muted-foreground">Bots</th>
                         <th className="text-left p-4 text-sm font-medium text-muted-foreground">Joined</th>
                         <th className="text-left p-4 text-sm font-medium text-muted-foreground">Actions</th>
@@ -518,14 +530,40 @@ export default function SuperAdminDashboard() {
                               </SelectContent>
                             </Select>
                           </td>
+                          <td className="p-4">
+                            <div className="flex flex-wrap gap-1">
+                              <Badge variant={customer.emailVerified ? 'default' : 'outline'} className="text-xs gap-1" data-testid={`badge-email-verified-${customer.id}`}>
+                                {customer.emailVerified ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />} Email
+                              </Badge>
+                              <Badge variant={customer.phoneVerified ? 'default' : 'outline'} className="text-xs gap-1" data-testid={`badge-phone-verified-${customer.id}`}>
+                                {customer.phoneVerified ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />} Phone
+                              </Badge>
+                              <Badge variant={customer.twoFactorEnabled ? 'default' : 'outline'} className="text-xs gap-1" data-testid={`badge-2fa-${customer.id}`}>
+                                {customer.twoFactorEnabled ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />} 2FA
+                              </Badge>
+                            </div>
+                          </td>
                           <td className="p-4 text-sm">{customer.botCount || 0}</td>
                           <td className="p-4 text-sm text-muted-foreground">
                             {customer.createdAt ? new Date(customer.createdAt).toLocaleDateString() : '-'}
                           </td>
                           <td className="p-4">
-                            <Button variant="ghost" size="sm" onClick={() => setViewUser(customer)} data-testid={`button-view-customer-${customer.id}`}>
-                              <Eye className="w-4 h-4" />
-                            </Button>
+                            <div className="flex items-center gap-1">
+                              <Button variant="ghost" size="sm" onClick={() => setViewUser(customer)} data-testid={`button-view-customer-${customer.id}`}>
+                                <Eye className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="text-destructive"
+                                onClick={() => forceLogoutMutation.mutate(customer.id)}
+                                disabled={forceLogoutMutation.isPending || customer.id === user?.id}
+                                title="Force logout this user"
+                                data-testid={`button-force-logout-${customer.id}`}
+                              >
+                                <LogOut className="w-4 h-4" />
+                              </Button>
+                            </div>
                           </td>
                         </tr>
                       ))}
@@ -588,12 +626,41 @@ export default function SuperAdminDashboard() {
                 </div>
                 <div className="bg-muted/50 rounded-lg p-3">
                   <div className="text-xs text-muted-foreground mb-1">Email Verified</div>
-                  <div className="font-medium">{viewUser.emailVerified ? 'Yes' : 'No'}</div>
+                  <Badge variant={viewUser.emailVerified ? 'default' : 'outline'} className="gap-1">
+                    {viewUser.emailVerified ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                    {viewUser.emailVerified ? 'Verified' : 'Not Verified'}
+                  </Badge>
+                </div>
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Phone Verified</div>
+                  <Badge variant={viewUser.phoneVerified ? 'default' : 'outline'} className="gap-1">
+                    {viewUser.phoneVerified ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                    {viewUser.phoneVerified ? 'Verified' : 'Not Verified'}
+                  </Badge>
+                </div>
+                <div className="bg-muted/50 rounded-lg p-3">
+                  <div className="text-xs text-muted-foreground mb-1">Two-Factor Auth (Google Authenticator)</div>
+                  <Badge variant={viewUser.twoFactorEnabled ? 'default' : 'outline'} className="gap-1">
+                    {viewUser.twoFactorEnabled ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />}
+                    {viewUser.twoFactorEnabled ? 'Enabled' : 'Not Enabled'}
+                  </Badge>
                 </div>
                 <div className="bg-muted/50 rounded-lg p-3">
                   <div className="text-xs text-muted-foreground mb-1">Tenant ID</div>
                   <div className="font-medium text-xs truncate">{viewUser.tenantId || '-'}</div>
                 </div>
+              </div>
+              <div className="pt-2 border-t">
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="w-full gap-2"
+                  onClick={() => forceLogoutMutation.mutate(viewUser.id, { onSuccess: () => setViewUser(null) })}
+                  disabled={forceLogoutMutation.isPending || viewUser.id === user?.id}
+                  data-testid="button-force-logout-detail"
+                >
+                  <LogOut className="w-4 h-4" /> Force Logout User
+                </Button>
               </div>
             </div>
           )}

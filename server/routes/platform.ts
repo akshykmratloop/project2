@@ -1,5 +1,6 @@
 import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tenant, Conversation, Message, LoginActivity, AuditLog, SystemSettings } from "@shared/schema.js";
 import { getAnalytics } from "../services/analyticsService.ts";
+import mongoose from "mongoose";
 
 function isSystemAdmin(req, res, next) {
   if (!req.user || req.user.role !== 'SYSTEM_ADMIN') {
@@ -118,7 +119,7 @@ export async function registerPlatformRoutes(app, isAuthenticated) {
       }
       const total = await User.countDocuments(query);
       const users = await User.find(query)
-        .select('-passwordHash -resetToken -resetTokenExpiry')
+        .select('-passwordHash -resetToken -resetTokenExpiry -twoFactorSecret -twoFactorBackupCodes -emailVerificationCode -emailVerificationExpiry -phoneVerificationCode -phoneVerificationExpiry')
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit);
@@ -131,7 +132,7 @@ export async function registerPlatformRoutes(app, isAuthenticated) {
   app.get('/api/system-admin/users/:userId', isAuthenticated, isSystemAdmin, async (req, res) => {
     try {
       const user = await User.findOne({ id: req.params.userId })
-        .select('-passwordHash -resetToken -resetTokenExpiry');
+        .select('-passwordHash -resetToken -resetTokenExpiry -twoFactorSecret -twoFactorBackupCodes -emailVerificationCode -emailVerificationExpiry -phoneVerificationCode -phoneVerificationExpiry');
       if (!user) return res.status(404).json({ message: 'User not found' });
       const recentLogins = await LoginActivity.find({ userId: req.params.userId })
         .sort({ createdAt: -1 })
@@ -206,6 +207,54 @@ export async function registerPlatformRoutes(app, isAuthenticated) {
         ipAddress: req.headers['x-forwarded-for'] || req.ip
       });
       res.json(user);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post('/api/system-admin/users/:userId/force-logout', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const targetUser = await User.findOne({ id: req.params.userId });
+      if (!targetUser) return res.status(404).json({ message: 'User not found' });
+      const escapedUserId = req.params.userId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const sessionsCollection = mongoose.connection.db.collection('sessions');
+      const result = await sessionsCollection.deleteMany({
+        session: { $regex: `"passport":\\{"user":"${escapedUserId}"\\}` }
+      });
+      await AuditLog.create({
+        userId: req.user.id,
+        email: req.user.email,
+        action: 'USER_FORCE_LOGOUT',
+        targetType: 'user',
+        targetId: req.params.userId,
+        details: { sessionsDestroyed: result.deletedCount, targetEmail: targetUser.email },
+        ipAddress: req.headers['x-forwarded-for'] || req.ip
+      });
+      res.json({ message: 'User has been logged out', sessionsDestroyed: result.deletedCount });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.post('/api/admin/users/:userId/force-logout', isAuthenticated, isSuperAdmin, async (req, res) => {
+    try {
+      const targetUser = await User.findOne({ id: req.params.userId });
+      if (!targetUser) return res.status(404).json({ message: 'User not found' });
+      const escapedUserId = req.params.userId.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const sessionsCollection = mongoose.connection.db.collection('sessions');
+      const result = await sessionsCollection.deleteMany({
+        session: { $regex: `"passport":\\{"user":"${escapedUserId}"\\}` }
+      });
+      await AuditLog.create({
+        userId: req.user.id,
+        email: req.user.email,
+        action: 'USER_FORCE_LOGOUT',
+        targetType: 'user',
+        targetId: req.params.userId,
+        details: { sessionsDestroyed: result.deletedCount, targetEmail: targetUser.email },
+        ipAddress: req.headers['x-forwarded-for'] || req.ip
+      });
+      res.json({ message: 'User has been logged out', sessionsDestroyed: result.deletedCount });
     } catch (err) {
       res.status(500).json({ message: err.message });
     }
@@ -457,7 +506,7 @@ export async function registerPlatformRoutes(app, isAuthenticated) {
       }
       const total = await User.countDocuments(query);
       const users = await User.find(query)
-        .select('-passwordHash -resetToken')
+        .select('-passwordHash -resetToken -resetTokenExpiry -twoFactorSecret -twoFactorBackupCodes -emailVerificationCode -emailVerificationExpiry -phoneVerificationCode -phoneVerificationExpiry')
         .sort({ createdAt: -1 })
         .skip((page - 1) * limit)
         .limit(limit);

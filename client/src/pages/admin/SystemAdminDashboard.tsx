@@ -18,7 +18,7 @@ import {
   Search, Crown, BarChart3, CheckCircle2, XCircle,
   AlertTriangle, Clock, Globe, Monitor, FileText,
   ChevronLeft, ChevronRight, ShieldAlert, Ban, UserCheck,
-  Settings, Mail, Phone, Smartphone
+  Settings, Mail, Phone, Smartphone, LogOut
 } from 'lucide-react';
 
 export default function SystemAdminDashboard() {
@@ -113,6 +113,18 @@ export default function SystemAdminDashboard() {
       toast({ title: 'User status updated' });
     },
     onError: (err: any) => toast({ title: 'Failed', description: err.message, variant: 'destructive' }),
+  });
+
+  const forceLogoutMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const res = await apiRequest('POST', `/api/system-admin/users/${userId}/force-logout`);
+      return res.json();
+    },
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/system-admin/audit-log'] });
+      toast({ title: 'User logged out', description: `${data.sessionsDestroyed || 0} session(s) terminated` });
+    },
+    onError: (err: any) => toast({ title: 'Failed to force logout', description: err.message, variant: 'destructive' }),
   });
 
   const changeTenantStatusMutation = useMutation({
@@ -403,6 +415,7 @@ export default function SystemAdminDashboard() {
                           <tr className="border-b text-left">
                             <th className="p-3 text-xs font-medium text-muted-foreground uppercase">User</th>
                             <th className="p-3 text-xs font-medium text-muted-foreground uppercase">Role</th>
+                            <th className="p-3 text-xs font-medium text-muted-foreground uppercase">Verification</th>
                             <th className="p-3 text-xs font-medium text-muted-foreground uppercase">Tenant</th>
                             <th className="p-3 text-xs font-medium text-muted-foreground uppercase">Status</th>
                             <th className="p-3 text-xs font-medium text-muted-foreground uppercase">Actions</th>
@@ -417,6 +430,19 @@ export default function SystemAdminDashboard() {
                               </td>
                               <td className="p-3">
                                 <Badge variant={roleBadgeVariant(u.role)} data-testid={`badge-role-${u.id || u._id}`}>{u.role || 'user'}</Badge>
+                              </td>
+                              <td className="p-3">
+                                <div className="flex flex-wrap gap-1">
+                                  <Badge variant={u.emailVerified ? 'default' : 'outline'} className="text-xs gap-1" data-testid={`badge-email-verified-${u.id || u._id}`}>
+                                    {u.emailVerified ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />} Email
+                                  </Badge>
+                                  <Badge variant={u.phoneVerified ? 'default' : 'outline'} className="text-xs gap-1" data-testid={`badge-phone-verified-${u.id || u._id}`}>
+                                    {u.phoneVerified ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />} Phone
+                                  </Badge>
+                                  <Badge variant={u.twoFactorEnabled ? 'default' : 'outline'} className="text-xs gap-1" data-testid={`badge-2fa-${u.id || u._id}`}>
+                                    {u.twoFactorEnabled ? <CheckCircle2 className="w-3 h-3" /> : <XCircle className="w-3 h-3" />} 2FA
+                                  </Badge>
+                                </div>
                               </td>
                               <td className="p-3">
                                 <span className="text-sm text-muted-foreground">{u.tenantId || '-'}</span>
@@ -468,13 +494,24 @@ export default function SystemAdminDashboard() {
                                       <Ban className="w-4 h-4 mr-1" /> Suspend
                                     </Button>
                                   )}
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-orange-600 dark:text-orange-400"
+                                    onClick={() => forceLogoutMutation.mutate(u.id)}
+                                    disabled={forceLogoutMutation.isPending || u.id === user?.id}
+                                    title="Force logout this user"
+                                    data-testid={`button-force-logout-${u.id || u._id}`}
+                                  >
+                                    <LogOut className="w-4 h-4 mr-1" /> Logout
+                                  </Button>
                                 </div>
                               </td>
                             </tr>
                           ))}
                           {(!usersData?.users || usersData.users.length === 0) && (
                             <tr>
-                              <td colSpan={5} className="p-8 text-center text-muted-foreground">No users found</td>
+                              <td colSpan={6} className="p-8 text-center text-muted-foreground">No users found</td>
                             </tr>
                           )}
                         </tbody>

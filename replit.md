@@ -99,6 +99,7 @@ The first SYSTEM_ADMIN is created via `POST /api/system-admin/seed`. This endpoi
 - `GET /api/system-admin/users/:userId` — user detail + recent logins
 - `PATCH /api/system-admin/users/:userId/role` — change user role + audit log
 - `PATCH /api/system-admin/users/:userId/status` — suspend/activate user + audit log
+- `POST /api/system-admin/users/:userId/force-logout` — destroy all user sessions + audit log
 - `GET /api/system-admin/tenants` — all tenants with user/bot/flow counts
 - `PATCH /api/system-admin/tenants/:tenantId/status` — suspend/activate tenant + audit log
 - `GET /api/system-admin/login-activity` — paginated login history with filters
@@ -106,9 +107,16 @@ The first SYSTEM_ADMIN is created via `POST /api/system-admin/seed`. This endpoi
 
 **UI Location:** Sidebar > "System Admin" link (visible only to SYSTEM_ADMIN role), route: `/system-admin`
 - 6 tabs: Overview, Users, Tenants, Login Activity, Audit Log, Settings
-- KPI cards, searchable/filterable tables, role change actions, suspend/activate toggles
+- KPI cards, searchable/filterable tables, role change actions, suspend/activate toggles, force-logout buttons
+- User tables show verification status badges (Email, Phone, 2FA) for each user
 - Login activity shows IP addresses, user agents, timestamps, success/failure status
 - Settings tab: toggle switches for Email Verification, Phone Verification, Two-Factor Authentication
+
+**Super Admin Dashboard:**
+- Direct Customers table shows verification status (Email, Phone, 2FA badges) per user
+- Force-logout button per user (destroys all active sessions)
+- User details dialog shows full verification status + force-logout action
+- Route: `POST /api/admin/users/:userId/force-logout` (protected by `isSuperAdmin`)
 
 ## User Verification & 2FA
 
