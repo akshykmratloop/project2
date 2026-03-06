@@ -6,6 +6,9 @@ function isSystemAdmin(req, res, next) {
   if (!req.user || req.user.role !== 'SYSTEM_ADMIN') {
     return res.status(403).json({ message: 'System admin access required' });
   }
+  if (req.session.isImpersonating) {
+    return res.status(403).json({ message: 'Admin actions are not allowed while impersonating a user' });
+  }
   next();
 }
 
@@ -13,12 +16,18 @@ function isSuperAdmin(req, res, next) {
   if (!req.user || !['SYSTEM_ADMIN', 'SUPER_ADMIN'].includes(req.user.role)) {
     return res.status(403).json({ message: 'Super admin access required' });
   }
+  if (req.session.isImpersonating) {
+    return res.status(403).json({ message: 'Admin actions are not allowed while impersonating a user' });
+  }
   next();
 }
 
 function isAdmin(req, res, next) {
   if (!req.user || !['SYSTEM_ADMIN', 'SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN'].includes(req.user.role)) {
     return res.status(403).json({ message: 'Admin access required' });
+  }
+  if (req.session.isImpersonating) {
+    return res.status(403).json({ message: 'Admin actions are not allowed while impersonating a user' });
   }
   next();
 }

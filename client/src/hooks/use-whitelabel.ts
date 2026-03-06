@@ -128,12 +128,15 @@ export function useAdminRole() {
     enabled: !!user,
   });
 
+  const isImpersonating = !!(user as any)?.isImpersonating;
+
   return {
     role: data?.role || 'ADMIN',
     partnerId: data?.partnerId || null,
-    isSystemAdmin: data?.role === 'SYSTEM_ADMIN',
-    isSuperAdmin: data?.role === 'SUPER_ADMIN' || data?.role === 'SYSTEM_ADMIN',
-    isPartnerAdmin: data?.role === 'TENANT_OWNER',
+    isSystemAdmin: !isImpersonating && data?.role === 'SYSTEM_ADMIN',
+    isSuperAdmin: !isImpersonating && (data?.role === 'SUPER_ADMIN' || data?.role === 'SYSTEM_ADMIN'),
+    isPartnerAdmin: !isImpersonating && data?.role === 'TENANT_OWNER',
+    isImpersonating,
     isLoading
   };
 }
