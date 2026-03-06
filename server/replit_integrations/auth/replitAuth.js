@@ -6,7 +6,8 @@ import crypto from "crypto";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as MicrosoftStrategy } from "passport-microsoft";
 import AppleStrategy from "passport-apple";
-import { User, LoginActivity } from "../../../shared/schema.ts";
+import { User, LoginActivity, SystemSettings } from "../../../shared/schema.ts";
+import { generateOTP, sendVerificationEmail } from "../../services/emailService.ts";
 
 function getClientIp(req) {
   return req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || req.connection?.remoteAddress || 'unknown';
@@ -288,7 +289,7 @@ export async function setupAuth(app) {
         emailVerified: false,
       };
 
-      req.login(userObj, (err) => {
+      req.login(userObj, async (err) => {
         if (err) return res.status(500).json({ message: "Login failed after registration" });
         trackLogin({
           userId: user.id,
@@ -300,6 +301,21 @@ export async function setupAuth(app) {
           tenantId: user.tenantId?.toString(),
           role: user.role,
         });
+
+        try {
+          const emailVerifSetting = await SystemSettings.findOne({ key: 'emailVerificationEnabled' });
+          if (emailVerifSetting && emailVerifSetting.value === true) {
+            const code = generateOTP();
+            const expiry = new Date(Date.now() + 10 * 60 * 1000);
+            user.emailVerificationCode = code;
+            user.emailVerificationExpiry = expiry;
+            await user.save();
+            await sendVerificationEmail(user.email, code);
+          }
+        } catch (verifyErr) {
+          console.error('Failed to send verification email after registration:', verifyErr);
+        }
+
         res.status(201).json(userObj);
       });
     } catch (err) {
@@ -346,6 +362,25 @@ export async function setupAuth(app) {
         return res.status(401).json({ message: "Invalid email or password" });
       }
 
+      if (user.twoFactorEnabled && user.twoFactorSecret) {
+        const challengeToken = crypto.randomBytes(32).toString('hex');
+        req.session.twoFAChallenge = {
+          userId: user.id,
+          token: challengeToken,
+          expiresAt: Date.now() + 5 * 60 * 1000,
+        };
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress,
+          userAgent,
+          status: 'pending_2fa',
+          tenantId: user.tenantId?.toString(),
+          role: user.role,
+        });
+        return res.status(200).json({ requires2FA: true, userId: user.id, challengeToken });
+      }
+
       const userObj = {
         id: user.id,
         email: user.email,
@@ -354,6 +389,7 @@ export async function setupAuth(app) {
         profileImageUrl: user.profileImageUrl,
         authProvider: user.authProvider || 'email',
         emailVerified: user.emailVerified || false,
+        twoFactorEnabled: user.twoFactorEnabled || false,
       };
 
       req.login(userObj, (err) => {
@@ -405,6 +441,25 @@ export async function setupAuth(app) {
         });
         return res.redirect("/login?error=google_failed");
       }
+      const fullUser = await User.findOne({ id: user.id });
+      if (fullUser?.twoFactorEnabled && fullUser?.twoFactorSecret) {
+        const challengeToken = crypto.randomBytes(32).toString('hex');
+        req.session.twoFAChallenge = {
+          userId: user.id,
+          token: challengeToken,
+          expiresAt: Date.now() + 5 * 60 * 1000,
+        };
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress,
+          userAgent,
+          status: 'pending_2fa',
+          tenantId: fullUser?.tenantId?.toString(),
+          role: fullUser?.role,
+        });
+        return res.redirect(`/login?requires2fa=true&userId=${encodeURIComponent(user.id)}&challenge=${encodeURIComponent(challengeToken)}`);
+      }
       req.login(user, async (loginErr) => {
         if (loginErr) {
           trackLogin({
@@ -417,7 +472,6 @@ export async function setupAuth(app) {
           });
           return res.redirect("/login?error=google_failed");
         }
-        const fullUser = await User.findOne({ id: user.id });
         trackLogin({
           userId: user.id,
           email: user.email,
@@ -454,6 +508,25 @@ export async function setupAuth(app) {
         });
         return res.redirect("/login?error=microsoft_failed");
       }
+      const fullUser = await User.findOne({ id: user.id });
+      if (fullUser?.twoFactorEnabled && fullUser?.twoFactorSecret) {
+        const challengeToken = crypto.randomBytes(32).toString('hex');
+        req.session.twoFAChallenge = {
+          userId: user.id,
+          token: challengeToken,
+          expiresAt: Date.now() + 5 * 60 * 1000,
+        };
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress,
+          userAgent,
+          status: 'pending_2fa',
+          tenantId: fullUser?.tenantId?.toString(),
+          role: fullUser?.role,
+        });
+        return res.redirect(`/login?requires2fa=true&userId=${encodeURIComponent(user.id)}&challenge=${encodeURIComponent(challengeToken)}`);
+      }
       req.login(user, async (loginErr) => {
         if (loginErr) {
           trackLogin({
@@ -466,7 +539,6 @@ export async function setupAuth(app) {
           });
           return res.redirect("/login?error=microsoft_failed");
         }
-        const fullUser = await User.findOne({ id: user.id });
         trackLogin({
           userId: user.id,
           email: user.email,
@@ -503,6 +575,25 @@ export async function setupAuth(app) {
         });
         return res.redirect("/login?error=apple_failed");
       }
+      const fullUser = await User.findOne({ id: user.id });
+      if (fullUser?.twoFactorEnabled && fullUser?.twoFactorSecret) {
+        const challengeToken = crypto.randomBytes(32).toString('hex');
+        req.session.twoFAChallenge = {
+          userId: user.id,
+          token: challengeToken,
+          expiresAt: Date.now() + 5 * 60 * 1000,
+        };
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress,
+          userAgent,
+          status: 'pending_2fa',
+          tenantId: fullUser?.tenantId?.toString(),
+          role: fullUser?.role,
+        });
+        return res.redirect(`/login?requires2fa=true&userId=${encodeURIComponent(user.id)}&challenge=${encodeURIComponent(challengeToken)}`);
+      }
       req.login(user, async (loginErr) => {
         if (loginErr) {
           trackLogin({
@@ -515,7 +606,6 @@ export async function setupAuth(app) {
           });
           return res.redirect("/login?error=apple_failed");
         }
-        const fullUser = await User.findOne({ id: user.id });
         trackLogin({
           userId: user.id,
           email: user.email,

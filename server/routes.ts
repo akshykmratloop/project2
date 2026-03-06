@@ -5,10 +5,11 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { registerChatRoutes } from "./replit_integrations/chat/index.js";
 import { registerImageRoutes } from "./replit_integrations/image/index.js";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage/index.js";
-import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tag, TagAssignment, CustomFieldDefinition, CustomFieldValue, Conversation, Message, Broadcast, DashboardWidget } from "@shared/schema.js";
+import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tag, TagAssignment, CustomFieldDefinition, CustomFieldValue, Conversation, Message, Broadcast, DashboardWidget, SystemSettings } from "@shared/schema.js";
 import { tenantMiddleware } from "./tenantMiddleware.js";
 import { requireFeature } from "./featureMiddleware.ts";
 import { registerPlatformRoutes } from "./routes/platform.ts";
+import { generateOTP, sendVerificationEmail, sendPhoneVerificationSMS } from "./services/emailService.ts";
 
 function isSuperAdmin(req, res, next) {
   if (!req.user || req.user.role !== 'SUPER_ADMIN') {
@@ -63,6 +64,131 @@ export async function registerRoutes(httpServer, app) {
   registerChatRoutes(app);
   registerImageRoutes(app);
   registerObjectStorageRoutes(app);
+
+  app.post('/api/auth/send-email-verification', isAuthenticated, async (req, res) => {
+    try {
+      const emailVerifSetting = await SystemSettings.findOne({ key: 'emailVerificationEnabled' });
+      if (emailVerifSetting && emailVerifSetting.value === false) {
+        return res.status(400).json({ message: 'Email verification is currently disabled' });
+      }
+
+      const user = await User.findOne({ id: req.user.id });
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      if (!user.email) return res.status(400).json({ message: 'No email address on account' });
+      if (user.emailVerified) return res.status(400).json({ message: 'Email is already verified' });
+
+      const code = generateOTP();
+      const expiry = new Date(Date.now() + 10 * 60 * 1000);
+
+      user.emailVerificationCode = code;
+      user.emailVerificationExpiry = expiry;
+      await user.save();
+
+      await sendVerificationEmail(user.email, code);
+      res.json({ message: 'Verification code sent to your email' });
+    } catch (err) {
+      console.error('Send email verification error:', err);
+      res.status(500).json({ message: 'Failed to send verification code' });
+    }
+  });
+
+  app.post('/api/auth/verify-email', isAuthenticated, async (req, res) => {
+    try {
+      const { code } = req.body;
+      if (!code) return res.status(400).json({ message: 'Verification code is required' });
+
+      const user = await User.findOne({ id: req.user.id });
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      if (user.emailVerified) return res.status(400).json({ message: 'Email is already verified' });
+
+      if (!user.emailVerificationCode || !user.emailVerificationExpiry) {
+        return res.status(400).json({ message: 'No verification code pending. Please request a new one.' });
+      }
+
+      if (new Date() > user.emailVerificationExpiry) {
+        return res.status(400).json({ message: 'Verification code has expired. Please request a new one.' });
+      }
+
+      if (user.emailVerificationCode !== code) {
+        return res.status(400).json({ message: 'Invalid verification code' });
+      }
+
+      user.emailVerified = true;
+      user.emailVerificationCode = undefined;
+      user.emailVerificationExpiry = undefined;
+      user.updatedAt = new Date();
+      await user.save();
+
+      res.json({ message: 'Email verified successfully' });
+    } catch (err) {
+      console.error('Verify email error:', err);
+      res.status(500).json({ message: 'Failed to verify email' });
+    }
+  });
+
+  app.post('/api/auth/send-phone-verification', isAuthenticated, async (req, res) => {
+    try {
+      const phoneVerifSetting = await SystemSettings.findOne({ key: 'phoneVerificationEnabled' });
+      if (phoneVerifSetting && phoneVerifSetting.value === false) {
+        return res.status(400).json({ message: 'Phone verification is currently disabled' });
+      }
+
+      const { phone } = req.body;
+      if (!phone) return res.status(400).json({ message: 'Phone number is required' });
+
+      const user = await User.findOne({ id: req.user.id });
+      if (!user) return res.status(404).json({ message: 'User not found' });
+
+      const code = generateOTP();
+      const expiry = new Date(Date.now() + 10 * 60 * 1000);
+
+      user.phone = phone;
+      user.phoneVerificationCode = code;
+      user.phoneVerificationExpiry = expiry;
+      user.phoneVerified = false;
+      await user.save();
+
+      await sendPhoneVerificationSMS(phone, code);
+      res.json({ message: 'Verification code sent to your phone' });
+    } catch (err) {
+      console.error('Send phone verification error:', err);
+      res.status(500).json({ message: 'Failed to send verification code' });
+    }
+  });
+
+  app.post('/api/auth/verify-phone', isAuthenticated, async (req, res) => {
+    try {
+      const { code } = req.body;
+      if (!code) return res.status(400).json({ message: 'Verification code is required' });
+
+      const user = await User.findOne({ id: req.user.id });
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      if (user.phoneVerified) return res.status(400).json({ message: 'Phone is already verified' });
+
+      if (!user.phoneVerificationCode || !user.phoneVerificationExpiry) {
+        return res.status(400).json({ message: 'No verification code pending. Please request a new one.' });
+      }
+
+      if (new Date() > user.phoneVerificationExpiry) {
+        return res.status(400).json({ message: 'Verification code has expired. Please request a new one.' });
+      }
+
+      if (user.phoneVerificationCode !== code) {
+        return res.status(400).json({ message: 'Invalid verification code' });
+      }
+
+      user.phoneVerified = true;
+      user.phoneVerificationCode = undefined;
+      user.phoneVerificationExpiry = undefined;
+      user.updatedAt = new Date();
+      await user.save();
+
+      res.json({ message: 'Phone verified successfully' });
+    } catch (err) {
+      console.error('Verify phone error:', err);
+      res.status(500).json({ message: 'Failed to verify phone' });
+    }
+  });
 
   // Bot Routes
   app.get(api.bots.list.path, isAuthenticated, tenantMiddleware, async (req, res) => {
@@ -2620,7 +2746,7 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
-  registerPlatformRoutes(app, isAuthenticated);
+  await registerPlatformRoutes(app, isAuthenticated);
 
   return httpServer;
 }

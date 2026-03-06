@@ -105,6 +105,64 @@ The first SYSTEM_ADMIN is created via `POST /api/system-admin/seed`. This endpoi
 - `GET /api/system-admin/audit-log` — paginated audit log with filters
 
 **UI Location:** Sidebar > "System Admin" link (visible only to SYSTEM_ADMIN role), route: `/system-admin`
-- 5 tabs: Overview, Users, Tenants, Login Activity, Audit Log
+- 6 tabs: Overview, Users, Tenants, Login Activity, Audit Log, Settings
 - KPI cards, searchable/filterable tables, role change actions, suspend/activate toggles
 - Login activity shows IP addresses, user agents, timestamps, success/failure status
+- Settings tab: toggle switches for Email Verification, Phone Verification, Two-Factor Authentication
+
+## User Verification & 2FA
+
+**Models:**
+- `SystemSettings`: Key-value store for platform-wide settings (key, value, updatedBy, updatedAt). Singleton per setting key.
+
+**User Model Fields (verification-related):**
+- `phone` (String) — user's phone number
+- `phoneVerified` (Boolean, default: false)
+- `emailVerified` (Boolean, default: false) — pre-existing field
+- `emailVerificationCode` / `emailVerificationExpiry` — 6-digit OTP + 10-min expiry
+- `phoneVerificationCode` / `phoneVerificationExpiry` — 6-digit OTP + 10-min expiry
+- `twoFactorEnabled` (Boolean, default: false)
+- `twoFactorSecret` (String) — TOTP secret for authenticator apps
+- `twoFactorBackupCodes` ([String]) — 10 recovery codes, single-use
+
+**System Settings Keys:**
+- `emailVerificationEnabled` (default: false) — controls email OTP verification
+- `phoneVerificationEnabled` (default: false) — controls phone OTP verification
+- `twoFactorEnabled` (default: false) — controls TOTP 2FA availability
+
+**Email Verification Flow:**
+1. User clicks "Send Verification Code" on Profile page
+2. Backend generates 6-digit OTP, stores with 10-min expiry, sends via SMTP (or logs to console if no SMTP configured)
+3. User enters code on Profile page, backend verifies and sets emailVerified=true
+
+**Phone Verification Flow:**
+Same as email but for phone number. Currently logs OTP to console (SMS gateway placeholder).
+
+**2FA (TOTP) Flow:**
+1. User clicks "Enable 2FA" on Profile page
+2. Backend generates TOTP secret, returns otpauth:// URI
+3. Profile page displays QR code (via external QR API) for scanning with Google Authenticator/Authy
+4. User enters 6-digit code from authenticator app to confirm setup
+5. Backend generates 10 backup recovery codes (single-use)
+6. On login, if 2FA enabled: server returns `{ requires2FA: true, userId }` instead of completing login
+7. Login page shows OTP input; user enters code from authenticator or backup code
+8. Backend verifies and completes login via `req.login()`
+
+**Verification API Routes:**
+- `POST /api/auth/send-email-verification` — send 6-digit email OTP (auth required)
+- `POST /api/auth/verify-email` — verify email OTP code (auth required)
+- `POST /api/auth/send-phone-verification` — send 6-digit phone OTP (auth required)
+- `POST /api/auth/verify-phone` — verify phone OTP code (auth required)
+- `POST /api/auth/2fa/setup` — generate TOTP secret + QR URI (auth required)
+- `POST /api/auth/2fa/verify-setup` — confirm 2FA setup with TOTP token (auth required)
+- `POST /api/auth/2fa/disable` — disable 2FA (requires password, auth required)
+- `POST /api/auth/2fa/verify` — verify TOTP during login (no auth, uses userId)
+- `GET /api/auth/settings` — which verification methods are enabled (auth required)
+- `GET /api/system-admin/settings` — all system settings (system admin only)
+- `PATCH /api/system-admin/settings` — update a setting (system admin only, creates audit log)
+
+**Email Service:** `server/services/emailService.ts`
+- Uses nodemailer with SMTP config via env vars: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`
+- Falls back to console logging if SMTP not configured (development mode)
+
+**Dependencies:** `otplib` (TOTP), `qrcode` (QR generation), `nodemailer` (email sending)

@@ -12,11 +12,13 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Switch } from '@/components/ui/switch';
 import {
   Loader2, Shield, Users, Building2, Activity,
   Search, Crown, BarChart3, CheckCircle2, XCircle,
   AlertTriangle, Clock, Globe, Monitor, FileText,
-  ChevronLeft, ChevronRight, ShieldAlert, Ban, UserCheck
+  ChevronLeft, ChevronRight, ShieldAlert, Ban, UserCheck,
+  Settings, Mail, Phone, Smartphone
 } from 'lucide-react';
 
 export default function SystemAdminDashboard() {
@@ -61,6 +63,21 @@ export default function SystemAdminDashboard() {
   const { data: auditData, isLoading: auditLoading } = useQuery<any>({
     queryKey: ['/api/system-admin/audit-log', `?page=${auditPage}&search=${auditSearch}&action=${auditActionFilter}`],
     enabled: isSystemAdmin && activeTab === 'audit-log',
+  });
+
+  const { data: settingsData, isLoading: settingsLoading } = useQuery<any>({
+    queryKey: ['/api/system-admin/settings'],
+    enabled: isSystemAdmin && activeTab === 'settings',
+  });
+
+  const updateSettingMutation = useMutation({
+    mutationFn: ({ key, value }: { key: string; value: boolean }) =>
+      apiRequest('PATCH', '/api/system-admin/settings', { key, value }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/system-admin/settings'] });
+      toast({ title: 'Setting updated' });
+    },
+    onError: (err: any) => toast({ title: 'Error', description: err.message, variant: 'destructive' }),
   });
 
   const seedMutation = useMutation({
@@ -218,6 +235,9 @@ export default function SystemAdminDashboard() {
             </TabsTrigger>
             <TabsTrigger value="audit-log" className="gap-2" data-testid="tab-audit-log">
               <FileText className="w-4 h-4" /> Audit Log
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="gap-2" data-testid="tab-settings">
+              <Settings className="w-4 h-4" /> Settings
             </TabsTrigger>
           </TabsList>
 
@@ -718,6 +738,78 @@ export default function SystemAdminDashboard() {
                 </Card>
                 <Pagination page={auditPage} pages={auditData?.pages || 1} setPage={setAuditPage} testIdPrefix="audit-page" />
               </>
+            )}
+          </TabsContent>
+
+          <TabsContent value="settings" className="mt-6 space-y-6">
+            {settingsLoading ? (
+              <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
+            ) : (
+              <div className="space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-lg">
+                      <Settings className="w-5 h-5" />
+                      Verification & Security Settings
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
+                          <Mail className="w-5 h-5 text-blue-600" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm" data-testid="text-email-verification-label">Email Verification</p>
+                          <p className="text-xs text-muted-foreground">When enabled, users must verify their email address with a 6-digit code sent to their inbox.</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={settingsData?.emailVerificationEnabled || false}
+                        onCheckedChange={(checked) => updateSettingMutation.mutate({ key: 'emailVerificationEnabled', value: checked })}
+                        disabled={updateSettingMutation.isPending}
+                        data-testid="switch-email-verification"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
+                          <Phone className="w-5 h-5 text-green-600" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm" data-testid="text-phone-verification-label">Phone Verification</p>
+                          <p className="text-xs text-muted-foreground">When enabled, users can verify their phone number via SMS. Requires SMS gateway configuration.</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={settingsData?.phoneVerificationEnabled || false}
+                        onCheckedChange={(checked) => updateSettingMutation.mutate({ key: 'phoneVerificationEnabled', value: checked })}
+                        disabled={updateSettingMutation.isPending}
+                        data-testid="switch-phone-verification"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between p-4 border rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
+                          <Smartphone className="w-5 h-5 text-purple-600" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-sm" data-testid="text-2fa-label">Two-Factor Authentication (2FA)</p>
+                          <p className="text-xs text-muted-foreground">When enabled, users can set up TOTP-based 2FA using an authenticator app like Google Authenticator.</p>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={settingsData?.twoFactorEnabled || false}
+                        onCheckedChange={(checked) => updateSettingMutation.mutate({ key: 'twoFactorEnabled', value: checked })}
+                        disabled={updateSettingMutation.isPending}
+                        data-testid="switch-2fa"
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             )}
           </TabsContent>
         </Tabs>

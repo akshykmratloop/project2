@@ -7,10 +7,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { MessageSquare, Eye, EyeOff, Mail, Lock, User, ArrowLeft, Loader2, Monitor } from 'lucide-react';
+import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
+import { MessageSquare, Eye, EyeOff, Mail, Lock, User, ArrowLeft, Loader2, Monitor, ShieldCheck } from 'lucide-react';
 import { SiGoogle, SiApple } from 'react-icons/si';
 
-type AuthMode = 'login' | 'register' | 'forgot-password' | 'reset-password';
+type AuthMode = 'login' | 'register' | 'forgot-password' | 'reset-password' | '2fa';
 
 function PasswordField({
   id,
@@ -124,6 +125,9 @@ export default function AuthPage() {
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [showNewPassword, setShowNewPassword] = useState(false);
+  const [twoFAUserId, setTwoFAUserId] = useState('');
+  const [twoFAChallengeToken, setTwoFAChallengeToken] = useState('');
+  const [twoFAToken, setTwoFAToken] = useState('');
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
@@ -133,6 +137,18 @@ export default function AuthPage() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const requires2fa = params.get('requires2fa');
+    if (requires2fa === 'true') {
+      const userId = params.get('userId') || '';
+      const challenge = params.get('challenge') || '';
+      if (userId && challenge) {
+        setTwoFAUserId(userId);
+        setTwoFAChallengeToken(challenge);
+        setTwoFAToken('');
+        setMode('2fa');
+      }
+      window.history.replaceState({}, '', window.location.pathname);
+    }
     const error = params.get('error');
     if (error) {
       const errorMessages: Record<string, string> = {
@@ -166,12 +182,42 @@ export default function AuthPage() {
       }
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
+      if (data.requires2FA) {
+        setTwoFAUserId(data.userId);
+        setTwoFAChallengeToken(data.challengeToken);
+        setTwoFAToken('');
+        setMode('2fa');
+        return;
+      }
       queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
       setLocation('/');
     },
     onError: (err: Error) => {
       toast({ title: 'Login failed', description: err.message, variant: 'destructive' });
+    },
+  });
+
+  const verify2FAMutation = useMutation({
+    mutationFn: async (data: { token: string; userId: string; challengeToken: string }) => {
+      const res = await fetch('/api/auth/2fa/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'Verification failed');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+      setLocation('/');
+    },
+    onError: (err: Error) => {
+      toast({ title: 'Verification failed', description: err.message, variant: 'destructive' });
     },
   });
 
@@ -291,6 +337,7 @@ export default function AuthPage() {
             {mode === 'register' && 'Create your account'}
             {mode === 'forgot-password' && 'Reset your password'}
             {mode === 'reset-password' && 'Enter your new password'}
+            {mode === '2fa' && 'Two-factor authentication'}
           </p>
         </div>
 
@@ -560,6 +607,63 @@ export default function AuthPage() {
                   Reset Password
                 </Button>
               </form>
+            )}
+
+            {mode === '2fa' && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => { setMode('login'); setTwoFAToken(''); setTwoFAUserId(''); setTwoFAChallengeToken(''); }}
+                    data-testid="button-back-from-2fa"
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                  </Button>
+                  <ShieldCheck className="w-5 h-5 text-primary" />
+                  <span className="font-semibold text-foreground">Enter verification code</span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Open your authenticator app and enter the 6-digit code, or use one of your backup codes.
+                </p>
+                <div className="flex justify-center py-2">
+                  <InputOTP maxLength={6} value={twoFAToken} onChange={setTwoFAToken} data-testid="input-2fa-login">
+                    <InputOTPGroup>
+                      <InputOTPSlot index={0} />
+                      <InputOTPSlot index={1} />
+                      <InputOTPSlot index={2} />
+                      <InputOTPSlot index={3} />
+                      <InputOTPSlot index={4} />
+                      <InputOTPSlot index={5} />
+                    </InputOTPGroup>
+                  </InputOTP>
+                </div>
+                <Button
+                  className="w-full"
+                  onClick={() => verify2FAMutation.mutate({ token: twoFAToken, userId: twoFAUserId, challengeToken: twoFAChallengeToken })}
+                  disabled={!twoFAToken || verify2FAMutation.isPending}
+                  data-testid="button-verify-2fa-login"
+                >
+                  {verify2FAMutation.isPending ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : null}
+                  Verify
+                </Button>
+                <p className="text-center text-xs text-muted-foreground">
+                  You can also enter a backup code instead of the 6-digit code.
+                </p>
+                <div className="space-y-2">
+                  <Label htmlFor="backup-code" className="text-xs">Or use a backup code</Label>
+                  <Input
+                    id="backup-code"
+                    value={twoFAToken}
+                    onChange={(e) => setTwoFAToken(e.target.value)}
+                    placeholder="Enter backup code"
+                    data-testid="input-2fa-backup"
+                  />
+                </div>
+              </div>
             )}
           </CardContent>
         </Card>

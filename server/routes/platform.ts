@@ -1,4 +1,4 @@
-import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tenant, Conversation, Message, LoginActivity, AuditLog } from "@shared/schema.js";
+import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tenant, Conversation, Message, LoginActivity, AuditLog, SystemSettings } from "@shared/schema.js";
 import { getAnalytics } from "../services/analyticsService.ts";
 
 function isSystemAdmin(req, res, next) {
@@ -22,7 +22,22 @@ function isAdmin(req, res, next) {
   next();
 }
 
-export function registerPlatformRoutes(app, isAuthenticated) {
+async function seedDefaultSettings() {
+  const defaults = [
+    { key: 'emailVerificationEnabled', value: false },
+    { key: 'phoneVerificationEnabled', value: false },
+    { key: 'twoFactorEnabled', value: false }
+  ];
+  for (const { key, value } of defaults) {
+    await SystemSettings.findOneAndUpdate(
+      { key },
+      { $setOnInsert: { key, value, updatedAt: new Date() } },
+      { upsert: true }
+    );
+  }
+}
+
+export async function registerPlatformRoutes(app, isAuthenticated) {
 
   app.post('/api/system-admin/seed', isAuthenticated, async (req, res) => {
     try {
@@ -722,4 +737,68 @@ export function registerPlatformRoutes(app, isAuthenticated) {
       res.status(500).json({ message: err.message });
     }
   });
+
+  app.get('/api/system-admin/settings', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const settings = await SystemSettings.find();
+      const result: Record<string, any> = {};
+      settings.forEach(s => {
+        result[s.key] = s.value;
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch('/api/system-admin/settings', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const { key, value } = req.body;
+      if (!key || value === undefined) {
+        return res.status(400).json({ message: 'key and value are required' });
+      }
+      const validKeys = ['emailVerificationEnabled', 'phoneVerificationEnabled', 'twoFactorEnabled'];
+      if (!validKeys.includes(key)) {
+        return res.status(400).json({ message: `Invalid setting key. Valid keys: ${validKeys.join(', ')}` });
+      }
+      const setting = await SystemSettings.findOneAndUpdate(
+        { key },
+        { value, updatedBy: req.user.id, updatedAt: new Date() },
+        { new: true, upsert: true }
+      );
+      await AuditLog.create({
+        userId: req.user.id,
+        email: req.user.email,
+        action: 'SYSTEM_SETTING_CHANGED',
+        targetType: 'system_setting',
+        targetId: key,
+        details: { key, value },
+        ipAddress: req.headers['x-forwarded-for'] || req.ip
+      });
+      res.json(setting);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/auth/settings', isAuthenticated, async (req, res) => {
+    try {
+      const settings = await SystemSettings.find({
+        key: { $in: ['emailVerificationEnabled', 'phoneVerificationEnabled', 'twoFactorEnabled'] }
+      });
+      const result: Record<string, boolean> = {
+        emailVerificationEnabled: false,
+        phoneVerificationEnabled: false,
+        twoFactorEnabled: false
+      };
+      settings.forEach(s => {
+        result[s.key] = !!s.value;
+      });
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  await seedDefaultSettings();
 }

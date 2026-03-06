@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,11 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
-import { User, Mail, Shield, Calendar, Lock, Save, Loader2, Eye, EyeOff } from "lucide-react";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
+import {
+  User, Mail, Shield, Calendar, Lock, Save, Loader2, Eye, EyeOff,
+  Phone, CheckCircle2, AlertCircle, KeyRound, Smartphone, Copy, ShieldCheck
+} from "lucide-react";
 
 export default function Profile() {
   const { user } = useAuth();
@@ -26,6 +30,25 @@ export default function Profile() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
+
+  const [emailOtp, setEmailOtp] = useState("");
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
+
+  const [phoneNumber, setPhoneNumber] = useState(user?.phone || "");
+  const [phoneOtp, setPhoneOtp] = useState("");
+  const [phoneOtpSent, setPhoneOtpSent] = useState(false);
+
+  const [twoFAStep, setTwoFAStep] = useState<"idle" | "qr" | "verify" | "backup">("idle");
+  const [twoFASecret, setTwoFASecret] = useState("");
+  const [twoFAQrDataUrl, setTwoFAQrDataUrl] = useState("");
+  const [twoFAToken, setTwoFAToken] = useState("");
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
+  const [disablePassword, setDisablePassword] = useState("");
+  const [showDisablePassword, setShowDisablePassword] = useState(false);
+
+  const { data: authSettings } = useQuery<any>({
+    queryKey: ["/api/auth/settings"],
+  });
 
   const updateProfileMutation = useMutation({
     mutationFn: (data: { firstName: string; lastName: string }) =>
@@ -53,6 +76,94 @@ export default function Profile() {
     },
   });
 
+  const sendEmailOtpMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/auth/send-email-verification"),
+    onSuccess: () => {
+      setEmailOtpSent(true);
+      toast({ title: "Code sent", description: "A verification code has been sent to your email." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message || "Failed to send verification code", variant: "destructive" });
+    },
+  });
+
+  const verifyEmailMutation = useMutation({
+    mutationFn: (code: string) => apiRequest("POST", "/api/auth/verify-email", { code }),
+    onSuccess: () => {
+      setEmailOtpSent(false);
+      setEmailOtp("");
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({ title: "Email verified", description: "Your email address has been verified." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message || "Invalid or expired code", variant: "destructive" });
+    },
+  });
+
+  const sendPhoneOtpMutation = useMutation({
+    mutationFn: (phone: string) => apiRequest("POST", "/api/auth/send-phone-verification", { phone }),
+    onSuccess: () => {
+      setPhoneOtpSent(true);
+      toast({ title: "Code sent", description: "A verification code has been sent to your phone." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message || "Failed to send verification code", variant: "destructive" });
+    },
+  });
+
+  const verifyPhoneMutation = useMutation({
+    mutationFn: (code: string) => apiRequest("POST", "/api/auth/verify-phone", { code }),
+    onSuccess: () => {
+      setPhoneOtpSent(false);
+      setPhoneOtp("");
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({ title: "Phone verified", description: "Your phone number has been verified." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message || "Invalid or expired code", variant: "destructive" });
+    },
+  });
+
+  const setup2FAMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/auth/2fa/setup"),
+    onSuccess: async (res) => {
+      const data = await res.json();
+      setTwoFASecret(data.secret);
+      setTwoFAQrDataUrl(data.qrDataUrl);
+      setTwoFAStep("qr");
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message || "Failed to setup 2FA", variant: "destructive" });
+    },
+  });
+
+  const verify2FASetupMutation = useMutation({
+    mutationFn: (token: string) => apiRequest("POST", "/api/auth/2fa/verify-setup", { token }),
+    onSuccess: async (res) => {
+      const data = await res.json();
+      setBackupCodes(data.backupCodes || []);
+      setTwoFAStep("backup");
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({ title: "2FA enabled", description: "Two-factor authentication has been enabled." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message || "Invalid verification code", variant: "destructive" });
+    },
+  });
+
+  const disable2FAMutation = useMutation({
+    mutationFn: (password: string) => apiRequest("POST", "/api/auth/2fa/disable", { password }),
+    onSuccess: () => {
+      setDisablePassword("");
+      setTwoFAStep("idle");
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      toast({ title: "2FA disabled", description: "Two-factor authentication has been disabled." });
+    },
+    onError: (err: any) => {
+      toast({ title: "Error", description: err.message || "Failed to disable 2FA", variant: "destructive" });
+    },
+  });
+
   const handleProfileSave = () => {
     updateProfileMutation.mutate({ firstName, lastName });
   };
@@ -71,6 +182,11 @@ export default function Profile() {
       return;
     }
     changePasswordMutation.mutate({ currentPassword, newPassword });
+  };
+
+  const copyBackupCodes = () => {
+    navigator.clipboard.writeText(backupCodes.join("\n"));
+    toast({ title: "Copied", description: "Backup codes copied to clipboard." });
   };
 
   const roleBadgeColor = (role: string) => {
@@ -200,6 +316,356 @@ export default function Profile() {
               )}
               Save Changes
             </Button>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-lg">
+              <ShieldCheck className="w-5 h-5" />
+              Security & Verification
+            </CardTitle>
+            <CardDescription>Verify your identity and secure your account</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-muted-foreground" />
+                  <span className="font-medium text-sm">Email Verification</span>
+                </div>
+                {user?.emailVerified ? (
+                  <Badge variant="default" className="bg-green-600 hover:bg-green-700" data-testid="badge-email-verified">
+                    <CheckCircle2 className="w-3 h-3 mr-1" /> Verified
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-amber-600 border-amber-400" data-testid="badge-email-not-verified">
+                    <AlertCircle className="w-3 h-3 mr-1" /> Not Verified
+                  </Badge>
+                )}
+              </div>
+
+              {!user?.emailVerified && authSettings?.emailVerificationEnabled && (
+                <div className="pl-6 space-y-3">
+                  {!emailOtpSent ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => sendEmailOtpMutation.mutate()}
+                      disabled={sendEmailOtpMutation.isPending}
+                      data-testid="button-send-email-otp"
+                    >
+                      {sendEmailOtpMutation.isPending && <Loader2 className="w-3 h-3 mr-2 animate-spin" />}
+                      Send Verification Code
+                    </Button>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground">Enter the 6-digit code sent to your email</p>
+                      <div className="flex items-center gap-3">
+                        <InputOTP maxLength={6} value={emailOtp} onChange={setEmailOtp} data-testid="input-email-otp">
+                          <InputOTPGroup>
+                            <InputOTPSlot index={0} />
+                            <InputOTPSlot index={1} />
+                            <InputOTPSlot index={2} />
+                            <InputOTPSlot index={3} />
+                            <InputOTPSlot index={4} />
+                            <InputOTPSlot index={5} />
+                          </InputOTPGroup>
+                        </InputOTP>
+                        <Button
+                          size="sm"
+                          onClick={() => verifyEmailMutation.mutate(emailOtp)}
+                          disabled={emailOtp.length !== 6 || verifyEmailMutation.isPending}
+                          data-testid="button-verify-email"
+                        >
+                          {verifyEmailMutation.isPending && <Loader2 className="w-3 h-3 mr-2 animate-spin" />}
+                          Verify
+                        </Button>
+                      </div>
+                      <button
+                        type="button"
+                        className="text-xs text-primary hover:underline"
+                        onClick={() => sendEmailOtpMutation.mutate()}
+                        data-testid="button-resend-email-otp"
+                      >
+                        Resend code
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!user?.emailVerified && !authSettings?.emailVerificationEnabled && (
+                <p className="text-xs text-muted-foreground pl-6">Email verification is currently disabled by the system administrator.</p>
+              )}
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Phone className="w-4 h-4 text-muted-foreground" />
+                  <span className="font-medium text-sm">Phone Verification</span>
+                </div>
+                {user?.phoneVerified ? (
+                  <Badge variant="default" className="bg-green-600 hover:bg-green-700" data-testid="badge-phone-verified">
+                    <CheckCircle2 className="w-3 h-3 mr-1" /> Verified
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-amber-600 border-amber-400" data-testid="badge-phone-not-verified">
+                    <AlertCircle className="w-3 h-3 mr-1" /> Not Verified
+                  </Badge>
+                )}
+              </div>
+
+              {authSettings?.phoneVerificationEnabled && (
+                <div className="pl-6 space-y-3">
+                  {!phoneOtpSent ? (
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Input
+                          value={phoneNumber}
+                          onChange={(e) => setPhoneNumber(e.target.value)}
+                          placeholder="+1234567890"
+                          className="max-w-[200px]"
+                          data-testid="input-phone-number"
+                        />
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            if (!phoneNumber.trim()) {
+                              toast({ title: "Error", description: "Please enter a phone number", variant: "destructive" });
+                              return;
+                            }
+                            sendPhoneOtpMutation.mutate(phoneNumber);
+                          }}
+                          disabled={sendPhoneOtpMutation.isPending}
+                          data-testid="button-send-phone-otp"
+                        >
+                          {sendPhoneOtpMutation.isPending && <Loader2 className="w-3 h-3 mr-2 animate-spin" />}
+                          Send Code
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      <p className="text-xs text-muted-foreground">Enter the 6-digit code sent to {phoneNumber}</p>
+                      <div className="flex items-center gap-3">
+                        <InputOTP maxLength={6} value={phoneOtp} onChange={setPhoneOtp} data-testid="input-phone-otp">
+                          <InputOTPGroup>
+                            <InputOTPSlot index={0} />
+                            <InputOTPSlot index={1} />
+                            <InputOTPSlot index={2} />
+                            <InputOTPSlot index={3} />
+                            <InputOTPSlot index={4} />
+                            <InputOTPSlot index={5} />
+                          </InputOTPGroup>
+                        </InputOTP>
+                        <Button
+                          size="sm"
+                          onClick={() => verifyPhoneMutation.mutate(phoneOtp)}
+                          disabled={phoneOtp.length !== 6 || verifyPhoneMutation.isPending}
+                          data-testid="button-verify-phone"
+                        >
+                          {verifyPhoneMutation.isPending && <Loader2 className="w-3 h-3 mr-2 animate-spin" />}
+                          Verify
+                        </Button>
+                      </div>
+                      <button
+                        type="button"
+                        className="text-xs text-primary hover:underline"
+                        onClick={() => sendPhoneOtpMutation.mutate(phoneNumber)}
+                        data-testid="button-resend-phone-otp"
+                      >
+                        Resend code
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!authSettings?.phoneVerificationEnabled && (
+                <p className="text-xs text-muted-foreground pl-6">Phone verification is currently disabled by the system administrator.</p>
+              )}
+            </div>
+
+            <Separator />
+
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Smartphone className="w-4 h-4 text-muted-foreground" />
+                  <span className="font-medium text-sm">Two-Factor Authentication (2FA)</span>
+                </div>
+                {user?.twoFactorEnabled ? (
+                  <Badge variant="default" className="bg-green-600 hover:bg-green-700" data-testid="badge-2fa-enabled">
+                    <CheckCircle2 className="w-3 h-3 mr-1" /> Enabled
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-muted-foreground" data-testid="badge-2fa-disabled">
+                    Disabled
+                  </Badge>
+                )}
+              </div>
+
+              {authSettings?.twoFactorEnabled && (
+                <div className="pl-6 space-y-3">
+                  {!user?.twoFactorEnabled && twoFAStep === "idle" && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-2">
+                        Add an extra layer of security by using an authenticator app like Google Authenticator or Authy.
+                      </p>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setup2FAMutation.mutate()}
+                        disabled={setup2FAMutation.isPending}
+                        data-testid="button-setup-2fa"
+                      >
+                        {setup2FAMutation.isPending && <Loader2 className="w-3 h-3 mr-2 animate-spin" />}
+                        <KeyRound className="w-3 h-3 mr-2" />
+                        Enable 2FA
+                      </Button>
+                    </div>
+                  )}
+
+                  {twoFAStep === "qr" && (
+                    <div className="space-y-3 bg-muted/50 p-4 rounded-lg border">
+                      <p className="text-sm font-medium">Scan this QR code with your authenticator app</p>
+                      <div className="flex justify-center py-2">
+                        <img
+                          src={twoFAQrDataUrl}
+                          alt="2FA QR Code"
+                          className="rounded-lg"
+                          width={200}
+                          height={200}
+                          data-testid="img-2fa-qr"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground">Or manually enter this key:</p>
+                        <code className="text-xs bg-background border rounded px-2 py-1 block break-all" data-testid="text-2fa-secret">
+                          {twoFASecret}
+                        </code>
+                      </div>
+                      <Separator />
+                      <p className="text-sm">Enter the 6-digit code from your app to verify setup:</p>
+                      <div className="flex items-center gap-3">
+                        <InputOTP maxLength={6} value={twoFAToken} onChange={setTwoFAToken} data-testid="input-2fa-verify">
+                          <InputOTPGroup>
+                            <InputOTPSlot index={0} />
+                            <InputOTPSlot index={1} />
+                            <InputOTPSlot index={2} />
+                            <InputOTPSlot index={3} />
+                            <InputOTPSlot index={4} />
+                            <InputOTPSlot index={5} />
+                          </InputOTPGroup>
+                        </InputOTP>
+                        <Button
+                          size="sm"
+                          onClick={() => verify2FASetupMutation.mutate(twoFAToken)}
+                          disabled={twoFAToken.length !== 6 || verify2FASetupMutation.isPending}
+                          data-testid="button-verify-2fa-setup"
+                        >
+                          {verify2FASetupMutation.isPending && <Loader2 className="w-3 h-3 mr-2 animate-spin" />}
+                          Verify & Enable
+                        </Button>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => { setTwoFAStep("idle"); setTwoFAToken(""); }}
+                        data-testid="button-cancel-2fa-setup"
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  )}
+
+                  {twoFAStep === "backup" && (
+                    <div className="space-y-3 bg-muted/50 p-4 rounded-lg border">
+                      <p className="text-sm font-medium">Save your backup codes</p>
+                      <p className="text-xs text-muted-foreground">
+                        These codes can be used to access your account if you lose your authenticator device.
+                        Each code can only be used once. Save them in a secure location.
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 bg-background border rounded-lg p-3" data-testid="text-backup-codes">
+                        {backupCodes.map((code, i) => (
+                          <code key={i} className="text-sm font-mono text-center py-1">
+                            {code}
+                          </code>
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={copyBackupCodes}
+                          data-testid="button-copy-backup-codes"
+                        >
+                          <Copy className="w-3 h-3 mr-2" />
+                          Copy Codes
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={() => { setTwoFAStep("idle"); setBackupCodes([]); }}
+                          data-testid="button-done-backup"
+                        >
+                          Done
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {user?.twoFactorEnabled && twoFAStep === "idle" && (
+                    <div className="space-y-3">
+                      <p className="text-xs text-muted-foreground">
+                        Two-factor authentication is active. You will be prompted for a code when logging in.
+                      </p>
+                      <div className="space-y-2">
+                        <Label className="text-xs">Enter your password to disable 2FA</Label>
+                        <div className="flex items-center gap-2">
+                          <div className="relative max-w-[200px]">
+                            <Input
+                              type={showDisablePassword ? "text" : "password"}
+                              value={disablePassword}
+                              onChange={(e) => setDisablePassword(e.target.value)}
+                              placeholder="Your password"
+                              data-testid="input-disable-2fa-password"
+                            />
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="absolute right-0 top-0 h-full px-3"
+                              onClick={() => setShowDisablePassword(!showDisablePassword)}
+                            >
+                              {showDisablePassword ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                            </Button>
+                          </div>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => disable2FAMutation.mutate(disablePassword)}
+                            disabled={!disablePassword || disable2FAMutation.isPending}
+                            data-testid="button-disable-2fa"
+                          >
+                            {disable2FAMutation.isPending && <Loader2 className="w-3 h-3 mr-2 animate-spin" />}
+                            Disable 2FA
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {!authSettings?.twoFactorEnabled && (
+                <p className="text-xs text-muted-foreground pl-6">Two-factor authentication is currently disabled by the system administrator.</p>
+              )}
+            </div>
           </CardContent>
         </Card>
 

@@ -140,6 +140,16 @@ const userSchema = new Schema({
   resetToken: String,
   resetTokenExpiry: Date,
   emailVerified: { type: Boolean, default: false },
+  phone: String,
+  phoneVerified: { type: Boolean, default: false },
+  emailVerificationCode: String,
+  emailVerificationExpiry: Date,
+  phoneVerificationCode: String,
+  phoneVerificationExpiry: Date,
+  twoFactorEnabled: { type: Boolean, default: false },
+  twoFactorSecret: String,
+  twoFactorBackupCodes: [String],
+  suspendedAt: Date,
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now }
 });
@@ -1327,3 +1337,11 @@ auditLogSchema.index({ tenantId: 1, createdAt: -1 });
 auditLogSchema.index({ action: 1, createdAt: -1 });
 auditLogSchema.index({ userId: 1, createdAt: -1 });
 export const AuditLog = mongoose.model('AuditLog', auditLogSchema);
+
+const systemSettingsSchema = new Schema({
+  key: { type: String, required: true, unique: true },
+  value: { type: Schema.Types.Mixed, required: true },
+  updatedBy: String,
+  updatedAt: { type: Date, default: Date.now }
+});
+export const SystemSettings = mongoose.model('SystemSettings', systemSettingsSchema);
