@@ -6,6 +6,8 @@ export interface User {
   profileImageUrl: string | null;
   authProvider: 'email' | 'google' | 'microsoft' | 'apple' | 'replit';
   emailVerified: boolean;
+  isImpersonating?: boolean;
+  originalAdminId?: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

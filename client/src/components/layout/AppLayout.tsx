@@ -280,31 +280,33 @@ export function AppLayout({ children }: AppLayoutProps) {
         </Sheet>
       </div>
 
+      {user?.isImpersonating && (
+        <div className="fixed top-0 left-0 right-0 z-[100] bg-amber-500 text-white px-4 py-2 text-center text-sm font-medium flex items-center justify-center gap-3" data-testid="banner-impersonation">
+          <span>You are viewing as <strong>{user.firstName || user.email}</strong>. Actions will be performed as this user.</span>
+          <button
+            onClick={async () => {
+              try {
+                const res = await fetch('/api/admin/stop-impersonation', { method: 'POST', credentials: 'include' });
+                if (res.ok) {
+                  window.location.href = '/admin';
+                }
+              } catch (e) {}
+            }}
+            className="bg-white text-amber-600 px-3 py-1 rounded text-xs font-bold hover:bg-amber-50"
+            data-testid="button-stop-impersonation"
+          >
+            Return to Admin
+          </button>
+        </div>
+      )}
+
       <main 
         className={cn(
-          "flex-1 p-4 md:p-8 pt-20 md:pt-8 min-h-screen transition-all duration-300",
-          sidebarCollapsed ? "md:ml-16" : "md:ml-64"
+          "flex-1 p-4 md:p-8 min-h-screen transition-all duration-300",
+          sidebarCollapsed ? "md:ml-16" : "md:ml-64",
+          user?.isImpersonating ? "pt-24 md:pt-12" : "pt-20 md:pt-8"
         )}
       >
-        {user?.isImpersonating && (
-          <div className="bg-amber-500 text-white px-4 py-2 text-center text-sm font-medium flex items-center justify-center gap-3 rounded-lg mb-4" data-testid="banner-impersonation">
-            <span>You are viewing as {user.firstName || user.email}. Actions will be performed as this user.</span>
-            <button
-              onClick={async () => {
-                try {
-                  const res = await fetch('/api/admin/stop-impersonation', { method: 'POST', credentials: 'include' });
-                  if (res.ok) {
-                    window.location.href = '/admin';
-                  }
-                } catch (e) {}
-              }}
-              className="bg-white text-amber-600 px-3 py-1 rounded text-xs font-bold hover:bg-amber-50"
-              data-testid="button-stop-impersonation"
-            >
-              Return to Admin
-            </button>
-          </div>
-        )}
         <div className="max-w-7xl mx-auto h-full">
           {children}
         </div>
