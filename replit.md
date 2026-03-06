@@ -26,10 +26,11 @@ Preferred communication style: Simple, everyday language.
 - **Session Management**: MongoDB-backed sessions.
 - **Multi-Tenant Isolation**: `tenantMiddleware` ensures data isolation for each tenant.
 - **Access Roles & Permissions**: Role-based access control with granular permissions across 15 feature categories.
+- **Role Hierarchy**: `SYSTEM_ADMIN` > `SUPER_ADMIN` > `TENANT_OWNER` > `ADMIN` > `CX_MANAGER` > `AGENT` > `ANALYST` > `user`. Default role for new registrations: `user`.
 
 ### Data Storage
 - **Database**: MongoDB (Atlas) with Mongoose ODM.
-- **Key Collections**: `users`, `bots`, `flows`, `chatconversations`, `contacts`, `tags`, `triggers`, `webhooks`, `errorlogs`, `voicecalls`, `tenants`, `customdashboards`.
+- **Key Collections**: `users`, `bots`, `flows`, `chatconversations`, `contacts`, `tags`, `triggers`, `webhooks`, `errorlogs`, `voicecalls`, `tenants`, `customdashboards`, `loginactivities`, `auditlogs`.
 - **Multi-Channel Contact System**: Unified contact profiles with system-generated UUIDs, supporting multiple channel identities and contact merging.
 
 ### Project Structure
@@ -80,3 +81,30 @@ Preferred communication style: Simple, everyday language.
 - **Dagre**: Graph layout algorithm.
 - **Radix UI**: Accessible UI primitives.
 - **Lucide React**: Icon library.
+
+## System Admin Dashboard
+Platform-level administration dashboard for SYSTEM_ADMIN users to manage the entire platform.
+
+**Models:**
+- `LoginActivity`: Tracks all login attempts (success/failed) with IP address, user agent, session ID, tenant, role. Auto-cleanup via 90-day TTL index.
+- `AuditLog`: Records administrative actions (role changes, user suspension, tenant management) with before/after details and IP address.
+
+**System Admin Seed Protocol:**
+The first SYSTEM_ADMIN is created via `POST /api/system-admin/seed`. This endpoint only works when zero SYSTEM_ADMIN users exist. The authenticated user calling it gets promoted. After that, only existing SYSTEM_ADMINs can promote others through the dashboard.
+
+**API Routes (all protected by `isSystemAdmin` middleware):**
+- `POST /api/system-admin/seed` — one-time bootstrap to create first system admin
+- `GET /api/system-admin/stats` — platform-wide stats + login activity summary
+- `GET /api/system-admin/users` — all users with pagination, search, role filter
+- `GET /api/system-admin/users/:userId` — user detail + recent logins
+- `PATCH /api/system-admin/users/:userId/role` — change user role + audit log
+- `PATCH /api/system-admin/users/:userId/status` — suspend/activate user + audit log
+- `GET /api/system-admin/tenants` — all tenants with user/bot/flow counts
+- `PATCH /api/system-admin/tenants/:tenantId/status` — suspend/activate tenant + audit log
+- `GET /api/system-admin/login-activity` — paginated login history with filters
+- `GET /api/system-admin/audit-log` — paginated audit log with filters
+
+**UI Location:** Sidebar > "System Admin" link (visible only to SYSTEM_ADMIN role), route: `/system-admin`
+- 5 tabs: Overview, Users, Tenants, Login Activity, Audit Log
+- KPI cards, searchable/filterable tables, role change actions, suspend/activate toggles
+- Login activity shows IP addresses, user agents, timestamps, success/failure status

@@ -131,7 +131,8 @@ export function useAdminRole() {
   return {
     role: data?.role || 'ADMIN',
     partnerId: data?.partnerId || null,
-    isSuperAdmin: data?.role === 'SUPER_ADMIN',
+    isSystemAdmin: data?.role === 'SYSTEM_ADMIN',
+    isSuperAdmin: data?.role === 'SUPER_ADMIN' || data?.role === 'SYSTEM_ADMIN',
     isPartnerAdmin: data?.role === 'TENANT_OWNER',
     isLoading
   };

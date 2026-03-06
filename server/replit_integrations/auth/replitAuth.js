@@ -6,7 +6,29 @@ import crypto from "crypto";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as MicrosoftStrategy } from "passport-microsoft";
 import AppleStrategy from "passport-apple";
-import { User } from "@shared/schema.js";
+import { User, LoginActivity } from "../../../shared/schema.ts";
+
+function getClientIp(req) {
+  return req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.ip || req.connection?.remoteAddress || 'unknown';
+}
+
+async function trackLogin({ userId, email, ipAddress, userAgent, status, failureReason, sessionId, tenantId, role }) {
+  try {
+    await LoginActivity.create({
+      userId: userId || 'unknown',
+      email: email || 'unknown',
+      ipAddress: ipAddress || 'unknown',
+      userAgent: userAgent || '',
+      status,
+      failureReason,
+      sessionId,
+      tenantId,
+      role,
+    });
+  } catch (err) {
+    console.error('Failed to track login activity:', err);
+  }
+}
 
 export function getSession() {
   const sessionTtl = 7 * 24 * 60 * 60 * 1000;
@@ -54,6 +76,7 @@ export async function setupAuth(app) {
         authProvider: obj.authProvider,
         emailVerified: obj.emailVerified,
         tenantId: obj.tenantId,
+        role: obj.role,
       });
     } catch (err) {
       cb(null, false);
@@ -251,6 +274,7 @@ export async function setupAuth(app) {
         firstName: firstName || '',
         lastName: lastName || '',
         authProvider: 'email',
+        role: 'user',
         emailVerified: false,
       });
 
@@ -266,6 +290,16 @@ export async function setupAuth(app) {
 
       req.login(userObj, (err) => {
         if (err) return res.status(500).json({ message: "Login failed after registration" });
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress: getClientIp(req),
+          userAgent: req.headers['user-agent'],
+          status: 'success',
+          sessionId: req.sessionID,
+          tenantId: user.tenantId?.toString(),
+          role: user.role,
+        });
         res.status(201).json(userObj);
       });
     } catch (err) {
@@ -277,6 +311,8 @@ export async function setupAuth(app) {
   app.post("/api/auth/login", async (req, res) => {
     try {
       const { email, password } = req.body;
+      const ipAddress = getClientIp(req);
+      const userAgent = req.headers['user-agent'];
       
       if (!email || !password) {
         return res.status(400).json({ message: "Email and password are required" });
@@ -284,11 +320,29 @@ export async function setupAuth(app) {
 
       const user = await User.findOne({ email: email.toLowerCase() });
       if (!user || !user.passwordHash) {
+        trackLogin({
+          userId: user?.id,
+          email: email.toLowerCase(),
+          ipAddress,
+          userAgent,
+          status: 'failed',
+          failureReason: 'Invalid email or password',
+        });
         return res.status(401).json({ message: "Invalid email or password" });
       }
 
       const isMatch = await bcrypt.compare(password, user.passwordHash);
       if (!isMatch) {
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress,
+          userAgent,
+          status: 'failed',
+          failureReason: 'Invalid password',
+          tenantId: user.tenantId?.toString(),
+          role: user.role,
+        });
         return res.status(401).json({ message: "Invalid email or password" });
       }
 
@@ -304,6 +358,16 @@ export async function setupAuth(app) {
 
       req.login(userObj, (err) => {
         if (err) return res.status(500).json({ message: "Login failed" });
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress,
+          userAgent,
+          status: 'success',
+          sessionId: req.sessionID,
+          tenantId: user.tenantId?.toString(),
+          role: user.role,
+        });
         res.json(userObj);
       });
     } catch (err) {
@@ -328,9 +392,44 @@ export async function setupAuth(app) {
   });
 
   app.get("/api/auth/google/callback", (req, res, next) => {
-    passport.authenticate("google", {
-      successRedirect: "/",
-      failureRedirect: "/login?error=google_failed",
+    passport.authenticate("google", async (err, user, info) => {
+      const ipAddress = getClientIp(req);
+      const userAgent = req.headers['user-agent'];
+      if (err || !user) {
+        trackLogin({
+          email: 'unknown',
+          ipAddress,
+          userAgent,
+          status: 'failed',
+          failureReason: err?.message || 'Google authentication failed',
+        });
+        return res.redirect("/login?error=google_failed");
+      }
+      req.login(user, async (loginErr) => {
+        if (loginErr) {
+          trackLogin({
+            userId: user.id,
+            email: user.email,
+            ipAddress,
+            userAgent,
+            status: 'failed',
+            failureReason: 'Session creation failed',
+          });
+          return res.redirect("/login?error=google_failed");
+        }
+        const fullUser = await User.findOne({ id: user.id });
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress,
+          userAgent,
+          status: 'success',
+          sessionId: req.sessionID,
+          tenantId: fullUser?.tenantId?.toString(),
+          role: fullUser?.role,
+        });
+        return res.redirect("/");
+      });
     })(req, res, next);
   });
 
@@ -342,9 +441,44 @@ export async function setupAuth(app) {
   });
 
   app.get("/api/auth/microsoft/callback", (req, res, next) => {
-    passport.authenticate("microsoft", {
-      successRedirect: "/",
-      failureRedirect: "/login?error=microsoft_failed",
+    passport.authenticate("microsoft", async (err, user, info) => {
+      const ipAddress = getClientIp(req);
+      const userAgent = req.headers['user-agent'];
+      if (err || !user) {
+        trackLogin({
+          email: 'unknown',
+          ipAddress,
+          userAgent,
+          status: 'failed',
+          failureReason: err?.message || 'Microsoft authentication failed',
+        });
+        return res.redirect("/login?error=microsoft_failed");
+      }
+      req.login(user, async (loginErr) => {
+        if (loginErr) {
+          trackLogin({
+            userId: user.id,
+            email: user.email,
+            ipAddress,
+            userAgent,
+            status: 'failed',
+            failureReason: 'Session creation failed',
+          });
+          return res.redirect("/login?error=microsoft_failed");
+        }
+        const fullUser = await User.findOne({ id: user.id });
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress,
+          userAgent,
+          status: 'success',
+          sessionId: req.sessionID,
+          tenantId: fullUser?.tenantId?.toString(),
+          role: fullUser?.role,
+        });
+        return res.redirect("/");
+      });
     })(req, res, next);
   });
 
@@ -356,9 +490,44 @@ export async function setupAuth(app) {
   });
 
   app.post("/api/auth/apple/callback", (req, res, next) => {
-    passport.authenticate("apple", {
-      successRedirect: "/",
-      failureRedirect: "/login?error=apple_failed",
+    passport.authenticate("apple", async (err, user, info) => {
+      const ipAddress = getClientIp(req);
+      const userAgent = req.headers['user-agent'];
+      if (err || !user) {
+        trackLogin({
+          email: 'unknown',
+          ipAddress,
+          userAgent,
+          status: 'failed',
+          failureReason: err?.message || 'Apple authentication failed',
+        });
+        return res.redirect("/login?error=apple_failed");
+      }
+      req.login(user, async (loginErr) => {
+        if (loginErr) {
+          trackLogin({
+            userId: user.id,
+            email: user.email,
+            ipAddress,
+            userAgent,
+            status: 'failed',
+            failureReason: 'Session creation failed',
+          });
+          return res.redirect("/login?error=apple_failed");
+        }
+        const fullUser = await User.findOne({ id: user.id });
+        trackLogin({
+          userId: user.id,
+          email: user.email,
+          ipAddress,
+          userAgent,
+          status: 'success',
+          sessionId: req.sessionID,
+          tenantId: fullUser?.tenantId?.toString(),
+          role: fullUser?.role,
+        });
+        return res.redirect("/");
+      });
     })(req, res, next);
   });
 

@@ -56,7 +56,7 @@ interface NavSection {
 export function AppLayout({ children }: AppLayoutProps) {
   const [location, setLocation] = useLocation();
   const { user, logout } = useAuth();
-  const { isSuperAdmin, isPartnerAdmin } = useAdminRole();
+  const { isSystemAdmin, isSuperAdmin, isPartnerAdmin } = useAdminRole();
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     const saved = localStorage.getItem('sidebar-collapsed');
@@ -105,9 +105,10 @@ export function AppLayout({ children }: AppLayoutProps) {
         ...(isSuperAdmin ? [{ name: "Developer Docs", href: "/developer-docs", icon: FileCode2 }] : []),
       ],
     },
-    ...((isSuperAdmin || isPartnerAdmin) ? [{
+    ...((isSystemAdmin || isSuperAdmin || isPartnerAdmin) ? [{
       title: "Admin",
       items: [
+        ...(isSystemAdmin ? [{ name: "System Admin", href: "/system-admin", icon: Shield }] : []),
         ...(isSuperAdmin ? [{ name: "Super Admin", href: "/admin", icon: Shield }] : []),
         ...(isPartnerAdmin ? [{ name: "White-Label", href: "/admin/customize", icon: Shield }] : []),
       ],

@@ -134,7 +134,7 @@ const userSchema = new Schema({
   googleId: { type: String, sparse: true },
   microsoftId: { type: String, sparse: true },
   appleId: { type: String, sparse: true },
-  role: { type: String, enum: ['SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN', 'CX_MANAGER', 'AGENT', 'ANALYST'], default: 'ADMIN' },
+  role: { type: String, enum: ['SYSTEM_ADMIN', 'SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN', 'CX_MANAGER', 'AGENT', 'ANALYST', 'user'], default: 'user' },
   assignedRoleId: { type: Schema.Types.ObjectId, ref: 'AccessRole' },
   partnerId: { type: Schema.Types.ObjectId, ref: 'WhitelabelPartner' },
   resetToken: String,
@@ -1292,3 +1292,38 @@ export const mergeContactsSchema = z.object({
   targetContactId: z.string(),
   mergeReason: z.string().optional()
 });
+
+const loginActivitySchema = new Schema({
+  userId: { type: String, required: true },
+  email: { type: String, required: true },
+  ipAddress: String,
+  userAgent: String,
+  status: { type: String, enum: ['success', 'failed'], required: true },
+  failureReason: String,
+  sessionId: String,
+  location: Schema.Types.Mixed,
+  tenantId: String,
+  role: String,
+  createdAt: { type: Date, default: Date.now }
+});
+loginActivitySchema.index({ userId: 1, createdAt: -1 });
+loginActivitySchema.index({ tenantId: 1, createdAt: -1 });
+loginActivitySchema.index({ email: 1, createdAt: -1 });
+loginActivitySchema.index({ createdAt: 1 }, { expireAfterSeconds: 7776000 });
+export const LoginActivity = mongoose.model('LoginActivity', loginActivitySchema);
+
+const auditLogSchema = new Schema({
+  userId: { type: String, required: true },
+  email: String,
+  tenantId: String,
+  action: { type: String, required: true },
+  targetType: String,
+  targetId: String,
+  details: Schema.Types.Mixed,
+  ipAddress: String,
+  createdAt: { type: Date, default: Date.now }
+});
+auditLogSchema.index({ tenantId: 1, createdAt: -1 });
+auditLogSchema.index({ action: 1, createdAt: -1 });
+auditLogSchema.index({ userId: 1, createdAt: -1 });
+export const AuditLog = mongoose.model('AuditLog', auditLogSchema);

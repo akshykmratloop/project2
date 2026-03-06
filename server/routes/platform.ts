@@ -1,21 +1,301 @@
-import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tenant, Conversation, Message } from "@shared/schema.js";
+import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tenant, Conversation, Message, LoginActivity, AuditLog } from "@shared/schema.js";
 import { getAnalytics } from "../services/analyticsService.ts";
 
+function isSystemAdmin(req, res, next) {
+  if (!req.user || req.user.role !== 'SYSTEM_ADMIN') {
+    return res.status(403).json({ message: 'System admin access required' });
+  }
+  next();
+}
+
 function isSuperAdmin(req, res, next) {
-  if (!req.user || req.user.role !== 'SUPER_ADMIN') {
+  if (!req.user || !['SYSTEM_ADMIN', 'SUPER_ADMIN'].includes(req.user.role)) {
     return res.status(403).json({ message: 'Super admin access required' });
   }
   next();
 }
 
 function isAdmin(req, res, next) {
-  if (!req.user || !['SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN'].includes(req.user.role)) {
+  if (!req.user || !['SYSTEM_ADMIN', 'SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN'].includes(req.user.role)) {
     return res.status(403).json({ message: 'Admin access required' });
   }
   next();
 }
 
 export function registerPlatformRoutes(app, isAuthenticated) {
+
+  app.post('/api/system-admin/seed', isAuthenticated, async (req, res) => {
+    try {
+      const existingSystemAdmins = await User.countDocuments({ role: 'SYSTEM_ADMIN' });
+      if (existingSystemAdmins > 0) {
+        return res.status(403).json({ message: 'System admin already exists. Use the dashboard to promote additional users.' });
+      }
+      const user = await User.findOne({ id: req.user.id });
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      user.role = 'SYSTEM_ADMIN';
+      await user.save();
+      await AuditLog.create({
+        userId: req.user.id,
+        email: user.email,
+        action: 'SYSTEM_ADMIN_SEED',
+        targetType: 'user',
+        targetId: req.user.id,
+        details: { message: 'First system admin created via seed endpoint' },
+        ipAddress: req.headers['x-forwarded-for'] || req.ip
+      });
+      res.json({ message: 'You are now a system admin', role: 'SYSTEM_ADMIN' });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/system-admin/stats', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const [totalUsers, totalTenants, totalBots, totalFlows, totalContacts, totalConversations] = await Promise.all([
+        User.countDocuments(),
+        Tenant.countDocuments(),
+        Bot.countDocuments(),
+        Flow.countDocuments(),
+        Contact.countDocuments(),
+        Conversation.countDocuments()
+      ]);
+      const activeTenants = await Tenant.countDocuments({ isActive: true });
+      const recentLogins = await LoginActivity.find().sort({ createdAt: -1 }).limit(10);
+      const failedLogins24h = await LoginActivity.countDocuments({
+        status: 'failed',
+        createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
+      });
+      const successLogins24h = await LoginActivity.countDocuments({
+        status: 'success',
+        createdAt: { $gte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
+      });
+      const roleCounts = await User.aggregate([
+        { $group: { _id: '$role', count: { $sum: 1 } } }
+      ]);
+      const roleDistribution = {};
+      roleCounts.forEach(r => { roleDistribution[r._id] = r.count; });
+      res.json({
+        totalUsers, totalTenants, activeTenants, totalBots, totalFlows, totalContacts, totalConversations,
+        failedLogins24h, successLogins24h, roleDistribution, recentLogins
+      });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/system-admin/users', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const search = (req.query.search as string) || '';
+      const roleFilter = (req.query.role as string) || '';
+      const query: any = {};
+      if (search) {
+        query.$or = [
+          { email: { $regex: search, $options: 'i' } },
+          { firstName: { $regex: search, $options: 'i' } },
+          { lastName: { $regex: search, $options: 'i' } },
+          { id: { $regex: search, $options: 'i' } }
+        ];
+      }
+      if (roleFilter) {
+        query.role = roleFilter;
+      }
+      const total = await User.countDocuments(query);
+      const users = await User.find(query)
+        .select('-passwordHash -resetToken -resetTokenExpiry')
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit);
+      res.json({ users, total, page, pages: Math.ceil(total / limit) });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/system-admin/users/:userId', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const user = await User.findOne({ id: req.params.userId })
+        .select('-passwordHash -resetToken -resetTokenExpiry');
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      const recentLogins = await LoginActivity.find({ userId: req.params.userId })
+        .sort({ createdAt: -1 })
+        .limit(20);
+      const botCount = await Bot.countDocuments({ userId: req.params.userId });
+      res.json({ user, recentLogins, botCount });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch('/api/system-admin/users/:userId/role', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const { role } = req.body;
+      const validRoles = ['SYSTEM_ADMIN', 'SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN', 'CX_MANAGER', 'AGENT', 'ANALYST', 'user'];
+      if (!validRoles.includes(role)) {
+        return res.status(400).json({ message: 'Invalid role' });
+      }
+      if (req.params.userId === req.user.id && role !== 'SYSTEM_ADMIN') {
+        return res.status(400).json({ message: 'Cannot demote yourself. Another System Admin must do this.' });
+      }
+      const user = await User.findOne({ id: req.params.userId });
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      const previousRole = user.role;
+      user.role = role;
+      await user.save();
+      await AuditLog.create({
+        userId: req.user.id,
+        email: req.user.email,
+        action: 'USER_ROLE_CHANGE',
+        targetType: 'user',
+        targetId: req.params.userId,
+        details: { newRole: role, previousRole },
+        ipAddress: req.headers['x-forwarded-for'] || req.ip
+      });
+      const result = user.toObject();
+      delete result.passwordHash;
+      delete result.resetToken;
+      delete result.resetTokenExpiry;
+      res.json(result);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch('/api/system-admin/users/:userId/status', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const { status } = req.body;
+      if (!['active', 'suspended'].includes(status)) {
+        return res.status(400).json({ message: 'Invalid status. Must be "active" or "suspended".' });
+      }
+      const update: any = {};
+      if (status === 'suspended') {
+        update.role = 'user';
+        update.suspendedAt = new Date();
+      } else {
+        update.$unset = { suspendedAt: 1 };
+      }
+      const user = await User.findOneAndUpdate(
+        { id: req.params.userId },
+        status === 'suspended' ? { role: 'user', suspendedAt: new Date() } : { $unset: { suspendedAt: 1 } },
+        { new: true }
+      ).select('-passwordHash -resetToken -resetTokenExpiry');
+      if (!user) return res.status(404).json({ message: 'User not found' });
+      await AuditLog.create({
+        userId: req.user.id,
+        email: req.user.email,
+        action: status === 'suspended' ? 'USER_SUSPENDED' : 'USER_ACTIVATED',
+        targetType: 'user',
+        targetId: req.params.userId,
+        details: { status },
+        ipAddress: req.headers['x-forwarded-for'] || req.ip
+      });
+      res.json(user);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/system-admin/tenants', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const tenants = await Tenant.find().sort({ createdAt: -1 });
+      const enriched = await Promise.all(tenants.map(async (t) => {
+        const [userCount, botCount, flowCount, contactCount] = await Promise.all([
+          User.countDocuments({ tenantId: t._id }),
+          Bot.countDocuments({ tenantId: t._id }),
+          Flow.countDocuments({ tenantId: t._id }),
+          Contact.countDocuments({ tenantId: t._id })
+        ]);
+        return { ...t.toObject(), userCount, botCount, flowCount, contactCount };
+      }));
+      res.json(enriched);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.patch('/api/system-admin/tenants/:tenantId/status', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const { isActive } = req.body;
+      if (typeof isActive !== 'boolean') {
+        return res.status(400).json({ message: 'isActive must be a boolean' });
+      }
+      const tenant = await Tenant.findByIdAndUpdate(
+        req.params.tenantId,
+        { isActive, updatedAt: new Date() },
+        { new: true }
+      );
+      if (!tenant) return res.status(404).json({ message: 'Tenant not found' });
+      await AuditLog.create({
+        userId: req.user.id,
+        email: req.user.email,
+        action: isActive ? 'TENANT_ACTIVATED' : 'TENANT_SUSPENDED',
+        targetType: 'tenant',
+        targetId: req.params.tenantId,
+        details: { isActive, tenantName: tenant.name },
+        ipAddress: req.headers['x-forwarded-for'] || req.ip
+      });
+      res.json(tenant);
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/system-admin/login-activity', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const status = (req.query.status as string) || '';
+      const search = (req.query.search as string) || '';
+      const query: any = {};
+      if (status) {
+        query.status = status;
+      }
+      if (search) {
+        query.$or = [
+          { email: { $regex: search, $options: 'i' } },
+          { userId: { $regex: search, $options: 'i' } },
+          { ipAddress: { $regex: search, $options: 'i' } }
+        ];
+      }
+      const total = await LoginActivity.countDocuments(query);
+      const activities = await LoginActivity.find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit);
+      res.json({ activities, total, page, pages: Math.ceil(total / limit) });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
+
+  app.get('/api/system-admin/audit-log', isAuthenticated, isSystemAdmin, async (req, res) => {
+    try {
+      const page = parseInt(req.query.page as string) || 1;
+      const limit = parseInt(req.query.limit as string) || 50;
+      const action = (req.query.action as string) || '';
+      const search = (req.query.search as string) || '';
+      const query: any = {};
+      if (action) {
+        query.action = action;
+      }
+      if (search) {
+        query.$or = [
+          { email: { $regex: search, $options: 'i' } },
+          { userId: { $regex: search, $options: 'i' } },
+          { targetId: { $regex: search, $options: 'i' } }
+        ];
+      }
+      const total = await AuditLog.countDocuments(query);
+      const logs = await AuditLog.find(query)
+        .sort({ createdAt: -1 })
+        .skip((page - 1) * limit)
+        .limit(limit);
+      res.json({ logs, total, page, pages: Math.ceil(total / limit) });
+    } catch (err) {
+      res.status(500).json({ message: err.message });
+    }
+  });
 
   app.post('/api/admin/promote', isAuthenticated, async (req, res) => {
     try {
@@ -194,16 +474,21 @@ export function registerPlatformRoutes(app, isAuthenticated) {
   app.patch('/api/admin/users/:userId/role', isAuthenticated, isSuperAdmin, async (req, res) => {
     try {
       const { role } = req.body;
-      if (!['SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN', 'CX_MANAGER', 'AGENT', 'ANALYST'].includes(role)) {
-        return res.status(400).json({ message: 'Invalid role' });
+      const allowedRoles = ['SUPER_ADMIN', 'TENANT_OWNER', 'ADMIN', 'CX_MANAGER', 'AGENT', 'ANALYST', 'user'];
+      if (!allowedRoles.includes(role)) {
+        return res.status(400).json({ message: 'Invalid role. SYSTEM_ADMIN can only be assigned via System Admin dashboard.' });
       }
-      const user = await User.findOneAndUpdate(
-        { id: req.params.userId },
-        { role },
-        { new: true }
-      ).select('-passwordHash -resetToken');
-      if (!user) return res.status(404).json({ message: 'User not found' });
-      res.json(user);
+      const target = await User.findOne({ id: req.params.userId });
+      if (!target) return res.status(404).json({ message: 'User not found' });
+      if (target.role === 'SYSTEM_ADMIN') {
+        return res.status(403).json({ message: 'Cannot modify a System Admin user from this endpoint' });
+      }
+      target.role = role;
+      await target.save();
+      const result = target.toObject();
+      delete result.passwordHash;
+      delete result.resetToken;
+      res.json(result);
     } catch (err) {
       res.status(500).json({ message: err.message });
     }

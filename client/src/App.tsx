@@ -28,6 +28,7 @@ import VoiceCallLogs from "@/pages/voice/VoiceCallLogs";
 import VoiceSettings from "@/pages/voice/VoiceSettings";
 import VoiceNumbers from "@/pages/voice/VoiceNumbers";
 import SuperAdminDashboard from "@/pages/admin/SuperAdminDashboard";
+import SystemAdminDashboard from "@/pages/admin/SystemAdminDashboard";
 import WhiteLabelCustomizer from "@/pages/admin/WhiteLabelCustomizer";
 import HelpGuide from "@/pages/HelpGuide";
 import DeveloperDocs from "@/pages/DeveloperDocs";
@@ -94,6 +95,7 @@ function Router() {
         <Route path="/custom-dashboards" component={CustomDashboards} />
         <Route path="/help" component={HelpGuide} />
         <Route path="/developer-docs" component={DeveloperDocs} />
+        <Route path="/system-admin" component={SystemAdminDashboard} />
         <Route path="/admin" component={SuperAdminDashboard} />
         <Route path="/admin/partners/:id/customize" component={WhiteLabelCustomizer} />
         <Route path="/admin/customize" component={WhiteLabelCustomizer} />
