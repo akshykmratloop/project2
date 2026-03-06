@@ -34,6 +34,7 @@ import HelpGuide from "@/pages/HelpGuide";
 import DeveloperDocs from "@/pages/DeveloperDocs";
 import Profile from "@/pages/Profile";
 import CustomDashboards from "@/pages/CustomDashboards";
+import CrmIntegration from "@/pages/CrmIntegration";
 import { useAuth } from "@/hooks/use-auth";
 import { useWhiteLabelData } from "@/hooks/use-whitelabel";
 import { Loader2 } from "lucide-react";
@@ -75,6 +76,7 @@ function Router() {
         <Route path="/dashboard" component={Dashboard} />
         <Route path="/inbox" component={Inbox} />
         <Route path="/contacts" component={Contacts} />
+        <Route path="/crm" component={CrmIntegration} />
         <Route path="/broadcasts" component={Broadcasts} />
         <Route path="/ai-center" component={AICenter} />
         <Route path="/flows" component={Flows} />

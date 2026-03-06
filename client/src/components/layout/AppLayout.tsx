@@ -20,6 +20,7 @@ import {
   Shield,
   HelpCircle,
   FileCode2,
+  Building2,
 } from "lucide-react";
 import { useAdminRole } from "@/hooks/use-whitelabel";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -80,6 +81,7 @@ export function AppLayout({ children }: AppLayoutProps) {
       items: [
         { name: "Inbox", href: "/inbox", icon: MessageSquare, badge: 3 },
         { name: "Contacts", href: "/contacts", icon: Users },
+        { name: "CRM", href: "/crm", icon: Building2 },
       ],
     },
     {

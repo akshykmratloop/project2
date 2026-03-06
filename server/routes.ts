@@ -9,6 +9,7 @@ import { WhitelabelPartner, User, Bot, Flow, Contact, AccessRole, Tag, TagAssign
 import { tenantMiddleware } from "./tenantMiddleware.js";
 import { requireFeature } from "./featureMiddleware.ts";
 import { registerPlatformRoutes } from "./routes/platform.ts";
+import { registerCrmRoutes } from "./routes/crm.ts";
 import { generateOTP, sendVerificationEmail, sendPhoneVerificationSMS } from "./services/emailService.ts";
 
 function isSuperAdmin(req, res, next) {
@@ -2747,6 +2748,7 @@ export async function registerRoutes(httpServer, app) {
   });
 
   await registerPlatformRoutes(app, isAuthenticated);
+  await registerCrmRoutes(app, isAuthenticated);
 
   return httpServer;
 }

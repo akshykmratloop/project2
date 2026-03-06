@@ -421,6 +421,9 @@ const contactSchema = new Schema({
   subscribed: { type: Boolean, default: true },
   subscribedAt: Date,
   unsubscribedAt: Date,
+  externalCrmId: String,
+  crmSyncStatus: { type: String, enum: ['synced', 'pending', 'failed', 'not_synced'], default: 'not_synced' },
+  crmLastSyncedAt: Date,
   firstSeenAt: { type: Date, default: Date.now },
   lastSeenAt: { type: Date, default: Date.now },
   createdAt: { type: Date, default: Date.now },
@@ -1345,3 +1348,32 @@ const systemSettingsSchema = new Schema({
   updatedAt: { type: Date, default: Date.now }
 });
 export const SystemSettings = mongoose.model('SystemSettings', systemSettingsSchema);
+
+const crmIntegrationSchema = new Schema({
+  tenantId: { type: String, required: true },
+  crmAppUrl: { type: String, required: true },
+  apiKey: { type: String, required: true },
+  inboundApiKey: { type: String, required: true },
+  syncEnabled: { type: Boolean, default: true },
+  syncDirection: { type: String, enum: ['bidirectional', 'push', 'pull'], default: 'bidirectional' },
+  lastSyncAt: Date,
+  createdAt: { type: Date, default: Date.now },
+  updatedAt: { type: Date, default: Date.now }
+});
+crmIntegrationSchema.index({ tenantId: 1 }, { unique: true });
+export const CrmIntegration = mongoose.models.CrmIntegration || mongoose.model('CrmIntegration', crmIntegrationSchema);
+
+const crmSyncLogSchema = new Schema({
+  tenantId: String,
+  direction: { type: String, enum: ['push', 'pull'] },
+  contactId: Schema.Types.ObjectId,
+  externalCrmId: String,
+  status: { type: String, enum: ['success', 'failed', 'skipped', 'conflict'] },
+  action: { type: String, enum: ['create', 'update', 'skip'] },
+  errorMessage: String,
+  contactEmail: String,
+  contactName: String,
+  createdAt: { type: Date, default: Date.now }
+});
+crmSyncLogSchema.index({ tenantId: 1, createdAt: -1 });
+export const CrmSyncLog = mongoose.models.CrmSyncLog || mongoose.model('CrmSyncLog', crmSyncLogSchema);

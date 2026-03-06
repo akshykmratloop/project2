@@ -45,6 +45,19 @@ Preferred communication style: Simple, everyday language.
 - **Credential Security**: Write-only storage for bot credentials.
 - **Modular Integrations**: Separated modules for auth, chat AI, image generation, and batch processing.
 
+### CRM Integration (CRMAether-One)
+- **Architecture**: Webhook-based bidirectional sync with API key authentication
+- **Models**: `CrmIntegration` (config per tenant), `CrmSyncLog` (sync history)
+- **Contact Fields**: `externalCrmId`, `crmSyncStatus` (synced/pending/failed/not_synced), `crmLastSyncedAt` on Contact model
+- **Dedup Strategy**: Match by `externalCrmId` first, then by email; last-write-wins via `updatedAt` timestamps
+- **Sync Directions**: bidirectional, push-only, pull-only
+- **Inbound API**: `POST /api/crm/sync/incoming` authenticated via `X-API-Key` header (auto-generated `inboundApiKey`)
+- **Outbound API**: `POST /api/crm/sync/push/:contactId` and `POST /api/crm/sync/bulk`
+- **Config API**: `GET/PUT /api/crm/config`, `GET /api/crm/inbound-key`
+- **Status API**: `GET /api/crm/sync/status` (logs + stats), `GET /api/crm/contacts` (contacts with sync status)
+- **Files**: `server/routes/crm.ts`, `client/src/pages/CrmIntegration.tsx`
+- **UI**: Sidebar "CRM" link under Engage section, 3-tab interface (Config, Contacts, Sync History)
+
 ## External Dependencies
 
 ### Database
