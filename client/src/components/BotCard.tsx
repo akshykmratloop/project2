@@ -9,6 +9,7 @@ import {
   CardFooter 
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { 
   MoreHorizontal, 
   MessageSquare, 
@@ -16,9 +17,10 @@ import {
   Trash2, 
   Edit,
   Settings,
-  Facebook,
-  Twitter 
+  Globe,
+  ArrowRight
 } from "lucide-react";
+import { SiWhatsapp, SiFacebook, SiInstagram, SiTelegram } from "react-icons/si";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,6 +33,16 @@ import { useToast } from "@/hooks/use-toast";
 interface BotCardProps {
   bot: Bot;
 }
+
+const channelIcons = [
+  { key: "web", icon: Globe, color: "text-primary", label: "Web Chat" },
+  { key: "whatsapp", icon: SiWhatsapp, color: "text-green-500", label: "WhatsApp" },
+  { key: "messenger", icon: SiFacebook, color: "text-blue-500", label: "Messenger" },
+  { key: "instagram", icon: SiInstagram, color: "text-pink-500", label: "Instagram" },
+  { key: "telegram", icon: SiTelegram, color: "text-sky-500", label: "Telegram" },
+];
+
+const activityPoints = "0,6 4,4 8,7 12,3 16,5 20,2 24,4 28,1";
 
 export function BotCard({ bot }: BotCardProps) {
   const { mutate: deleteBot, isPending } = useDeleteBot();
@@ -46,76 +58,127 @@ export function BotCard({ bot }: BotCardProps) {
     }
   };
 
+  const hasChannels = (bot as any).hasMetaIntegration || (bot as any).hasXIntegration;
+
   return (
-    <Card className="group relative overflow-hidden transition-all duration-300 hover:shadow-xl hover:-translate-y-1 border-border/50 bg-gradient-to-b from-card to-card/50">
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-accent opacity-0 group-hover:opacity-100 transition-opacity" />
+    <Card 
+      className="group relative card-interactive border-border/50" 
+      data-testid={`card-bot-${bot.id}`}
+    >
+      <div className="absolute top-0 left-0 w-full h-0.5 bg-[image:var(--gradient-brand)] opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
       
-      <CardHeader className="pb-4">
-        <div className="flex justify-between items-start">
-          <div className="p-2.5 rounded-xl bg-primary/10 text-primary mb-4 w-fit">
-            <BotIcon className="w-6 h-6" />
+      <CardHeader className="pb-3">
+        <div className="flex justify-between items-start gap-2">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-md bg-[image:var(--gradient-brand-soft)]">
+              <BotIcon className="w-5 h-5 text-primary" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <CardTitle className="font-display text-base truncate" data-testid={`text-bot-name-${bot.id}`}>
+                {bot.name}
+              </CardTitle>
+            </div>
           </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
-                <MoreHorizontal className="w-4 h-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-[160px]">
-              <DropdownMenuItem asChild>
-                <Link href={`/bot/${bot.id}/flow`} className="cursor-pointer">
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit Flow
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href={`/bot/${bot.id}/settings`} className="cursor-pointer">
-                  <Settings className="w-4 h-4 mr-2" />
-                  Settings
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem 
-                className="text-destructive focus:text-destructive"
-                onClick={handleDelete}
-                disabled={isPending}
-              >
-                <Trash2 className="w-4 h-4 mr-2" />
-                Delete
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <div className="flex items-center gap-1">
+            <Badge 
+              variant="default" 
+              className="text-[10px] px-1.5 py-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 no-default-hover-elevate no-default-active-elevate"
+              data-testid={`badge-status-${bot.id}`}
+            >
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1 inline-block" />
+              Active
+            </Badge>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  className="text-muted-foreground"
+                  data-testid={`button-bot-menu-${bot.id}`}
+                >
+                  <MoreHorizontal className="w-4 h-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-[160px]">
+                <DropdownMenuItem asChild>
+                  <Link href={`/bot/${bot.id}/flow`} className="cursor-pointer" data-testid={`link-edit-flow-${bot.id}`}>
+                    <Edit className="w-4 h-4 mr-2" />
+                    Edit Flow
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href={`/bot/${bot.id}/settings`} className="cursor-pointer" data-testid={`link-bot-settings-${bot.id}`}>
+                    <Settings className="w-4 h-4 mr-2" />
+                    Settings
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem 
+                  className="text-destructive focus:text-destructive"
+                  onClick={handleDelete}
+                  disabled={isPending}
+                  data-testid={`button-delete-bot-${bot.id}`}
+                >
+                  <Trash2 className="w-4 h-4 mr-2" />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
-        <CardTitle className="font-display text-xl">{bot.name}</CardTitle>
-        <CardDescription className="line-clamp-2 mt-1.5 h-10">
+        <CardDescription className="line-clamp-2 mt-2 text-xs" data-testid={`text-bot-description-${bot.id}`}>
           {bot.description || "No description provided."}
         </CardDescription>
       </CardHeader>
 
-      <CardContent>
-        <div className="flex items-center text-xs text-muted-foreground space-x-4">
-          <div className="flex items-center">
-            <div className="w-2 h-2 rounded-full bg-green-500 mr-2" />
-            Active
+      <CardContent className="pb-3">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <MessageSquare className="w-3.5 h-3.5" />
+            <span data-testid={`text-messages-${bot.id}`}>0 messages</span>
           </div>
-          <div className="flex items-center">
-            <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
-            0 messages
+          <div className="h-5 w-16">
+            <svg viewBox="0 0 28 8" className="w-full h-full" preserveAspectRatio="none">
+              <polyline
+                points={activityPoints}
+                fill="none"
+                stroke="hsl(var(--primary))"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity="0.4"
+              />
+            </svg>
           </div>
         </div>
-        <div className="flex items-center gap-2 mt-3">
-          <span className="text-xs text-muted-foreground">Channels:</span>
-          {(bot as any).hasMetaIntegration && <Facebook className="w-4 h-4 text-blue-600" />}
-          {(bot as any).hasXIntegration && <Twitter className="w-4 h-4 text-sky-500" />}
-          {!(bot as any).hasMetaIntegration && !(bot as any).hasXIntegration && (
-            <span className="text-xs text-muted-foreground">None configured</span>
-          )}
+
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-medium">Channels</span>
+          <div className="flex items-center gap-1.5">
+            {hasChannels ? (
+              <>
+                {(bot as any).hasMetaIntegration && (
+                  <SiFacebook className="w-3.5 h-3.5 text-blue-500" />
+                )}
+                {(bot as any).hasXIntegration && (
+                  <Globe className="w-3.5 h-3.5 text-sky-500" />
+                )}
+              </>
+            ) : (
+              <span className="text-[10px] text-muted-foreground">None configured</span>
+            )}
+          </div>
         </div>
       </CardContent>
 
       <CardFooter className="pt-2">
         <Link href={`/bot/${bot.id}/flow`} className="w-full">
-          <Button variant="outline" className="w-full border-border/50 hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-colors">
+          <Button 
+            variant="outline" 
+            className="w-full group/btn" 
+            data-testid={`button-open-builder-${bot.id}`}
+          >
             Open Builder
+            <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover/btn:translate-x-0.5" />
           </Button>
         </Link>
       </CardFooter>

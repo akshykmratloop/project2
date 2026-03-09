@@ -11,6 +11,16 @@ Preferred communication style: Simple, everyday language.
 ### Frontend Architecture
 The frontend is built with React and TypeScript, using Vite for development. Wouter handles routing, and TanStack React Query manages state. UI components are developed with Shadcn/ui (Radix UI) and styled using Tailwind CSS, supporting custom theming. A visual flow editor, powered by React Flow, enables node-based bot building with custom node types. UI/UX decisions prioritize a fixed left panel for node editing, minimal canvas nodes, hierarchical flyout menus, and a bottom canvas toolbar. The system includes a white-labeling feature for full customization of appearance via an admin panel and a custom dashboard builder with drag-and-drop functionality for personalized widgets and data sources.
 
+### Design System
+- **Color Palette**: Professional teal-to-indigo gradient brand identity (primary HSL 191 91% 37%)
+- **Typography**: Plus Jakarta Sans (body), Outfit (display/headings)
+- **CSS Architecture**: Custom gradient variables (`--gradient-brand`, `--gradient-brand-soft`, `--gradient-brand-vivid`), utility classes (`gradient-text`, `gradient-btn`, `card-elevated`, `card-interactive`, `glass-card`, `stat-card`, `sidebar-nav-item`), staggered animations (`animate-slide-up`, `animate-scale-in`, `animate-float`)
+- **Sidebar**: Dark theme (`--sidebar-bg/fg/muted/active` variables), gradient active states with glow shadows, tooltips on collapsed items, user profile with Crown plan badge
+- **Auth Page**: Split layout — left brand showcase with gradient background, feature highlights, and testimonial card; right side form with glassmorphism accents
+- **Dashboard**: Gradient hero welcome section with dot-pattern overlay, 4-column KPI stat cards with icons/trends/sparklines, polished empty states with pulsing gradient effects
+- **Bot Cards**: Interactive hover with gradient accent line, status badges, channel indicators, activity sparklines, animated "Open Builder" button
+- **Dark Mode**: Full dark mode support via `.dark` class with adjusted gradients, sidebar, and surface colors
+
 ### Backend Architecture
 The backend uses Express.js, implementing a RESTful API with shared route definitions. Authentication supports custom email/password and social OAuth via Passport.js (Google, Microsoft, Apple), with MongoDB-backed sessions. A `tenantMiddleware` ensures multi-tenant data isolation. Role-based access control (RBAC) is implemented with granular permissions across 15 feature categories and a hierarchy from `SYSTEM_ADMIN` to `user`.
 

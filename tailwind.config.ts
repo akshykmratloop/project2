@@ -87,6 +87,11 @@ export default {
         serif: ["var(--font-serif)"],
         mono: ["var(--font-mono)"],
       },
+      boxShadow: {
+        glow: "0 0 20px -5px hsl(191 91% 37% / 0.3)",
+        "glow-lg": "0 0 40px -8px hsl(191 91% 37% / 0.4)",
+        "card-hover": "0 20px 40px -12px rgba(0, 0, 0, 0.1), 0 4px 12px -2px rgba(0, 0, 0, 0.05)",
+      },
       keyframes: {
         "accordion-down": {
           from: { height: "0" },
