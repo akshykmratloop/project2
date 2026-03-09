@@ -269,6 +269,113 @@ export async function registerRoutes(httpServer, app) {
     }
   });
 
+  app.post('/api/bots/:id/channels/verify', isAuthenticated, tenantMiddleware, async (req, res) => {
+    const botId = req.params.id;
+    const bot = await storage.getBot(botId);
+    if (!bot) {
+      return res.status(404).json({ message: 'Bot not found' });
+    }
+    const user = req.user;
+    if (bot.userId !== user.id) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const { channel } = req.body;
+    if (!channel) {
+      return res.status(400).json({ message: 'Channel type is required' });
+    }
+
+    try {
+      let result = { success: false, details: {} };
+
+      if (channel === 'telegram') {
+        const token = bot.telegramBotToken;
+        if (!token) {
+          return res.json({ success: false, details: { error: 'No Telegram bot token configured' } });
+        }
+        try {
+          const response = await fetch(`https://api.telegram.org/bot${token}/getMe`);
+          const data = await response.json();
+          if (data.ok) {
+            result = {
+              success: true,
+              details: {
+                botUsername: data.result.username,
+                botName: data.result.first_name,
+                botId: data.result.id,
+                canJoinGroups: data.result.can_join_groups,
+                canReadMessages: data.result.can_read_all_group_messages,
+                supportsInlineQueries: data.result.supports_inline_queries
+              }
+            };
+          } else {
+            result = { success: false, details: { error: data.description || 'Invalid bot token' } };
+          }
+        } catch (err) {
+          result = { success: false, details: { error: 'Failed to connect to Telegram API' } };
+        }
+      } else if (channel === 'messenger' || channel === 'meta' || channel === 'facebook') {
+        const pageToken = bot.metaPageToken;
+        if (!pageToken) {
+          return res.json({ success: false, details: { error: 'No Meta page token configured' } });
+        }
+        try {
+          const response = await fetch(`https://graph.facebook.com/v18.0/me?fields=id,name,category&access_token=${pageToken}`);
+          const data = await response.json();
+          if (data.id) {
+            result = {
+              success: true,
+              details: {
+                pageId: data.id,
+                pageName: data.name,
+                pageCategory: data.category
+              }
+            };
+          } else {
+            result = { success: false, details: { error: data.error?.message || 'Invalid page token' } };
+          }
+        } catch (err) {
+          result = { success: false, details: { error: 'Failed to connect to Meta Graph API' } };
+        }
+      } else if (channel === 'whatsapp') {
+        const accessToken = bot.whatsappAccessToken;
+        const phoneNumberId = bot.whatsappPhoneNumberId;
+        if (!accessToken) {
+          return res.json({ success: false, details: { error: 'No WhatsApp access token configured' } });
+        }
+        if (!phoneNumberId) {
+          return res.json({ success: false, details: { error: 'No WhatsApp phone number ID configured' } });
+        }
+        try {
+          const response = await fetch(`https://graph.facebook.com/v18.0/${phoneNumberId}?fields=display_phone_number,verified_name,quality_rating&access_token=${accessToken}`);
+          const data = await response.json();
+          if (data.display_phone_number || data.verified_name) {
+            result = {
+              success: true,
+              details: {
+                phoneNumber: data.display_phone_number,
+                verifiedName: data.verified_name,
+                qualityRating: data.quality_rating,
+                phoneNumberId: phoneNumberId
+              }
+            };
+          } else {
+            result = { success: false, details: { error: data.error?.message || 'Invalid WhatsApp credentials' } };
+          }
+        } catch (err) {
+          result = { success: false, details: { error: 'Failed to connect to WhatsApp API' } };
+        }
+      } else {
+        return res.status(400).json({ message: `Verification not supported for channel: ${channel}` });
+      }
+
+      res.json(result);
+    } catch (err) {
+      console.error('Channel verification error:', err);
+      res.status(500).json({ message: 'Channel verification failed' });
+    }
+  });
+
   // Flow Routes
   app.get(api.flows.get.path, isAuthenticated, tenantMiddleware, async (req, res) => {
     const botId = req.params.botId;
